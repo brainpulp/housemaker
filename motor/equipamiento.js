@@ -11,6 +11,7 @@ import { catalogoCal } from './calefaccion.js';
 import { catalogoMuebles, MATERIALES, MADERAS, materialMadera, uvMadera, PALETA, PARAM_MAT, PINTURAS } from './muebles.js';
 import { catalogoModelos, cargarModelo, vestirModelo, modeloListo } from './modelos.js';
 import { initGrupo, aplicarPz } from './grupo.js';
+import { triada, dcm, dgrados } from './gizmo.js';
 
 export function initEquipamiento(visor,stage,D){
   if(!D||!D.datos)throw new Error('initEquipamiento: falta D.datos (los ambientes de la casa)');
@@ -319,19 +320,15 @@ export function initEquipamiento(visor,stage,D){
   const guardarTodos=ids=>{const v=new Set();for(const id of ids){const g=groups.get(id);if(g)v.add(g.userData.amb+'|'+g.userData.capa);}for(const k of v){const [a,c]=k.split('|');guardar(a,c);}};
   /* elegir muebles y artefactos tocándolos aunque el panel esté cerrado (Maxi 15/10): gana lo que esté más cerca, respeta los cortes y las paredes que tapan */
   const okClip=h=>(visor.clips||[]).every(q=>{const v=q.axis==='x'?h.point.x:q.axis==='y'?h.point.y:h.point.z;return (q.side||-1)>0?v>=q.value-.5:v<=q.value+.5;});
-  /* gizmo del elegido (Maxi 15/10: «dejame mover los muebles y girarlos, como me dejás mover otras cosas»): flechas en x y en y de planta, y un aro naranja para girar */
-  const EG=new THREE.Group(),ER=new THREE.Group();EG.visible=ER.visible=false;scene.add(EG,ER);
-  const gmat=c=>new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.92});
-  for(const [k,d,c] of [['x',new THREE.Vector3(1,0,0),0xd23b2a],['y',new THREE.Vector3(0,0,1),0x1f6fd1]])for(const sg of [1,-1]){const g=new THREE.Group(),m=gmat(c);
-    const sh=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,40,8),m);sh.position.y=20;const hd=new THREE.Mesh(new THREE.ConeGeometry(5.5,14,12),m);hd.position.y=46;const hit=new THREE.Mesh(new THREE.CylinderGeometry(9,9,58,6),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=29;
-    for(const o of [sh,hd,hit]){o.renderOrder=2002;o.userData.eg=k;g.add(o);}g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().multiplyScalar(sg));EG.add(g);}
-  {const aro=new THREE.Mesh(new THREE.TorusGeometry(1,.022,8,72),gmat(0xe08a1e));const hit=new THREE.Mesh(new THREE.TorusGeometry(1,.09,6,48),new THREE.MeshBasicMaterial({visible:false}));
-    for(const o of [aro,hit]){o.rotation.x=Math.PI/2;o.userData.eg='r';o.renderOrder=2002;ER.add(o);}}
-  let egKey='';const egBB=new THREE.Box3(),egC=new THREE.Vector3(),egS=new THREE.Vector3();
-  (function egl(){requestAnimationFrame(egl);const g=sel&&groups.get(sel);const on=!!(g&&g.visible&&!card.hidden&&g.userData.capa===capa);EG.visible=ER.visible=on;if(!on)return;
-    const k=sel+g.position.toArray().join()+g.rotation.y+'|'+glbN;if(k!==egKey){egKey=k;egBB.setFromObject(g);egBB.getCenter(egC);egBB.getSize(egS);}
-    EG.position.set(egC.x,egBB.max.y+6,egC.z);EG.scale.setScalar(Math.max(.06,camera.position.distanceTo(EG.position)/2250));/* Maxi 15/10: 20 % del tamaño anterior */
-    ER.position.set(g.position.x,egBB.min.y+2,g.position.z);ER.scale.setScalar(Math.max(egS.x,egS.z)/2+14);})();
+  /* gizmo del elegido (Maxi 15/10: «dejame mover los muebles y girarlos»; 29/11/2026: la tríada de gizmo.js, igual que en las piezas de la casa):
+     flechas x e y de planta, cuadradito para mover libre y cuarto de aro para girar, todo del mismo tamaño en pantalla, en el centro de la base del mueble */
+  const GZM=triada(THREE,{tag:'eg',orden:2002,giro:true});const EG=GZM.G;scene.add(EG);
+  const eqTip=document.createElement('div');eqTip.className='edtip';eqTip.hidden=true;const tipHost=stage||document.body;tipHost.appendChild(eqTip);
+  const showDelta=(e,t)=>{const r=tipHost.getBoundingClientRect();eqTip.hidden=false;eqTip.textContent=t;eqTip.style.left=(e.clientX-r.left+14)+'px';eqTip.style.top=(e.clientY-r.top+14)+'px';};
+  let egKey='';const egBB=new THREE.Box3(),egP=new THREE.Vector3();
+  (function egl(){requestAnimationFrame(egl);const g=sel&&groups.get(sel);const on=!!(g&&g.visible&&!card.hidden&&g.userData.capa===capa);EG.visible=on;if(!on)return;
+    const k=sel+g.position.toArray().join()+g.rotation.y+'|'+glbN;if(k!==egKey){egKey=k;egBB.setFromObject(g);}
+    egP.set(g.position.x,egBB.min.y+1,g.position.z);GZM.escalar(camera,egP,view.clientHeight);})();
   /* en la captura de la ventana, antes que las herramientas de edición: si se toca un mueble o su gizmo, gana el mueble aunque haya una pieza de la casa elegida (Maxi 15/10) */
   /* qué mueble hay bajo el rayo (rc ya apuntado): primero los íconos, después las mallas de muebles y luces; si una pared lo tapa, nada */
   function hitMueble(abierto){const ics=[];if(abierto&&iconsOn)for(const g of groups.values())if(g.visible&&g.userData.ico)ics.push(g.userData.ico);let h=rc.intersectObjects(ics,false)[0];
@@ -350,7 +347,7 @@ export function initEquipamiento(visor,stage,D){
   view.addEventListener('pointerleave',sinHover);view.addEventListener('pointerdown',sinHover,true);addEventListener('wheel',sinHover,{passive:true});
   const otraHerr=()=>!!(visor.caminar&&visor.caminar.on)||['marcasPanel','medPanel','senPanel'].some(i=>{const el=document.getElementById(i);return el&&!el.hidden&&el.offsetParent!==null;});/* con marcar, medir o señalar activos, el toque es de esa herramienta */
   addEventListener('pointerdown',e=>{if(e.button!==0||!card||e.target!==visor.renderer.domElement)return;if(visor.grupo&&visor.grupo.on)return;/* dentro de un mueble (modo grupo) el toque elige partes */if(otraHerr())return;const abierto=(!card.hidden||visor.editorTool==='mover')&&(G.visible||capa==='veg');if(!abierto&&!G.visible)return;setRay(e);
-    if(EG.visible){const hh=rc.intersectObjects([...EG.children,...ER.children],true)[0];const m=hh&&item(sel),g=hh&&groups.get(sel);
+    if(EG.visible){const hh=rc.intersectObjects(EG.children,true)[0];const m=hh&&item(sel),g=hh&&groups.get(sel);
       if(m&&g){e.stopPropagation();e.preventDefault();view.setPointerCapture(e.pointerId);visor.controls.enabled=false;const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-hh.point.y);const p0=hh.point.clone();rc.ray.intersectPlane(pl,p0);
         dr={id:sel,pl,eg:hh.object.userData.eg,p0,mx:m.x,my:m.y,r0:m.r||0,a0:Math.atan2(p0.z-g.position.z,p0.x-g.position.x),moved:false};return;}}
     const h=hitMueble(abierto);
@@ -364,13 +361,13 @@ export function initEquipamiento(visor,stage,D){
     dr={id,pl,dx:m.x-p0.x,dy:m.y-p0.z,x0:e.clientX,r0:m.r||0,rot:e.shiftKey,shift:e.shiftKey,mx:m.x,my:m.y,otros:todos().filter(o=>o!==id).map(o=>{const mo=item(o);return mo&&{id:o,x:mo.x,y:mo.y};}).filter(Boolean),moved:false};},true);
   view.addEventListener('pointermove',e=>{if(!dr)return;e.stopPropagation();const m=item(dr.id),g=groups.get(dr.id);if(!m||!g)return;dr.moved=true;
     if(dr.eg){setRay(e);const p=new THREE.Vector3();if(!rc.ray.intersectPlane(dr.pl,p))return;
-      if(dr.eg==='r'){const a=Math.atan2(p.z-g.position.z,p.x-g.position.x);let r=dr.r0-(a-dr.a0)*180/Math.PI;r=e.altKey?Math.round(r):Math.round(r/15)*15;m.r=((r%360)+360)%360;g.rotation.y=m.r*Math.PI/180;hint(`${NOMBRE(m.t,capa)} · giro ${m.r}°  (de a 15°; Alt: libre)`);marcarSel();luces();return;}
-      let x=dr.mx,y=dr.my;if(dr.eg==='x')x+=p.x-dr.p0.x;else y+=p.z-dr.p0.z;if(!e.altKey){x=Math.round(x/5)*5;y=Math.round(y/5)*5;}else{x=Math.round(x);y=Math.round(y);}
-      m.x=x;m.y=y;g.position.x=x;g.position.z=y;if(AMB[g.userData.amb]&&AMB[g.userData.amb].suelo)reapoyar(g);if(g.userData.mount==='techo'){const pz=AMB[g.userData.amb].piso??PISO;g.position.y=pz+techo(x,y,pz);}if(g.userData.capa==='veg')g.position.y=sueloEn(x,y);marcarSel();luces();hint(`${NOMBRE(m.t,capa)} · x ${(x/100).toFixed(2)} · y ${(y/100).toFixed(2)}  (imán 5 cm; Alt: libre)`);return;}
-    if(dr.rot||e.shiftKey){let r=dr.r0+(e.clientX-dr.x0)*.5;if(!e.altKey)r=Math.round(r/15)*15;m.r=((r%360)+360)%360;g.rotation.y=m.r*Math.PI/180;hint(`${NOMBRE(m.t,capa)} · giro ${m.r}°`);marcarSel();luces();return;}
+      if(dr.eg==='r'){const a=Math.atan2(p.z-g.position.z,p.x-g.position.x);let r=dr.r0-(a-dr.a0)*180/Math.PI;r=e.altKey?Math.round(r):Math.round(r/15)*15;m.r=((r%360)+360)%360;g.rotation.y=m.r*Math.PI/180;showDelta(e,`giro ${dgrados(m.r-dr.r0)}`);hint(`${NOMBRE(m.t,capa)} · giro ${m.r}°  (de a 15°; Alt: libre)`);marcarSel();luces();return;}
+      let x=dr.mx,y=dr.my;if(dr.eg!=='y')x+=p.x-dr.p0.x;if(dr.eg!=='x')y+=p.z-dr.p0.z;if(!e.altKey){x=Math.round(x/5)*5;y=Math.round(y/5)*5;}else{x=Math.round(x);y=Math.round(y);}
+      m.x=x;m.y=y;g.position.x=x;g.position.z=y;if(AMB[g.userData.amb]&&AMB[g.userData.amb].suelo)reapoyar(g);if(g.userData.mount==='techo'){const pz=AMB[g.userData.amb].piso??PISO;g.position.y=pz+techo(x,y,pz);}if(g.userData.capa==='veg')g.position.y=sueloEn(x,y);marcarSel();luces();showDelta(e,dr.eg==='x'?`x ${dcm(x-dr.mx)}`:dr.eg==='y'?`y ${dcm(y-dr.my)}`:`x ${dcm(x-dr.mx)} · y ${dcm(y-dr.my)}`);hint(`${NOMBRE(m.t,capa)} · x ${(x/100).toFixed(2)} · y ${(y/100).toFixed(2)}  (imán 5 cm; Alt: libre)`);return;}
+    if(dr.rot||e.shiftKey){let r=dr.r0+(e.clientX-dr.x0)*.5;if(!e.altKey)r=Math.round(r/15)*15;m.r=((r%360)+360)%360;g.rotation.y=m.r*Math.PI/180;showDelta(e,`giro ${dgrados(m.r-dr.r0)}`);hint(`${NOMBRE(m.t,capa)} · giro ${m.r}°`);marcarSel();luces();return;}
     setRay(e);const p=new THREE.Vector3();if(!rc.ray.intersectPlane(dr.pl,p))return;let x=p.x+dr.dx,y=p.z+dr.dy;if(!e.altKey){x=Math.round(x/5)*5;y=Math.round(y/5)*5;}
-    poner(dr.id,x,y);for(const o of dr.otros)poner(o.id,o.x+(x-dr.mx),o.y+(y-dr.my));marcarSel();luces();hint(`${dr.otros.length?`${dr.otros.length+1} muebles`:NOMBRE(m.t,capa)} · x ${(x/100).toFixed(2)} · y ${(y/100).toFixed(2)}  (imán 5 cm; Alt: libre · Shift: girar)`);},true);
-  const end=e=>{if(!dr)return;e.stopPropagation();const d=dr,mvd=dr.moved,g=groups.get(dr.id);dr=null;visor.controls.enabled=true;
+    poner(dr.id,x,y);for(const o of dr.otros)poner(o.id,o.x+(x-dr.mx),o.y+(y-dr.my));marcarSel();luces();showDelta(e,`x ${dcm(x-dr.mx)} · y ${dcm(y-dr.my)}`);hint(`${dr.otros.length?`${dr.otros.length+1} muebles`:NOMBRE(m.t,capa)} · x ${(x/100).toFixed(2)} · y ${(y/100).toFixed(2)}  (imán 5 cm; Alt: libre · Shift: girar)`);},true);
+  const end=e=>{if(!dr)return;e.stopPropagation();const d=dr,mvd=dr.moved,g=groups.get(dr.id);dr=null;visor.controls.enabled=true;eqTip.hidden=true;
     if(!mvd&&d.shift&&!d.eg){alternar(d.id);marcarSel();panel();const n=todos().length;hint(n>1?`<b>${n} muebles</b> elegidos · arrastrá uno para moverlos juntos · Supr los borra · Shift + toque suma o saca`:'');return;}
     if(!mvd&&!d.eg&&d.otros.length){multiM.clear();sel=d.id;marcarSel();panel();return;}/* un toque sin Shift sobre uno del grupo deja sólo ese */
     if(mvd){if(g&&g.userData.mount==='techo')armar();guardarTodos([d.id,...d.otros.map(o=>o.id)]);panel();}};
@@ -435,7 +432,7 @@ export function initEquipamiento(visor,stage,D){
         <div style="color:var(--muted);font-size:10px;margin:1px 0 5px">x ${(m.x/100).toFixed(2)} · y ${(m.y/100).toFixed(2)} · ${m.r||0}°${capa==='luz'&&catOf(m.t,'luz').mount==='techo'?' · al cielorraso':''}</div>
         ${campos(m)}
         <div style="display:flex;gap:3px;margin-top:6px">${ib('rotL','⟲','Girar 90° a la izquierda')}${ib('rotR','⟳','Girar 90° a la derecha')}${ib('dupM','⧉','Duplicar')}${ib('delM','🗑','Quitar')}${ib('irM','◎','Ir hasta el artefacto')}${ib('ocM','◌','Esconder (H)')}</div>
-        <div style="color:var(--muted);font-size:10px;margin-top:4px">Arrastrá el mueble o sus flechas para moverlo; el aro naranja lo gira de a 15° (Alt: libre). Teclado: flechas 5 cm (Shift 1 cm).</div></div>`
+        <div style="color:var(--muted);font-size:10px;margin-top:4px">Arrastrá el mueble, sus flechas o el cuadradito amarillo para moverlo; el cuarto de aro naranja lo gira de a 15° (Alt: libre). Mientras arrastrás se ve cuánto se movió o giró. Teclado: flechas 5 cm (Shift 1 cm).</div></div>`
        :`<div style="color:var(--muted);font-size:10px">Tocá un ${capa==='luz'?'ícono o artefacto':'mueble'} o elegilo de la lista. Arrastrá para moverlo (imán 5 cm; Alt libre).</div>`}`;}
   card.addEventListener('input',ev=>{const t=ev.target;if(t.matches('[data-hora]')&&visor.noche){const l=card.querySelector('[data-horal]');if(l)l.textContent=visor.noche.hhmm(+t.value);visor.noche.setMin(+t.value);return;}if(t.dataset.n&&visor.noche&&t.type==='range'){visor.noche.set(t.dataset.n,+t.value);const sm=t.parentElement.querySelector('small');if(sm&&t.dataset.n==='exp')sm.textContent=`${t.value>0?'+':''}${(+t.value).toFixed(1)} EV`;}});
   card.addEventListener('change',ev=>{const t=ev.target;
