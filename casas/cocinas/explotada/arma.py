@@ -72,7 +72,7 @@ def arcos():
     ALH_W, ALH_D, ALH_H, ALH_Z = 81.5, 62.0, 33.0, 195.0
     AL_D, AL_H, AL_Z = 35.0, 78.0, 150.0
     AL_P = [89.375] * 4; AL_BAND = 30.0
-    I_W, I_H, I_D = 76.0, 76.0, 64.0; I_ROWS = [35.72, 25.08, 15.20]
+    I_W, I_H, I_D = 106.0, 76.0, 64.0; I_ROWS = [35.72, 25.08, 15.20]
     PET = 'PET'
     # x: desde la pared del depósito (este) hacia el ventanal; y: desde la medianera sur hacia el estar; z: desde el piso de la cocina
     k.fantasma('heladera 0,80 × 1,90', 1, 81, 0, 70, 0, 190, '#3a3d42')
@@ -144,13 +144,13 @@ def arcos():
     m = k.mueble('ab', 'Alacena alta, bandejero de 0,30', [xa, xa + AL_BAND, 0, AL_D, AL_Z, AL_Z + AL_H], (70, 30, 60))
     cajonera(k, m, xa, AL_BAND, AL_Z, AL_H, AL_D - 2, techo=True, vista=('NT18', 'der'), nom='Alacena alta, bandejero')
     fr(k, m, 'NT18', xa, xa + AL_BAND, AL_D - 2, AL_Z, AL_Z + AL_H, 'Alacena alta, bandejero: frente', 1.8)
-    # --- isla: bloque de 1,60 × 0,70 con 2 columnas de cajones de 0,76; los cajones miran a la mesada (−y)
+    # --- isla: bloque de 2,20 × 0,70 con 2 columnas de cajones de 1,06 (Maxi 29/11: antes 1,60 con 0,76); los cajones miran a la mesada (−y)
     v0 = 167.0
     k.fantasma('chapa del bloque de la isla (no va en el pedido)', 76.5, 80.5, v0, v0 + 70, 0, 90, '#5b6068')
-    k.fantasma('chapa del bloque de la isla', 232.5, 236.5, v0, v0 + 70, 0, 90, '#5b6068')
-    k.fantasma('tapa de piedra del bloque', 76.5, 236.5, v0, v0 + 70, 87, 90, '#2b2b2b')
+    k.fantasma('chapa del bloque de la isla', 292.5, 296.5, v0, v0 + 70, 0, 90, '#5b6068')
+    k.fantasma('tapa de piedra del bloque', 76.5, 296.5, v0, v0 + 70, 87, 90, '#2b2b2b')
     k.fantasma('mesa de madera (no va en el pedido)', 76.5, 376.5, v0 + 70, v0 + 120, 72, 75, '#6e4a2e')
-    k.fantasma('mesa de madera', 236.5, 376.5, v0, v0 + 70, 72, 75, '#6e4a2e')
+    k.fantasma('mesa de madera', 296.5, 376.5, v0, v0 + 70, 72, 75, '#6e4a2e')
     for j in range(2):
         x0 = 80.5 + j * I_W; mid = f'i{j+1}'
         m = k.mueble(mid, f'Isla, columna {j+1}', [x0, x0 + I_W, v0, v0 + 2 + I_D, 0, ZOC + I_H], (-30 + 60 * j, 110, 0), fy=-1)
@@ -159,7 +159,7 @@ def arcos():
         for r, n, alto in zip(I_ROWS, ['abajo', 'medio', 'arriba'], [240, 180, 90]):
             caja(k, m, f'{mid}-{n}', xc, v0 + 2 + 1, z + 3, a, 500, alto, 18, 'B18', frente=-1, nom=f'Caja {n}, isla columna {j+1}')
             fr(k, m, PET, x0, x0 + I_W, v0 + 2, z, z + r, f'Isla: cajón {n}, columna {j+1}: frente', frente=-1, sub=f'{mid}-{n}'); z += r
-    m = k.mueble('zi', 'Zócalo de la isla', [80.5, 232.5, v0, v0 + 70, 0, 10], (0, 150, -25), fy=-1)
+    m = k.mueble('zi', 'Zócalo de la isla', [80.5, 292.5, v0, v0 + 70, 0, 10], (0, 150, -25), fy=-1)
     k.p(m, 'NL18', 80.5, 80.5 + 2 * I_W, v0 + 2 + 8, v0 + 2 + 8 + 1.8, 0, 10, 'Zócalo de la isla')
     return k
 
