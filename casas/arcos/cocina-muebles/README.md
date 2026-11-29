@@ -1,3 +1,5 @@
+> **Desde el 29/11/2026 la página publicada es la única de las cocinas: `casas/cocinas/explotada` (https://claude.ai/artifact/FwkeafZSrKy2jJ4o2ZonZ7).** Las de abajo quedaron reemplazadas.
+
 # Cocina de Arcos: muebles (diagrama + despiece)
 
 Va en la misma página que la de Carhué: https://claude.ai/artifact/SLXfWvDJuVMAwdyqUZSrTC («Cocinas de Carhué y Arcos: muebles», 20/11/2026), con pestañas Carhué / Arcos y un render 3D de cada cocina.

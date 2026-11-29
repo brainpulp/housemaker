@@ -1,3 +1,5 @@
+> **Desde el 29/11/2026 la página publicada es la única de las cocinas: `casas/cocinas/explotada` (https://claude.ai/artifact/FwkeafZSrKy2jJ4o2ZonZ7).** Las de abajo quedaron reemplazadas.
+
 # Cocina de Carhué: muebles (diagrama + despiece)
 
 Página publicada: https://claude.ai/artifact/SLXfWvDJuVMAwdyqUZSrTC (20/11/2026).

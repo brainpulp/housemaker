@@ -92,7 +92,7 @@ for k in range(2):
 def caja(nombre, ancho, fondo, alto, nota='', piso=(3, FIB)):
     add('Cajas de cajón', f'{nombre}: lateral', 2, fondo, alto, 18, MEL15, '1 largo (arriba)', nota)
     add('Cajas de cajón', f'{nombre}: frente y contrafrente', 2, ancho - 36, alto, 18, MEL15, '1 largo (arriba)', nota)
-    add('Cajas de cajón', f'{nombre}: piso', 1, ancho, fondo, piso[0], piso[1], '' if piso[1] == FIB else '1 largo', 'clavado y encolado abajo' if piso[1] == FIB else 'entre los laterales, atornillado')
+    add('Cajas de cajón', f'{nombre}: piso', 1, ancho, fondo, piso[0], piso[1], '' if piso[1] == FIB else '1 largo', 'clavado y encolado abajo' if piso[1] == FIB else 'debajo de los laterales, atornillado desde abajo')
 for i, W in enumerate(MODS):
     if i == PUERTA_IDX: continue
     if i == TACHO_IDX:

@@ -1,11 +1,22 @@
-# Cocinas Arcos y Carhué: vista explotada y control del pedido
+# Cocinas de Arcos y Carhué: una sola página (explotada, plano y despiece)
 
-Cada placa del pedido a iC Placas está dibujada como una caja en 3D y numerada con el ID de su fila (`A-N4·2` = Arcos, NEGRO LISO, fila 4, segunda pieza; `C-…` = Carhué).
+Página publicada: https://claude.ai/artifact/FwkeafZSrKy2jJ4o2ZonZ7 («Cocinas de Arcos y Carhué: explotada, plano y despiece»).
+Desde el 29/11/2026 (Maxi: «consolidar la documentación») es la única página de los muebles de las dos cocinas. Reemplaza a
+«Cocinas de Carhué y Arcos: muebles» (SLXfWvDJuVMAwdyqUZSrTC) y a «Cocina Arcos: corte de placas» (CurWLRA1ALVqAonwFHCPSS).
+Lo único aparte son los 5 archivos por color que van a iC Placas (Drive).
 
-`arma.py` arma la geometría de los muebles con las reglas de construcción de `casas/arcos/cocina-muebles/gen.py` y `casas/carhue/cocina-muebles/gen.py`, saca de cada caja su largo, ancho y espesor, y las cruza con las filas del despiece y de los .xls de iC (hoja LEPTON). Informa lo que falta, lo que sobra y las placas que se pisan.
+Hojas, por cocina (pestañas Arcos / Carhué): **Explotada y pedido a iC**, **Para el carpintero**, **Despiece**.
+
+- `arma.py`: arma cada placa en 3D con las reglas de `casas/*/cocina-muebles/gen.py` y la cruza con el despiece y con los .xls de iC
+  (`python3 arma.py <arcos corte.json> <carhue data.json> <carpeta IC *.xls | -> salida.json`); `data.json` = salida + `hallazgos.json`.
+- Las placas llevan su número pintado en las dos caras grandes (se tapan con lo que tienen delante, se mueven y se ocultan con la placa).
+  Números: Siempre / Al pasar (por defecto) / Nunca.
+- `pagina.html` es la plantilla; `unir.py <plano.html> <salida.html>` le suma la hoja del carpintero y el despiece que deja
+  `casas/arcos/cocina-muebles/armar.py` (ver su README). Publicar `index.html`, `data.json` y `render-*.jpg`.
 
 ```bash
-python3 arma.py <arcos-cocina-corte-placas.json> <carhue data.json> <carpeta con los IC *.xls | -> salida.json
+D=/tmp/reg; mkdir -p $D; cp ../carhue/cocina-muebles/plantilla.html $D/
+(cd ../carhue/cocina-muebles && DESP=$D python3 gen.py && DESP=$D python3 page.py)
+(cd ../arcos/cocina-muebles && python3 gen.py $D/arcos.json && python3 armar.py $D/cocina-carhue-muebles.html $D/arcos.json $D/plano.html)
+python3 unir.py $D/plano.html dist/index.html
 ```
-
-`index.html` muestra la cocina armada y explotada (deslizador), con números, filtros por mueble y color, y la tabla de cada archivo de iC. `hallazgos.json` son las notas del control del 29/11/2026. La página publicada lee `data.json` (salida de `arma.py` más `hallazgos`).
