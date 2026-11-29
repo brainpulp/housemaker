@@ -44,12 +44,6 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);margin:0}
 <script>
 (function(){
   const q=new URLSearchParams(location.search),casa=(q.get('casa')||'').replace(/[^a-z0-9-]/g,'');
-  /* Maxi 29/11: el ícono de la pestaña dice el proyecto (3 letras: a 16 px no entra el nombre entero) */
-  function icono(t){const A={mocoreta:'MOC',arcos:'ARC',carhue:'CAR',cocinas:'COC',columna:'COL',octet:'OCT',catalogo:'MUE',laboratorio:'LAB'};const x=A[t]||String(t||'HM').slice(0,3).toUpperCase();
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1f2a24"/><text x="32" y="44" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="30" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#fff">${x}</text></svg>`;
-    for(const l of document.querySelectorAll('link[rel~=icon]'))l.remove();const l=document.createElement('link');l.rel='icon';l.type='image/svg+xml';l.href='data:image/svg+xml,'+encodeURIComponent(svg);document.head.appendChild(l);}
-  try{icono(casa||'HM');}catch(e){}
-
   const root=new URL('.',location.href).href;
   /* Maxi 14/11: cada publicación recargaba la página en el índice y había que volver a entrar a la casa. Ahora se recuerda en este navegador la última casa abierta
      y, si la página se abre sin ?casa= ni #, se vuelve a ella. «⌂ Proyectos» lleva al índice con #indice, que además olvida la última casa. */
