@@ -2,7 +2,7 @@
 # Cocina de Arcos: diagrama para el carpintero + despiece (Maxi 20/11/2026), con el mismo formato que la de Carhué
 # (casas/carhue/cocina-muebles). Medidas del escenario A de la cocina (casas/arcos/equipamiento-arcos.js, versión 0.10.45):
 # mesada de 3,875 = 4 columnas de 92,625 + bandejero de 17 (antes 3,92; Maxi 25/11: heladera de 0,80 en hueco de 0,82), columna del horno de 60, alacena sobre la heladera, alacenas altas
-# de 2,11 (con bandejero de 30) y 1,81, estante, y el bloque de la isla de 2,20 × 0,70 con 2 columnas de 106 (Maxi 29/11: el bloque crece 0,60 hacia el jardín, quitándole a la mesa).
+# de 2,11 (con bandejero de 30) y 1,81, estante, y el bloque de la isla de 1,80 × 0,70 con 2 columnas de 86 (Maxi 29/11: el bloque crece 0,60 hacia el jardín, quitándole a la mesa, y después se achica 0,20 del lado del jardín: 2,00).
 # Materiales: los de la tabla de Compras de Obras (arcos-01…29).
 # Maxi 25/11: columna del horno de 60 (versión 0.10.56), módulo de basura en la columna 2 (cajón finito + extraíble con 3 tachos),
 # cajas del mueble en melamina blanca (luego negras, ver abajo) y los costados que quedan a la vista con
@@ -27,7 +27,8 @@ HEL_W, HEL_H, HEL_D, HUECO = 80.0, 190.0, 70.0, 82.0   # heladera de Maxi (25/11
 ALH_W, ALH_D, ALH_H, ALH_Z = 81.5, 62.0, 33.0, 195.0   # alacena sobre la heladera: 0,5 de luz contra la pared, 5 cm de ventilación arriba de la heladera
 AL_D, AL_H, AL_Z = 35.0, 78.0, 150.0            # alacenas altas
 AL_PUERTAS = [89.375] * 4; AL_BAND = 30.0
-I_W, I_H, I_D = 106.0, 76.0, 64.0                # isla: columnas de cajones (de 10 a 86), fondo de la caja
+IB = 180.0                                       # bloque de la isla (Maxi 29/11: 1,80 «mesada y bajomesada»; chapa de 4 a cada lado)
+I_W, I_H, I_D = (IB - 8) / 2, 76.0, 64.0         # isla: columnas de cajones (de 10 a 86), fondo de la caja
 I_ROWS = [35.72, 25.08, 15.20]
 J = 0.4
 
@@ -184,14 +185,15 @@ def planta():
     s.append(rect(XS[-1], 0, BAND, 60, 'box')); s.append(rect(XS[-1], 60, BAND, 2, 'frontN')); s.append(label(XS[-1] + BAND / 2, 34, 'B', 7, 'num'))
     s.append('<rect class="sink" x="{}" y="8" width="70" height="44" rx="4"/>'.format(U_BACHA - 35)); s.append(label(U_BACHA, 48, 'bacha', 5.5, 'lbg'))
     s.append('<path class="arrow" d="M 180 66 L 180 78 M 176.5 74 L 180 78 L 183.5 74"/>')
-    # isla: bloque de 220 × 70 (chapa en los costados y atrás), mesa de madera en L (Maxi 29/11: antes 160)
+    # isla: bloque de IB × 70 (chapa en los costados y atrás), mesa de madera en L (Maxi 29/11: 1,60 → 2,20 → 2,00 → 1,80)
     v0 = 167.0
-    s.append('<path class="ghost" d="M 296.5 {a} L 376.5 {a} L 376.5 {b} L 76.5 {b} L 76.5 {c} L 296.5 {c} Z"/>'.format(a=v0, b=v0 + 120, c=v0 + 70))
-    s.append(label(326, v0 + 100, 'mesa de madera (no incluida)', 6, 'lbg'))
-    s.append(rect(76.5, v0, 220, 70, 'steel')); s.append(rect(80.5, v0, 212, 66, 'paper'))
-    s.append(rect(80.5, v0 + 2, 106, 64, 'box')); s.append(rect(186.5, v0 + 2, 106, 64, 'box'))
-    s.append(rect(80.5, v0, 212, 2, 'front'))
-    s.append(label(133.5, v0 + 38, 'I1', 8, 'num')); s.append(label(239.5, v0 + 38, 'I2', 8, 'num'))
+    xb = 76.5 + IB
+    s.append('<path class="ghost" d="M {e} {a} L 376.5 {a} L 376.5 {b} L 76.5 {b} L 76.5 {c} L {e} {c} Z"/>'.format(a=v0, b=v0 + 120, c=v0 + 70, e=xb))
+    s.append(label((xb + 376.5) / 2, v0 + 100, 'mesa de madera (no incluida)', 6, 'lbg'))
+    s.append(rect(76.5, v0, IB, 70, 'steel')); s.append(rect(80.5, v0, IB - 8, 66, 'paper'))
+    s.append(rect(80.5, v0 + 2, I_W, 64, 'box')); s.append(rect(80.5 + I_W, v0 + 2, I_W, 64, 'box'))
+    s.append(rect(80.5, v0, IB - 8, 2, 'front'))
+    s.append(label(80.5 + I_W / 2, v0 + 38, 'I1', 8, 'num')); s.append(label(80.5 + 1.5 * I_W, v0 + 38, 'I2', 8, 'num'))
     s.append('<path class="arrow" d="M 156.5 {0} L 156.5 {1} M 151 {2} L 156.5 {1} L 158 {2}"/>'.format(v0 - 2, v0 - 14, v0 - 10))
     s.append(label(156.5, v0 - 18, 'cajones hacia la mesada', 5.5, 'lbg'))
     # cotas
@@ -202,8 +204,8 @@ def planta():
     s.append(dim_v(545, 0, 62, '62', False))
     s.append(dim_v(545, 62, v0, '105 pasillo', False))
     s.append(dim_v(545, v0, v0 + 70, '70', False))
-    s.append(dim_h(76.5, 296.5, v0 + 140, '220 (bloque)', False))
-    s.append(dim_h(80.5, 156.5, v0 + 128, '76', False, 5)); s.append(dim_h(156.5, 232.5, v0 + 128, '76', False, 5))
+    s.append(dim_h(76.5, xb, v0 + 140, f'{c(IB)} (bloque)', False))
+    s.append(dim_h(80.5, 80.5 + I_W, v0 + 128, c(I_W), False, 5)); s.append(dim_h(80.5 + I_W, 80.5 + 2 * I_W, v0 + 128, c(I_W), False, 5))
     return f'<svg viewBox="-35 -20 640 335" role="img" aria-label="Planta de la cocina de Arcos con medidas">{"".join(s)}</svg>'
 
 def alzado():
@@ -263,17 +265,17 @@ def alzado():
 
 def alzado_isla():
     FS[0] = .62; Y = lambda h: 100 - h; s = []
-    s.append(rect(0, Y(90), 4, 90, 'steel')); s.append(rect(216, Y(90), 4, 90, 'steel')); s.append(rect(0, Y(90), 220, 4, 'stone'))
-    s.append(label(110, Y(87.5) + 1, 'granito con anafe (no incluido)', 4.6, 'lbw'))
-    s.append(rect(4, Y(10), 212, 10, 'zoc'))
+    s.append(rect(0, Y(90), 4, 90, 'steel')); s.append(rect(IB - 4, Y(90), 4, 90, 'steel')); s.append(rect(0, Y(90), IB, 4, 'stone'))
+    s.append(label(IB / 2, Y(87.5) + 1, 'granito con anafe (no incluido)', 4.6, 'lbw'))
+    s.append(rect(4, Y(10), IB - 8, 10, 'zoc'))
     for k in range(2):
-        x = 4 + 106 * k; acc = 10
+        x = 4 + I_W * k; acc = 10
         for r in I_ROWS:
-            s.append(rect(x + .2, Y(acc + r) + .2, 105.6, r - .4, 'frontF')); s.append(f'<line class="unero" x1="{x+45}" y1="{Y(acc+r)+2}" x2="{x+61}" y2="{Y(acc+r)+2}"/>'); acc += r
-        s.append(label(x + 53, Y(28), f'I{k+1}', 8, 'num'))
-    s.append(dim_h(4, 110, Y(-8), '106', False)); s.append(dim_h(110, 216, Y(-8), '106', False)); s.append(dim_h(0, 220, Y(-20), '220', False))
-    s.append(dim_v(226, Y(10), Y(0), '10', False)); s.append(dim_v(226, Y(45.72), Y(10), '35,7', False)); s.append(dim_v(226, Y(70.8), Y(45.72), '25,1', False)); s.append(dim_v(226, Y(86), Y(70.8), '15,2', False))
-    s.append(dim_v(250, Y(90), Y(0), '90', False))
+            s.append(rect(x + .2, Y(acc + r) + .2, I_W - .4, r - .4, 'frontF')); s.append(f'<line class="unero" x1="{x+I_W/2-8}" y1="{Y(acc+r)+2}" x2="{x+I_W/2+8}" y2="{Y(acc+r)+2}"/>'); acc += r
+        s.append(label(x + I_W / 2, Y(28), f'I{k+1}', 8, 'num'))
+    s.append(dim_h(4, 4 + I_W, Y(-8), c(I_W), False)); s.append(dim_h(4 + I_W, 4 + 2 * I_W, Y(-8), c(I_W), False)); s.append(dim_h(0, IB, Y(-20), c(IB), False))
+    s.append(dim_v(IB + 6, Y(10), Y(0), '10', False)); s.append(dim_v(IB + 6, Y(45.72), Y(10), '35,7', False)); s.append(dim_v(IB + 6, Y(70.8), Y(45.72), '25,1', False)); s.append(dim_v(IB + 6, Y(86), Y(70.8), '15,2', False))
+    s.append(dim_v(IB + 30, Y(90), Y(0), '90', False))
     FS[0] = 1.0
     return f'<svg viewBox="-10 -6 290 140" role="img" aria-label="Vista de frente del bloque de la isla">{"".join(s)}</svg>'
 
@@ -343,9 +345,9 @@ carp = f'''
           </div>
           <div class="item">
             <b>Isla (bajo el anafe)</b>
-            <div class="big">2,12 m</div>
+            <div class="big">{c((IB - 8) / 100)} m</div>
             <ul>
-              <li>2 cajoneras de 1,06, 0,76 de alto y 0,64 de fondo, con 3 cajones cada una, del lado de la mesada (el bloque creció 0,60 hacia el jardín)</li>
+              <li>2 cajoneras de {c(I_W / 100)}, 0,76 de alto y 0,64 de fondo, con 3 cajones cada una, del lado de la mesada (bloque de {f'{IB / 100:.2f}'.replace('.', ',')})</li>
               <li>Van adentro de un bloque de chapa que hace el herrero, con tapa de granito</li>
             </ul>
           </div>
