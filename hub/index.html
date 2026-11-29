@@ -39,6 +39,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);margin:0}
 #hub-volver.entr{position:static;font:600 12px/1 var(--f-mono);color:var(--ink);opacity:1;padding:6px 9px;border-radius:6px}
 #hub-volver:hover{opacity:1;color:var(--accent);border-color:var(--accent)}
 #hub-obras{position:fixed;right:8px;bottom:62px;z-index:50;font:500 11px/1 var(--f-mono);color:var(--muted);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:5px 8px;text-decoration:none;opacity:.8}#hub-obras.entr{position:static;font:600 12px/1 var(--f-mono);color:var(--ink);opacity:1;padding:6px 9px;border-radius:6px}#hub-obras:hover{opacity:1;color:var(--accent);border-color:var(--accent)}
+#hub-muebles{position:fixed;right:8px;bottom:90px;z-index:50;font:500 11px/1 var(--f-mono);color:var(--muted);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:5px 8px;text-decoration:none;opacity:.8}#hub-muebles.entr{position:static;font:600 12px/1 var(--f-mono);color:var(--ink);opacity:1;padding:6px 9px;border-radius:6px}#hub-muebles:hover{opacity:1;color:var(--accent);border-color:var(--accent)}
 #hub-err{max-width:640px;margin:40px auto;padding:16px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;font-size:14px}
 </style>
 <script>
@@ -58,6 +59,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);margin:0}
     Object.defineProperty(window,'localStorage',{value:S,configurable:true});}catch(e){}
   /* 2. las URL relativas de la casa (fotos, texturas, el GLB) salen de su carpeta */
   const base=document.createElement('base');base.href=root+casa+'/';document.head.appendChild(base);
+  /* con <base> en la carpeta de la casa, un enlace «#hoja» iría a otra dirección: se queda en esta página y sólo cambia el # (pestañas de «Muebles de cocina») */
+  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||a.target)return;e.preventDefault();const h=a.getAttribute('href');if(location.hash!==h)location.hash=h;});
   /* 3. import map: lo que la casa importa como ./x.js y vive en motor/ va a motor/; lo que el motor importa como ./modelo.js (y otros archivos de casa) va a la carpeta de la casa */
   fetch(root+'casas.json',{cache:'no-store'}).then(r=>r.json()).then(async info=>{
     const c=info.casas.find(x=>x.id===casa);if(!c)throw new Error('No hay una casa «'+casa+'»');
@@ -78,6 +81,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);margin:0}
     const volver=document.createElement('a');volver.id='hub-volver';volver.href=root+'#indice';volver.textContent='⌂ Proyectos';volver.title='Volver a la lista de proyectos';{const tr=document.getElementById('topright');/* Maxi 10/11: «¿cómo voy a la lista de proyectos?»: arriba a la derecha, a la vista */if(tr){volver.classList.add('entr');tr.appendChild(volver);}else document.body.appendChild(volver);}
     /* Maxi 13/11: de la casa a su obra (tareas y compras); las compras de cocina salen de este modelo */
     {const OB={carhue:'carhue-compras',arcos:'arcos-compras',cocinas:'compras'}[casa];if(OB){const a=document.createElement('a');a.id='hub-obras';a.href='https://claude.ai/artifact/XhQAE7P15ahGjUM7Ntcr9H#'+OB;a.target='_blank';a.rel='noopener';a.textContent='Obras ↗';a.title='Tareas y compras de esta obra';a.className=volver.className;a.style.cssText=volver.parentNode===document.body?'bottom:62px':'margin-left:6px';volver.after(a);}}
+    /* Maxi 29/11 («consolidá»): de la casa a los muebles de su cocina (explotada, hoja del carpintero y despiece), que viven en este mismo artifact */
+    {const MC={carhue:'ch-explotada',arcos:'ar-explotada',cocinas:'ar-explotada'}[casa];if(MC){const a=document.createElement('a');a.id='hub-muebles';a.href=root+'?casa=muebles-cocina#'+MC;a.textContent='Muebles de cocina';a.title='Explotada, hoja del carpintero y despiece de la cocina';a.className=volver.className;a.style.cssText=volver.parentNode===document.body?'':'margin-left:6px';(document.getElementById('hub-obras')||volver).after(a);}}
     for(const s of scripts)if(s.type!=='module'){const e=document.createElement('script');if(s.src){await new Promise((ok,no)=>{e.onload=ok;e.onerror=()=>no(new Error('No cargó '+s.src));e.src=new URL(s.src,base.href).href;document.body.appendChild(e);});}else{e.textContent=s.text;document.body.appendChild(e);}}
     for(const s of scripts)if(s.type==='module'){if(s.src)await import(c.archivos.includes(s.src)?root+casa+'/'+s.src+vc:root+'motor/'+s.src+vm);else{const e=document.createElement('script');e.type='module';e.textContent=s.text;document.body.appendChild(e);}}
   }).catch(e=>{console.error(e);olvidar();/* que una casa que no abre no deje la página atrapada en ella */const d=document.createElement('div');d.id='hub-err';d.innerHTML='<b>No pude abrir esta casa.</b><br>'+String(e&&e.message||e)+'<br><br><a href="'+root+'#indice">Volver a housemaker</a>';document.body.appendChild(d);});

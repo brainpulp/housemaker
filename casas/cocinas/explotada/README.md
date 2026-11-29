@@ -1,6 +1,8 @@
 # Cocinas de Arcos y Carhué: una sola página (explotada, plano y despiece)
 
-Página publicada: https://claude.ai/artifact/FwkeafZSrKy2jJ4o2ZonZ7 («Cocinas de Arcos y Carhué: explotada, plano y despiece»).
+**Desde el 29/11/2026 (Maxi: «consolidá») vive dentro de housemaker**, como el proyecto «Muebles de cocina» (`?casa=muebles-cocina`,
+`casas/muebles-cocina/armar-extra.sh` la arma con la receta de abajo). Se publica con el hub como cualquier cambio (`armar-hub.sh`);
+la página suelta FwkeafZSrKy2jJ4o2ZonZ7 ya no se actualiza. Desde Carhué, Arcos y Cocinas se llega con «Muebles de cocina» (abajo a la derecha).
 Desde el 29/11/2026 (Maxi: «consolidar la documentación») es la única página de los muebles de las dos cocinas. Reemplaza a
 «Cocinas de Carhué y Arcos: muebles» (SLXfWvDJuVMAwdyqUZSrTC) y a «Cocina Arcos: corte de placas» (CurWLRA1ALVqAonwFHCPSS).
 Lo único aparte son los 5 archivos por color que van a iC Placas (Drive).

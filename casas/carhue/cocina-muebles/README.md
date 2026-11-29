@@ -1,4 +1,4 @@
-> **Desde el 29/11/2026 la página publicada es la única de las cocinas: `casas/cocinas/explotada` (https://claude.ai/artifact/FwkeafZSrKy2jJ4o2ZonZ7).** Las de abajo quedaron reemplazadas.
+> **Desde el 29/11/2026 la página de los muebles de las cocinas es `casas/cocinas/explotada`, que se publica dentro de housemaker como «Muebles de cocina» (`?casa=muebles-cocina`).** Las de abajo quedaron reemplazadas.
 
 # Cocina de Carhué: muebles (diagrama + despiece)
 
