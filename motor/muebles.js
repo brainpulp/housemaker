@@ -72,9 +72,9 @@ export function catalogoMuebles(THREE){
   /* ranura de 4 mm (puertas y cajones) y tirador fino negro */
   const ran=(x0,x1,y0,y1,z)=>[B(x0,x1,y0,y1,z-.1,z+.05),'junta'];
   const tir=(x,y,z,l=16,vert=false)=>[vert?B(x-.6,x+.6,y-l/2,y+l/2,z,z+1.6):B(x-l/2,x+l/2,y-.6,y+.6,z,z+1.6),'negro'];
-  /* tapa de mesada de 3 con huecos que llegan al frente (bacha farm): huecos = [[x centro, ancho, fondo desde el frente]] en cm del mueble */
+  /* tapa de mesada de 3 con huecos que llegan al frente (bacha farm): huecos = [[x centro, ancho, fondo desde el frente, (opcional) cuánto antes del frente arranca: así es un hueco cerrado, de bacha bajo mesada]] en cm del mueble (Maxi 29/11: «no se ve la bacha» de Arcos: la tapa la tapaba entera) */
   const tapaHuecos=(L,D,H,hs,m)=>{const z1=D/2+1;if(!hs||!hs.length)return [[B(-L/2,L/2,H-3,H,-D/2,z1),m]];const g=[],o=[...hs].sort((a,b)=>a[0]-b[0]);let x=-L/2;
-    for(const [c,w,d] of o){const a=Math.max(-L/2,c-w/2),b=Math.min(L/2,c+w/2);if(a>x)g.push([B(x,a,H-3,H,-D/2,z1),m]);if(z1-d>-D/2)g.push([B(a,b,H-3,H,-D/2,z1-d),m]);x=b;}
+    for(const [c,w,d,f=0] of o){const a=Math.max(-L/2,c-w/2),b=Math.min(L/2,c+w/2);if(a>x)g.push([B(x,a,H-3,H,-D/2,z1),m]);if(f>0)g.push([B(a,b,H-3,H,z1-f,z1),m]);if(z1-f-d>-D/2)g.push([B(a,b,H-3,H,-D/2,z1-f-d),m]);x=b;}
     if(x<L/2)g.push([B(x,L/2,H-3,H,-D/2,z1),m]);return g;};
   /* frente de cajonera/puertas: n módulos, filas de cajones, zócalo rehundido */
   function frente(L,D,y0,y1,{mods=1,filas=1,tirador='h'}={}){const g=[],z=D/2;for(let i=1;i<mods;i++){const x=-L/2+L*i/mods;g.push(ran(x-.2,x+.2,y0,y1,z));}
