@@ -6,6 +6,7 @@
    Lo pintado se guarda en la base del artifact (estado/pintura, por casa) y en el navegador, y se vuelve a aplicar
    cada vez que el visor rearma. Claves: «ID» = pieza entera, «ID#k» = parte k. Valor: {m: textura | null (liso), c: '#color'}.
    El color multiplica la textura (blanco = la textura tal cual). */
+import { cajaOrientada, dibujarCaja } from './grupo.js';
 export function initPintura(visor,{T,boxUV,tin,stone}){
   const {THREE}=visor;
   const NOM={madera:'Madera',maderaPared:'Madera de paredes',pino:'Pino (machimbre)',roble:'Roble',eucalipto:'Eucalipto',deck:'Deck',
@@ -60,15 +61,20 @@ export function initPintura(visor,{T,boxUV,tin,stone}){
   let sub=null,ov=null;
   function parteDe(h){const pid=h.object.userData.id;const p=(visor.parts||[]).find(q=>q.id===pid);if(!p)return null;const ms=mallas(p);let k=ms.indexOf(h.object);if(k<0)return null;const rg=h.object.userData.ranges;let nG=ms.length;
     if(rg&&ms.length===1){nG=rg.length;const vi=h.faceIndex*3;k=rg.findIndex(([a,n])=>vi>=a&&vi<a+n);if(k<0)return null;}return {pid,k,nG};}
-  function marca(){if(ov){ov.parent&&ov.parent.remove(ov);ov.geometry.dispose();ov=null;}if(!sub)return;const p=(visor.parts||[]).find(q=>q.id===sub.pid);if(!p){sub=null;return;}const ms=mallas(p);
+  /* modo grupo de las piezas (Maxi 29/11): con una parte elegida el resto se atenúa, la parte se mide (caja orientada: un cabio inclinado da su largo real) y Esc o un clic afuera sale */
+  const capaP=new THREE.Group();capaP.name='parteCotas';visor.scene.add(capaP);let enFoco=false;
+  function marca(){if(ov){ov.parent&&ov.parent.remove(ov);ov.geometry.dispose();ov=null;}visor.quitarEtiquetas&&visor.quitarEtiquetas(capaP);for(const c of [...capaP.children]){capaP.remove(c);c.geometry&&c.geometry.dispose();}
+    if(!sub){if(enFoco){enFoco=false;visor.setFocus&&visor.setFocus(null);}window.__despertar&&window.__despertar();return;}const p=(visor.parts||[]).find(q=>q.id===sub.pid);if(!p){sub=null;return;}const ms=mallas(p);
     let o=ms[0],a=0,n=null;if(ms.length===1&&o.userData.ranges){[a,n]=o.userData.ranges[sub.k]||[0,0];}else o=ms[sub.k];if(!o)return;
     const g=o.geometry,g2=new THREE.BufferGeometry();g2.setAttribute('position',g.attributes.position);if(g.index)g2.setIndex(g.index);if(n!=null)g2.setDrawRange(a,n);
     ov=new THREE.Mesh(g2,new THREE.MeshBasicMaterial({color:0xff7a00,transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));ov.renderOrder=5;ov.raycast=()=>{};o.add(ov);
+    enFoco=true;visor.setFocus&&visor.setFocus([sub.pid]);visor.quitarCotas&&visor.quitarCotas();try{sub.caja=cajaOrientada(THREE,o,a,n);dibujarCaja(visor,capaP,sub.caja);}catch(e){console.warn('pintura caja',e);}
     window.__despertar&&window.__despertar();}
   const el=visor.renderer.domElement;
-  el.addEventListener('dblclick',()=>{const t=visor.__toque;if(!t||!t.h||t.pid!==visor.selected)return;const p=(visor.parts||[]).find(q=>q.id===t.pid);if(!p||!separable(p))return;const r=parteDe(t.h);if(!r||r.nG<2)return;sub=r;marca();refrescar();});
+  el.addEventListener('dblclick',()=>setTimeout(()=>{/* después de que el toque de un mueble se resuelva: si el doble clic fue sobre un mueble, entra al mueble (motor/grupo.js) y no a la pieza de atrás */if(visor.grupo&&visor.grupo.on)return;const t=visor.__toque;if(!t||!t.h||t.pid!==visor.selected)return;const p=(visor.parts||[]).find(q=>q.id===t.pid);if(!p||!separable(p))return;const r=parteDe(t.h);if(!r||r.nG<2)return;sub=r;marca();refrescar();},0));
   let pd=null;el.addEventListener('pointerdown',e=>{pd=[e.clientX,e.clientY];});
-  el.addEventListener('click',e=>{if(pd&&Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>4)return;setTimeout(()=>{const t=visor.__toque;if(!sub)return;if(!t||!t.h||t.pid!==sub.pid||visor.selected!==sub.pid){sub=null;marca();refrescar();return;}const r=parteDe(t.h);if(r&&r.k!==sub.k){sub=r;marca();refrescar();}},0);});
+  el.addEventListener('click',e=>{if(pd&&Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>4)return;setTimeout(()=>{const t=visor.__toque;if(!sub)return;if(!t||!t.h||t.pid!==sub.pid||visor.selected!==sub.pid){sub=null;marca();refrescar();return;}const r=parteDe(t.h);if(r&&r.k!==sub.k)sub=r;marca();refrescar();/* siempre: el visor, al elegir la pieza de nuevo, vuelve a poner foco y cotas */},0);});
+  addEventListener('keydown',e=>{if(e.key!=='Escape'||!sub||/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||''))return;const pid=sub.pid;sub=null;marca();visor.showPart&&visor.showPart(pid);refrescar();});
   /* ---- panel en el inspector ---- */
   let mini={};
   function muestra(m){if(mini[m])return mini[m];const im=TX[m]&&TX[m].image;if(!im||!(im.width||im.naturalWidth))return '';try{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(im,0,0,Math.min(im.width,im.height)/2,Math.min(im.width,im.height)/2,0,0,40,40);
@@ -82,10 +88,10 @@ export function initPintura(visor,{T,boxUV,tin,stone}){
     const tk=v&&'m' in v?v.m:(mat.map?(Object.keys(TX).find(t=>TX[t]===mat.map||(mat.map.source&&TX[t].source===mat.map.source))||null):null);
     return {v,tk,c:(v&&v.c)||'#'+mat.color.getHexString()};}
   function html(id){const p=(visor.parts||[]).find(q=>q.id===id);if(!p||!p.mat||p.cat==='glass')return '';const n=nPartes(p),sep=separable(p),es=sub&&sub.pid===id;const a=actual(id);
-    return `<div class="pint" id="pintBox"><div class="pint-h"><b>Color y material · ${es?`parte ${sub.k+1} de ${sub.nG}`:'pieza entera'}</b>${es?'<button class="ib" data-pint="todo" title="Volver a pintar la pieza entera">pieza entera</button>':''}${a.v?'<button class="ib" data-pint="x" title="Vuelve al color original">quitar</button>':''}</div>
+    return `<div class="pint" id="pintBox"><div class="pint-h"><b>Color y material · ${es?`parte ${sub.k+1} de ${sub.nG}${sub.caja?` · ${[...sub.caja.tam].sort((x,y)=>y-x).map(v=>visor.f1?visor.f1(v):Math.round(v)).join(' × ')} cm`:''}`:'pieza entera'}</b>${es?'<button class="ib" data-pint="todo" title="Volver a pintar la pieza entera">pieza entera</button>':''}${a.v?'<button class="ib" data-pint="x" title="Vuelve al color original">quitar</button>':''}</div>
       <div class="pint-sw">${lista().map(m=>`<button data-pint="m" data-m="${m}" title="${NOM[m]}" class="${a.tk===m?'on':''}" style="background-image:url(${muestra(m)})"></button>`).join('')}<button data-pint="m" data-m="" title="Liso (sin textura)" class="liso${a.v&&'m' in a.v&&!a.v.m?' on':''}"></button></div>
       <label class="pint-cl">Color <input type="color" data-pint="c" value="${a.c}"><code>${a.c}</code><span style="flex:1"></span></label>
-      ${!es&&n>1&&sep?`<div class="pint-hint">Doble clic en la pieza para pintar sólo la parte que tocás.</div>`:''}${es?`<div class="pint-hint">Clic en otra parte de la pieza para cambiar de parte.</div>`:''}</div>`;}
+      ${!es&&n>1&&sep?`<div class="pint-hint">Doble clic en la pieza para entrar a sus partes: medida y color de cada una.</div>`:''}${es?`<div class="pint-hint">Clic en otra parte para cambiar de parte · clic afuera o Esc para salir.</div>`:''}</div>`;}
   function refrescar(){const b=document.getElementById('pintBox');if(!b)return;const id=visor.selected;const h=id?html(id):'';if(!h){b.remove();return;}const t=document.createElement('div');t.innerHTML=h;b.replaceWith(t.firstElementChild);}
   document.addEventListener('click',e=>{const b=e.target.closest('[data-pint]');if(!b||!b.closest('#pintBox'))return;const id=visor.selected;if(!id)return;const k=clave(id),a=b.dataset.pint;
     if(a==='todo'){sub=null;marca();refrescar();return;}
