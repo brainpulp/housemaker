@@ -430,8 +430,11 @@ function build(p){
     for(let i=0;i<4;i++){const o=HO[`PV-${String(7+i).padStart(2,'0')}`]||0,y0=115+i*198.75+o,y1=y0+198.75,xr=i%2?8:0;pane(`PV-${String(7+i).padStart(2,'0')}`,`Puerta-ventana ${7+i}, tímpano norte`,2527+xr,2534+xr,y0,y1,3,222,`Paño corredizo ${i+1} de 4 del tímpano vidriado M-10, del patio hacia el jardín. Corre por afuera de la línea de M-10 y sigue 2 m más allá de M-03, hacia la puerta del baño piletero (Maxi).`);}
     /* riel del tímpano por afuera (x 25,28–25,34), prolongado 2 m más allá de M-03 sobre el deck D-3, con un poste al final (Maxi, 13/10) */
     Pt('PV-RT','PV-RT · riel del tímpano prolongado','acero',[box(2526,2544,222,228,-95,912),box(2526,2544,0,1.5,-95,912),box(2527,2543,0,228,-101,-93)],{fn:'Riel superior de planchuela y guía baja de los paños PV-07…10, por afuera de la línea del tímpano: pasan por delante del extremo de M-03 y siguen 2 m más hacia la puerta del baño piletero (P-23). Al final, un poste de 8 × 8 sostiene el riel.',sec:'riel de acero, poste 8 × 8',med:'riel de y −0,95 a 9,12'},{group:'Aberturas',tags:['PB','aberturas','ventanal']});
-    pane('PV-11','Paño fijo del retorno sur',1328,1335,638.5,778.5,3,222,'Paño fijo junto al muro M-07, en el retorno sur (M-09).',-1);
-    {const o=HOJAS['PV-12']||0;pane('PV-12','Paño corredizo del retorno sur · entrada principal',1336,1343,778.5+o,918.5+o,3,222,'Corre por delante del paño fijo PV-11 hacia el muro. Podría ser la entrada principal, con cerradura desde afuera.',-1);
+    /* retorno sur (Maxi 30/11): fijo de 0,65 desde el muro hasta donde termina la escalera (y 7,035) y dos corredizas de 1,075 en dos rieles hasta el ventanal;
+       así ninguna hoja queda detrás de la escalera al abrirse. PV-13 (riel de afuera, junto al fijo) corre hacia el ventanal; PV-12 (riel de adentro, con la cerradura) corre hacia el fijo */
+    pane('PV-11','Paño fijo del retorno sur',1328,1335,638.5,703.5,3,222,'Paño fijo de 0,65 junto al muro M-07, en el retorno sur (M-09): llega hasta donde termina la escalera (Maxi 30/11).',-1);
+    {const o=Math.max(0,Math.min(107.5,HOJAS['PV-13']||0));pane('PV-13','Paño corredizo del retorno sur · hoja del lado del fijo',1328,1335,703.5+o,811+o,3,222,'Riel de afuera, a continuación del fijo PV-11. Corre hacia el ventanal por detrás de PV-12.',-1);}
+    {const o=Math.max(-107.5,Math.min(0,HOJAS['PV-12']||0));pane('PV-12','Paño corredizo del retorno sur · entrada principal',1336,1343,811+o,918.5+o,3,222,'Riel de adentro, junto al ventanal. Corre hacia el fijo y se apila sobre PV-13: paso libre de 1,05. Podría ser la entrada principal, con cerradura desde afuera.',-1);
       Pt('PV-12k','PV-12 · cerradura y tirador','acero',[box(1327,1336,105,135,902.5+o,907.5+o),box(1343,1347,105,135,902.5+o,907.5+o)],{fn:'Cerradura con llave desde afuera y tirador.'},{group:'Aberturas',tags:['PB','aberturas','PV-12']});}}
 
   /* locales: piso fino para poder tocarlos */
@@ -1065,11 +1068,11 @@ ED.onChange(()=>{visor.rebuild();applyClips();});
 /* arrastrar las hojas H-1…H-3 a lo largo del riel (H-4 es fija) */
 {const view=document.getElementById('view'),T=visor.THREE,ray=new T.Raycaster(),mv=new T.Vector2();let dr=null;const W=(Y43-27)/4,MIN={'H-1':-3*W,'H-2':-2*W,'H-3':-W,'H-4':0},MAX={};
   /* puerta-ventanas del ventanal (PV-01…06, corren en X sobre su riel) y del tímpano norte (PV-07…10, corren a lo ancho) */
-  for(let i=1;i<=10;i++){const id=`PV-${String(i).padStart(2,'0')}`;[MIN[id],MAX[id]]=limHoja(id);}/* el tímpano corre hasta 2 m más allá de M-03 */MIN['PV-12']=-140;MAX['PV-12']=0;
+  for(let i=1;i<=10;i++){const id=`PV-${String(i).padStart(2,'0')}`;[MIN[id],MAX[id]]=limHoja(id);}/* el tímpano corre hasta 2 m más allá de M-03 */MIN['PV-12']=-107.5;MAX['PV-12']=0;MIN['PV-13']=0;MAX['PV-13']=107.5;/* retorno sur (Maxi 30/11) */
   const EJE=id=>/^PV-0[1-6]$/.test(id)?'x':'z';const base=id=>id.replace(/[vkm]$/,'');
   const setRay=e=>{const r=visor.renderer.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,visor.camera);};
   const ocupado=()=>document.querySelector('#editarTg[aria-pressed=true],#senPanel:not([hidden]),#medPanel:not([hidden]),#marcasPanel:not([hidden])');
-  view.addEventListener('pointerdown',e=>{if(e.button!==0||ocupado())return;setRay(e);const ms=[];for(const p of visor.parts)if(/^H-[123]v?$|^PV-(0[1-9]|1[02])[vkm]?$/.test(p.id)&&p.grp.visible!==false)p.grp.traverse(o=>{if(o.isMesh)ms.push(o);});
+  view.addEventListener('pointerdown',e=>{if(e.button!==0||ocupado())return;setRay(e);const ms=[];for(const p of visor.parts)if(/^H-[123]v?$|^PV-(0[1-9]|1[0-3])[vkm]?$/.test(p.id)&&p.grp.visible!==false)p.grp.traverse(o=>{if(o.isMesh)ms.push(o);});
     const h=ray.intersectObjects(ms,false)[0];if(!h)return;const id0=base(h.object.userData.id),pl=PLEG56&&/^PV-0[56]$/.test(id0),id=pl?'PV-56':id0,ax=EJE(id0),cid=/^H-[123]$/.test(id)?'M-43':id;
     /* bloqueada: no se mueve; la cámara orbita y el toque la elige (Maxi 15/10) */if(visor.candado&&visor.candado.bloqueada(cid)){visor.candado.mostrar(cid,h.point);return;}
     e.stopPropagation();view.setPointerCapture(e.pointerId);visor.controls.enabled=false;
