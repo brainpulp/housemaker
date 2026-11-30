@@ -725,7 +725,7 @@ function build(p){
       /* 6 · ventana: paño fijo arriba y hoja proyectante abajo, marco de roble */
       /* Maxi 13/11, alternativa: en los dormitorios (no el baño) la abertura entera es una puerta corrediza de 2 paños, con baranda por fuera (no hay balcón) */
       const CORR=([xw0,xw1])=>p.dmVent==='corr'&&d.id==='DM-C'&&!(xw0>=360&&xw1<=580),cH=[],cV=[],cB=[],cR=[];
-      for(const [xw0,xw1] of W2){const m0=CORR([xw0,xw1])?YF-2:d.integrada?YF-.5:YF+1;mk.push(box(xw0,xw1,zw0,zw0+5,m0,YF+6),box(xw0,xw1,zw1-5,zw1,m0,YF+6),box(xw0,xw0+5,zw0,zw1,m0,YF+6),box(xw1-5,xw1,zw0,zw1,m0,YF+6));
+      for(const [xw0,xw1] of W2){const m0=CORR([xw0,xw1])?YF-2:d.integrada?YF-9:YF+1;/* Maxi 30/11: en el dormer corrido, marco de eucalipto 2″×6″ de canto: 5 a la vista, 15 de fondo, forrando el costado del vano */mk.push(box(xw0,xw1,zw0,zw0+5,m0,YF+6),box(xw0,xw1,zw1-5,zw1,m0,YF+6),box(xw0,xw0+5,zw0,zw1,m0,YF+6),box(xw1-5,xw1,zw0,zw1,m0,YF+6));
       if(CORR([xw0,xw1])){/* dos hojas de roble 55 × 35 en dos rieles (la de adentro y la de afuera se solapan 5 en el medio); vidrio laminado 3+3; baranda de hierro por fuera */
         const c0=xw0+5,c1=xw1-5,hw=(c1-c0)/2+2.5,za=zw0+5.5,zb=zw1-5.5;
         for(const [x0,x1,y0,y1] of [[c0,c0+hw,YF+2.3,YF+5.8],[c1-hw,c1,YF-1.5,YF+2]]){cH.push(box(x0,x0+5.5,za,zb,y0,y1),box(x1-5.5,x1,za,zb,y0,y1),box(x0+5.5,x1-5.5,za,za+9,y0,y1),box(x0+5.5,x1-5.5,zb-5.5,zb,y0,y1));cV.push(box(x0+4.5,x1-4.5,za+8,zb-4.5,(y0+y1)/2-.32,(y0+y1)/2+.32));}
@@ -743,20 +743,23 @@ function build(p){
       if(d.integrada)W2.forEach(([xw0,xw1],k)=>{if(CORR([xw0,xw1]))return;/* Maxi 14/10: en el dormer corrido el paño de arriba es una hoja proyectante (cuelga de arriba, abre hacia el jardín) y el de abajo queda fijo.
         Maxi 13/11: para fabricar (motor/proyectante.js): bisagra piano en la cara de afuera, pistones a gas por adentro, tope con burlete y fallebas */
         const id=`${d.id}p${k+1}`,hy=YF+6,hz=zw1-5;
-        const V=proyectante(geo,THREE,{x0:xw0+5.3,x1:xw1-5.3,zb:zwt+2.8,hz,hy,out:1,ang:LUZ[id]||0,f:5.5,D:4.5,cMarco:6.5,tope:{z0:zwt+2.5}});
+        /* Maxi 30/11: eucalipto, marcos de 2″×6″ y hojas de 2″×4″ («por ahora»); hoja acostada (10 a la vista, 5 de espesor) que cierra contra un listón de tope */
+        const V=proyectante(geo,THREE,{x0:xw0+5.3,x1:xw1-5.3,zb:zwt+2.8,hz,hy,out:1,ang:LUZ[id]||0,f:10,D:5,cMarco:6.5,tope:{z0:zwt+2.5,ancho:2,fondo:2},
+          madera:{nom:'eucalipto',dens:650,perfil:'de tirante de 2″ × 4″ acostado: 10 a la vista y 5 de espesor, medidas nominales; el peso es con eucalipto de ~650 kg/m³ y cambia con la especie'},
+          marcoTxt:'Marco de eucalipto de 2″ × 6″ de canto (5 a la vista, 15 de fondo) que forra el costado del vano. La hoja cierra contra un listón de tope de 2 × 2 clavado y encolado al marco por adentro, con burlete EPDM tipo D de 9 × 7 mm; luz de 3 mm entre hoja y marco. Travesaño de abajo del vano con pendiente de 10° hacia afuera y goterón.'});
         HINGE[id]={y:hy,z:hz,s:-1,max:V.max,parts:[id+'h',id,id+'k'],dm:id+'d',ang:Math.min(LUZ[id]||0,V.max)};
         const TT={...TE,tags:[...TE.tags,id]};
-        Pt(id+'h',`${id} · hoja proyectante`,'roble',V.hoja,{fn:'Hoja de arriba, proyectante hacia el jardín. Arrastrala hacia arriba para abrirla y hacia abajo para cerrarla. '+V.spec.hoja,sec:'roble 55 × 45 mm',med:`${f1((xw1-xw0-10.6)/100)} × ${f1((hz-zwt-2.8)/100)} m · ${f1(V.kg)} kg`},TT);
+        Pt(id+'h',`${id} · hoja proyectante`,'euc',V.hoja,{fn:'Hoja de arriba, proyectante hacia el jardín. Arrastrala hacia arriba para abrirla y hacia abajo para cerrarla. '+V.spec.hoja,sec:'eucalipto 2″ × 4″ acostado (10 × 5)',med:`${f1((xw1-xw0-10.6)/100)} × ${f1((hz-zwt-2.8)/100)} m · ${f1(V.kg)} kg`},TT);
         Pt(id,`${id} · vidrio de la hoja proyectante`,'glass',V.vidrio,{fn:V.spec.vidrio},{...TT,opt:{noEdges:true}});
         Pt(id+'k',`${id} · bisagra, cierres y soportes`,'acero',V.herraje,{fn:V.spec.bisagra+' '+V.spec.cierre},TT);
         Pt(id+'d',`${id} · pistones a gas`,'acero',[...V.piston,...V.herrajeF,...V.tope.length?[]:[]],{fn:V.spec.piston,sec:`2 × 10/22 · 550/350 · ${V.Fn} N`},TT);
-        Pt(id+'t',`${id} · tope del marco`,'roble',V.tope,{fn:V.spec.marco},TT);});
+        Pt(id+'t',`${id} · listón de tope del marco`,'euc',V.tope,{fn:V.spec.marco},TT);});
       const W=f1((xb-xa)/100),hf=f1((DU(YF)-H_EP)/100);
       Pt(d.id,`${d.id} · Dormer al jardín`,'chapa',ch,{fn:`Dormer de un agua sobre el ${d.local}, al ras de la fachada. Laterales y frente revestidos en chapa negra. Alto libre adentro: ${f1((DU(400)-H_EP)/100)} junto a la cumbrera, ${hf} en el frente.`,sec:'chapa lisa negra sobre fenólico',med:`${W} m de ancho libre · techo a 4°`},{...TE});
       Pt(d.id+'e',`${d.id} · esqueleto`,'cabio',es,{fn:`Cómo se arma (en este orden): 1) atornillar un cabio nuevo a cada cabio que queda de borde (x ${f1(xl/100)} y ${f1(xr/100)}): cabios dobles; 2) cabezal doble de 2″×6″ contra la cumbrera, entre los dobles; 3) sacar los cabios del medio; 4) solera baja sobre la viga de borde de la fachada (verificar que tome el frente: ~${Math.round((xb-xa)/100*180)} kg), montantes de 2″×4″ cada 40, dintel doble sobre la ventana y solera alta doble; 5) laterales: solera inclinada sobre cada cabio doble y montantes cada 40; 6) cabios del dormer de 2″×6″ cada ~50, colgados del cabezal con estribos y apoyados en la solera alta, 25 de alero; 7) machimbre, barrera de vapor, aislación de 50, fenólico y chapa; babetas a los costados y cupertina al frente.`,sec:'2″×6″ cabios, cabezal y dobles · 2″×4″ montantes y soleras',med:`${nr+1} cabios de dormer · ${sx.length} montantes al frente`},{...TE});
       Pt(d.id+'t',`${d.id} · techo de chapa`,'techo',tc,{fn:'Chapa sinusoidal como el resto, a 4° (pendiente mínima con solape de una onda y sellador).'},{...TE});
       Pt(d.id+'z',`${d.id} · zinguería`,'acero',fl,{fn:'Babetas a los dos costados (chapa plegada bajo la chapa del faldón y contra el lateral) y cupertina al frente.'},{...TE});
-      Pt(d.id+'m',`${d.id} · marco de la ventana`,'roble',mk,{fn:d.integrada?'Contramarco de las ventanas del dormer corrido, de piso a techo: paño fijo abajo y hoja proyectante arriba.':'Ventana del dormer: paño fijo arriba y hoja proyectante abajo, sobre la franja de ventanas VE de la fachada.'},{...TE});
+      Pt(d.id+'m',`${d.id} · marco de la ventana`,d.integrada?'euc':'roble',mk,{fn:d.integrada?'Marco de las ventanas del dormer corrido, de piso a techo: paño fijo abajo y hoja proyectante arriba. Eucalipto de 2″ × 6″ de canto (5 a la vista, 15 de fondo) forrando el costado del vano (Maxi 30/11).':'Ventana del dormer: paño fijo arriba y hoja proyectante abajo, sobre la franja de ventanas VE de la fachada.',...(d.integrada?{sec:'eucalipto 2″ × 6″ de canto (5 × 15)'}:{})},{...TE});
       Pt(d.id+'v',`${d.id} · vidrios`,'glass',gl,{fn:'Vidrios del dormer.'},{...TE,opt:{noEdges:true}});
       if(d.integrada&&d.xl<100&&xa-7.5>31)Pt(d.id+'f',`${d.id} · cierre de la punta sur`,'chapa',[box(30,xa-7.5,H_EP,352,YF-7,YF+6)],{fn:'Con el dormer corrido la franja VE-1…3 se reemplaza por las ventanas del dormer, de piso a techo; este paño cierra lo que queda de VE-1 al sur.'},{...TE});}
     if(DORM_ALT(p)){/* DM-3: altillo, faldón norte del ala (hacia la pileta), un agua a 6° */
@@ -996,7 +999,7 @@ function build(p){
       /* etiquetas de nombre: sólo al seleccionar (Maxi, 12/10) */}};
 }
 
-const COL={washi:'#f3eee2',esmerilado:'#e3ecef',muro:'#cdc5b7',tabique:'#e2dbcf',glass:'#9fc4cf',techo:'#737a80',lucernario:'#8fa6b0',cabio:'#a9743f',ep:'#d9b98a',piso:'#eceae4',col:'#7f4429',deck:'#c7a56f',agua:'#6fb6d6',chapon:'#17191b',arbusto:'#4f7438',pileta:'#1f9ad6',herraje:'#2f3337',perno:'#a3a8ad',baldosa:'#b9806a',adoquin:'#8f8d88',tierra:'#4a3b2e',arbol:'#5c8a4f',corteza:'#6b5a48',ladrillo:'#a0705a',roble:'#8a5a32',heladera:'#b8322a',mesada:'#8fae94',follaje:'#5f8a46',obj:'#8a8f8c',madera:'#b58a5a',acero:'#3a3f44',chapa:'#2a2e31'};
+const COL={washi:'#f3eee2',esmerilado:'#e3ecef',muro:'#cdc5b7',tabique:'#e2dbcf',glass:'#9fc4cf',techo:'#737a80',lucernario:'#8fa6b0',cabio:'#a9743f',ep:'#d9b98a',piso:'#eceae4',col:'#7f4429',deck:'#c7a56f',agua:'#6fb6d6',chapon:'#17191b',arbusto:'#4f7438',pileta:'#1f9ad6',herraje:'#2f3337',perno:'#a3a8ad',baldosa:'#b9806a',adoquin:'#8f8d88',tierra:'#4a3b2e',arbol:'#5c8a4f',corteza:'#6b5a48',ladrillo:'#a0705a',roble:'#8a5a32',euc:'#b39478',heladera:'#b8322a',mesada:'#8fae94',follaje:'#5f8a46',obj:'#8a8f8c',madera:'#b58a5a',acero:'#3a3f44',chapa:'#2a2e31'};
 const LIFT={techo:380,lucernario:380,cabio:380,glass:0,ep:170};
 const root=document.getElementById('modo-3d');
 /* hojas de M-43: corrimiento guardado en este navegador */

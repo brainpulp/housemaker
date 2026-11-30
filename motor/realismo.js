@@ -62,7 +62,7 @@ export function initRealismo(visor,datos={}){
     if(datos.cats&&datos.cats[p.cat])return datos.cats[p.cat];
     switch(p.cat){case 'muro':return ['revoque',200];case 'tabique':return ['tabique',200];case 'ladrillo':return ['ladrillo',100];case 'techo':return ['chapa',76];case 'chapa':return ['chapaNegra',60];
       case 'cabio':case 'madera':return ['madera',120];case 'ep':return [/^L-/.test(b)?'eucalipto':'pino',/^L-/.test(b)?72:120];case 'deck':return ['deck',160];case 'piso':return ['cemento',300];
-      case 'acero':return ['acero',100];case 'roble':return ['roble',80];case 'agua':return ['agua',200];default:return null;}};
+      case 'acero':return ['acero',100];case 'roble':return ['roble',80];case 'euc':return ['eucalipto',72];case 'agua':return ['agua',200];default:return null;}};
   /* UV por proyección de caja, en coordenadas del mundo (cm) */
   function boxUV(g,size,slope,rot){let geo=g;if(geo.index)geo=geo.toNonIndexed();const P=geo.attributes.position,n=P.count,uv=new Float32Array(n*2);const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),nn=new THREE.Vector3();
     const PL=geo.userData&&geo.userData.planos&&geo.userData.planos.length===n?geo.userData.planos:null;/* chapa con zigzag (visor3d acanalar): la orientación sale del plano liso */
