@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.81', fecha:'2026-11-30',
+  nombre:'Carhué', version: '1.1.82', fecha:'2026-11-30',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,7 +289,8 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
-  {fecha:'2026-11-25', v:'1.1.81', txt:'Maxi 25/11, idea para los baños con cerámica vieja (baño 1, baño 2 y baño piletero): en vez de microcemento, taparla con empapelado floreado de flores grandes. Nueva opción «Paredes de los baños» (tocando una pared de un baño): empapelado (por defecto), microcemento o la cerámica como está. Hasta +2,40 y sin los vanos; la altura real de la cerámica no la tengo.'},
+  {fecha:'2026-11-25', v:'1.1.82', txt:'Maxi 25/11, idea para los baños con cerámica vieja (baño 1, baño 2 y baño piletero): en vez de microcemento, taparla con empapelado floreado de flores grandes. Nueva opción «Paredes de los baños» (tocando una pared de un baño): empapelado (por defecto), microcemento o la cerámica como está. Hasta +2,40 y sin los vanos; la altura real de la cerámica no la tengo.'},
+  {fecha:'2026-11-30', v:'1.1.81', txt:'Vidrio de las ventanas del dormer corrido al jardín (Maxi 30/11): laminado 3+3 incoloro (6,4 mm) en las 7 hojas que abren y en los paños fijos de abajo, que llegan al piso.'},
   {fecha:'2026-11-30', v:'1.1.80', txt:'Ventanas del dormer corrido al jardín (Maxi 30/11): marcos y hojas de eucalipto. Marco de 2″ × 6″ de canto (5 a la vista, 15 de fondo) que forra el costado del vano; las 7 hojas proyectantes de 2″ × 4″ acostado (10 a la vista, 5 de espesor) cierran contra un listón de tope de 2 × 2 con burlete. Vidrio y herrajes siguen a definir.'},
   {fecha:'2026-11-30', v:'1.1.79', txt:'Retorno vidriado junto a la escalera (Maxi 30/11): la corrediza ya no queda detrás de la escalera al abrirse. Paño fijo de 0,65 desde el muro de piedra hasta donde termina la escalera, y de ahí hasta el ventanal dos hojas corredizas de 1,075 en dos rieles (PV-13 junto al fijo, PV-12 con la cerradura junto al ventanal); abiertas, una se apila sobre la otra y dejan un paso de 1,05.'},
   {fecha:'2026-11-27', v:'1.1.78', txt:'Pintar (Maxi 27/11): al elegir una pieza, el panel de selección trae «Color y material»: una paleta con todas las texturas de la casa (maderas con veta, deck, revoque, ladrillo, cemento, chapas, acero…), «liso» y un selector de color que tiñe la textura. Pinta la pieza entera; con doble clic sobre la pieza se elige sólo la parte tocada (otro clic, otra parte). «quitar» vuelve al original. Queda guardado en la página.'},
