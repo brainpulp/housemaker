@@ -44,7 +44,7 @@ export function initInspector(visor){
   /* ---------- datos ---------- */
   const byId=()=>{const m={};for(const p of visor.parts||[])m[p.id]=p;return m;};
   const nombre=p=>{const al=N.alias(p.id);if(al)return al;return (p.name||'').replace(/^[A-Za-z0-9-]+\s*·\s*/,'')||p.id;};
-  const CAT={muro:'muro',ladrillo:'ladrillo',tabique:'tabique',glass:'vidrio',madera:'madera',roble:'roble',acero:'acero',steel:'acero',inox:'acero inoxidable',herraje:'herraje',goma:'goma',techo:'techo',chapa:'chapa',cabio:'cabio',ep:'entrepiso',piso:'piso',deck:'deck',agua:'agua',pileta:'pileta',corteza:'árbol'};/* info.tipo de la pieza manda sobre la categoría (Maxi 22/11) */
+  const CAT={muro:'muro',ladrillo:'ladrillo',tabique:'tabique',glass:'vidrio',madera:'madera',roble:'roble',euc:'eucalipto',acero:'acero',steel:'acero',inox:'acero inoxidable',herraje:'herraje',goma:'goma',techo:'techo',chapa:'chapa',cabio:'cabio',ep:'entrepiso',piso:'piso',deck:'deck',agua:'agua',pileta:'pileta',corteza:'árbol'};/* info.tipo de la pieza manda sobre la categoría (Maxi 22/11) */
   const f2=v=>(v/100).toFixed(2).replace('.',',');
   let ren=null,fnOpen=false;
   function pintarSel(){const id=visor.selected,p=id&&byId()[id];if(!p){selEl.hidden=true;return;}selEl.hidden=false;const i=p.info||{};const bb=p.bb;let caja='',posi='';
