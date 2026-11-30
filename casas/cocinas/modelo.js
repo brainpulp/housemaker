@@ -13,7 +13,7 @@ import * as CARHUE from './fuente-carhue.js';
 import * as ARCOS from './fuente-arcos.js';
 import { MO } from './mocoreta.js';
 
-export const META = { nombre: 'Cocinas', version: '0.1.62', fecha: '2026-11-27',
+export const META = { nombre: 'Cocinas', version: '0.1.66', fecha: '2026-11-29',
   resumen: 'Las tres cocinas (Carhué, Mocoretá, Arcos) recortadas de sus casas y puestas en una misma escena, sin techo, para diseñarlas en detalle.',
   ejes: 'x de sur a norte, y de oeste a este; piso de Mocoretá y Carhué en 0, el de Arcos en +0,51 (su estar hundido en +0,01). Mocoretá en y 0–6,30, Carhué en 9,30–19,10, Arcos en 20,10–27,55. Cada pieza lleva el prefijo de su casa: MO:, CH:, AR:.',
   planta: { vb: { x: -200, y: -150, w: 1000, h: 3050 }, casa: { cx: 280, cy: 1370, w: 900, h: 2900 }, lote: { cx: 280, cy: 1370, w: 900, h: 2900 }, ejesExt: { x0: -60, x1: 600, y0: -60, y1: 2800 }, ghost: 'PB',
@@ -186,6 +186,10 @@ export const INVENTARIO = {
 };
 
 export const CAMBIOS = [
+  {fecha:'2026-11-29', v:'0.1.66', txt:'Arcos (Maxi 29/11): el bloque de piedra de la isla queda de 1,80 (mesada y bajomesada), recortado del lado del jardín; dos columnas de cajones de 0,86. Igual que en el modelo de Arcos.'},
+  {fecha:'2026-11-29', v:'0.1.65', txt:'Arcos (Maxi 29/11): el bloque de piedra de la isla se achica 0,20 del lado del jardín (2,00); la mesa recupera ese pedazo; dos columnas de cajones de 0,96. Igual que en el modelo de Arcos.'},
+  {fecha:'2026-11-29', v:'0.1.64', txt:'Arcos (Maxi 29/11): el bloque de piedra de la isla crece 0,60 hacia el jardín (2,20), quitándole a la mesa; dos columnas de cajones de 1,06. Igual que en el modelo de Arcos.'},
+  {fecha:'2026-11-29', v:'0.1.63', txt:'Arcos (Maxi 29/11): la tapa de granito con el hueco de la bacha bajo mesada; antes no se veía. Igual que en el modelo de Arcos.'},
   {fecha:'2026-11-27', v:'0.1.62', txt:'Pintar (Maxi 27/11): al elegir una pieza, el panel de selección trae «Color y material»: una paleta con todas las texturas de la casa (maderas con veta, deck, revoque, ladrillo, cemento, chapas, acero…), «liso» y un selector de color que tiñe la textura. Pinta la pieza entera; con doble clic sobre la pieza se elige sólo la parte tocada (otro clic, otra parte). «quitar» vuelve al original. Queda guardado en la página.'},
   {fecha:'2026-11-27', v:'0.1.61', txt:'Mocoretá (Maxi 27/11): todos los frentes de cajones, negros; las dos bajo mesadas eran de madera clara.'},
   {fecha:'2026-11-26', v:'0.1.60', txt:'Carhué (Maxi 26/11): el horno va bajo el anafe, en la península. Horno empotrable de 0,60 × 0,60 en lugar de los dos cajones de ollas; el mueble que lo rodea se hace en obra. Igual que en el modelo de Carhué.'},

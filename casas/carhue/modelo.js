@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.79', fecha:'2026-11-27',
+  nombre:'Carhué', version: '1.1.80', fecha:'2026-11-30',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -52,7 +52,7 @@ export const MUROS = [
   {id:'M-44', nivel:'PB', a:[1817,46],  b:[1817,100], e:35, tipo:'ladrillo', carga:false, estado:'existente', conf:'estimado', nombre:'Punta de la pared de las ventanas, junto al hogar', nota:'Maxi 9/11 (foto desde el living): la pared de las ventanas sigue, revocada, hasta el frente del hogar; es la cara gris con los enchufes a la derecha del ladrillo. El hogar termina contra ella.'},
   {id:'M-06', nivel:'PB', a:[993,603],  b:[993,690],  e:35, tipo:'ladrillo', carga:true,  estado:'existente', conf:'modelo', nombre:'Retorno de fachada', nota:'La fachada retrocede 0,7 m a partir de acá. Sube hasta el techo junto con la columna M-27 (foto 17).'},
   {id:'M-07', nivel:'PB', a:[1000,620], b:[1342,620], e:35, tipo:'ladrillo', carga:true,  estado:'existente', conf:'modelo', nombre:'Fachada retranqueada', nota:'Tramo de fachada 0,7 m más adentro, con la ventana V-07. Termina donde arranca el vidrio. Maxi 22/11: arriba, el entrepiso del estudio vuela sobre ella hasta el plano de la fachada (y 6,90).'},
-  {id:'M-09', nivel:'PB', a:[1335.5,638.5], b:[1335.5,918.5], e:10, tipo:'vidrio',   carga:false, estado:'proyecto',     conf:'modelo', nombre:'Retorno vidriado sur', nota:'Cierra el living entre la fachada retranqueada y el ventanal.'},
+  {id:'M-09', nivel:'PB', a:[1335.5,638.5], b:[1335.5,918.5], e:10, tipo:'vidrio',   carga:false, estado:'proyecto',     conf:'modelo', nombre:'Retorno vidriado sur', nota:'Cierra el living entre la fachada retranqueada y el ventanal. Maxi 30/11: fijo PV-11 de 0,65 hasta donde termina la escalera y dos corredizas de 1,075 (PV-13 y PV-12) en dos rieles hasta el ventanal.'},
   {id:'M-10', nivel:'PB', a:[2521,8],   b:[2521,937], e:12, tipo:'vidrio',   carga:false, estado:'nuevo',     conf:'modelo', nombre:'Tímpano norte vidriado', nota:'4 paños corredizos de 2,00 (de 115 a 910) y hastial de vidrio con contravidrios hasta la cumbrera. Sale al deck norte.'},
   /* interiores PB, ala dormitorios */
   {id:'M-11', nivel:'PB', a:[397,43],   b:[397,238],  e:25, tipo:'ladrillo', carga:false, estado:'existente', conf:'modelo', nombre:'Tabique L-01 / L-02'},
@@ -128,7 +128,7 @@ export const LOCALES = [
 
 /* Estructura puntual y lineal. */
 export const ESTRUCTURA = [
-  {id:'C-01', tipo:'columna', nivel:'PB', pos:[1347.5,633], sec:'11×11, 3,50 de alto', estado:'nuevo', conf:'modelo', nombre:'Columna del perfil W en la punta de M-07', nota:'Maxi (13/10, marcas K-01 y K-02 y foto): M-07 termina en C1; de C1 salen el retorno vidriado (PV-11 fijo y PV-12 corredizo, 1,40 cada uno, 2,80 en total), el ventanal (6 paños de 1,95, el primero pegado a C1) y el primer cabio de la galería (cara norte alineada con la de C1, después cada 1,30). La cara norte de M-17 es coplanar con la cara sur de C1. Quedó fijo el tímpano norte, así que C1 está en x 13,475 (antes 13,98). Apoya el perfil W-1.'},
+  {id:'C-01', tipo:'columna', nivel:'PB', pos:[1347.5,633], sec:'11×11, 3,50 de alto', estado:'nuevo', conf:'modelo', nombre:'Columna del perfil W en la punta de M-07', nota:'Maxi (13/10, marcas K-01 y K-02 y foto): M-07 termina en C1; de C1 salen el retorno vidriado (2,80 en total; Maxi 30/11: PV-11 fijo de 0,65 y las corredizas PV-13 y PV-12 de 1,075), el ventanal (6 paños de 1,95, el primero pegado a C1) y el primer cabio de la galería (cara norte alineada con la de C1, después cada 1,30). La cara norte de M-17 es coplanar con la cara sur de C1. Quedó fijo el tímpano norte, así que C1 está en x 13,475 (antes 13,98). Apoya el perfil W-1.'},
   {id:'C-07', tipo:'columna', nivel:'PB', pos:[1328,345], sec:'tubo de acero 10×10 (supuesto), hasta la viga VM-1', estado:'nuevo', conf:'supuesto', nombre:'Columna nueva bajo la punta de VM-1', nota:'Maxi (19/10): la viga del volado lleva columna nueva en la punta. Posición supuesta (borde del entrepiso, en línea con M-15); ver D-15.'},
   {id:'VM-1', tipo:'viga', nivel:'PB', a:[1183,345], b:[1333,345], z:220, sec:'tubo rectangular de acero 10×20 (supuesto)', estado:'nuevo', conf:'supuesto', nombre:'Viga del volado del entrepiso', nota:'Maxi (19/10, fotos): viga definitiva bajo los tirantes del entrepiso, empotrada en M-17 y con la columna nueva C-07 en la otra punta. En las fotos llega a la pared junto al pasillo; la puse en línea con M-15 (y 3,45). Ver D-15.'},
   {id:'C-02', tipo:'columna', nivel:'PB', pos:[2091,633], sec:'11×11, 3,50 de alto', estado:'nuevo', conf:'modelo', nombre:'Poste del riel alto del techo de vidrio, centro'},
@@ -289,7 +289,8 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
-  {fecha:'2026-11-25', v:'1.1.79', txt:'Maxi 25/11, idea para los baños con cerámica vieja (baño 1, baño 2 y baño piletero): en vez de microcemento, taparla con empapelado floreado de flores grandes. Nueva opción «Paredes de los baños» (tocando una pared de un baño): empapelado (por defecto), microcemento o la cerámica como está. Hasta +2,40 y sin los vanos; la altura real de la cerámica no la tengo.'},
+  {fecha:'2026-11-25', v:'1.1.80', txt:'Maxi 25/11, idea para los baños con cerámica vieja (baño 1, baño 2 y baño piletero): en vez de microcemento, taparla con empapelado floreado de flores grandes. Nueva opción «Paredes de los baños» (tocando una pared de un baño): empapelado (por defecto), microcemento o la cerámica como está. Hasta +2,40 y sin los vanos; la altura real de la cerámica no la tengo.'},
+  {fecha:'2026-11-30', v:'1.1.79', txt:'Retorno vidriado junto a la escalera (Maxi 30/11): la corrediza ya no queda detrás de la escalera al abrirse. Paño fijo de 0,65 desde el muro de piedra hasta donde termina la escalera, y de ahí hasta el ventanal dos hojas corredizas de 1,075 en dos rieles (PV-13 junto al fijo, PV-12 con la cerradura junto al ventanal); abiertas, una se apila sobre la otra y dejan un paso de 1,05.'},
   {fecha:'2026-11-27', v:'1.1.78', txt:'Pintar (Maxi 27/11): al elegir una pieza, el panel de selección trae «Color y material»: una paleta con todas las texturas de la casa (maderas con veta, deck, revoque, ladrillo, cemento, chapas, acero…), «liso» y un selector de color que tiñe la textura. Pinta la pieza entera; con doble clic sobre la pieza se elige sólo la parte tocada (otro clic, otra parte). «quitar» vuelve al original. Queda guardado en la página.'},
   {fecha:'2026-11-27', v:'1.1.77', txt:'Camas (Maxi 27/11): todas queen; las que eran king (2,70) vuelven a 2,40, con las mesas de luz arrimadas.'},
   {fecha:'2026-11-26', v:'1.1.76', txt:'Camas queen y king más grandes: el modelo de la cama de Arcos a su tamaño natural (2,40 la queen, 2,70 la king, con el respaldo de pared); a 2,03 todavía parecía de una plaza.'},

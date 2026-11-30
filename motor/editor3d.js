@@ -2,6 +2,7 @@
    Todo se guarda como «ediciones» (ver ediciones.js), así que también se ve en la planta y yo lo leo. */
 import * as M from './modelo.js';
 import * as ED from './ediciones.js';
+import { triada, dcm } from './gizmo.js';
 
 export function initEditor(visor,stage,WALL_TOP,H_EP){
   const {THREE}=visor;const view=stage.querySelector('#view');
@@ -21,7 +22,7 @@ export function initEditor(visor,stage,WALL_TOP,H_EP){
    <div class="mh2">Cambios hechos <span class="s" id="edN"></span></div><div class="mlist" id="edList"></div><div class="mmsg" id="edMsg"></div>`;
   const q=id=>P.querySelector('#'+id);
   const HINT={'':'Tocá una pieza para elegirla. Abajo podés cambiar sus medidas a mano, moverla o borrarla.',
-    mover:'Arrastrá una flecha del gizmo para mover solo en ese eje (rojo x, verde alto, azul y), o arrastrá la pieza: se mueve sobre el piso; con Shift sube o baja. Soltá para guardar.',
+    mover:'Arrastrá una flecha del gizmo para mover solo en ese eje (rojo x, verde alto, azul y), el cuadradito amarillo o la pieza para moverla libre: se mueve sobre el piso; con Shift sube o baja. Soltá para guardar.',
     quitar:'Tocá cualquier parte suelta de una pieza (un cabio, un tirante, un vidrio, un tramo de muro) y se borra solo esa. ↶ Deshacer o Ctrl/Cmd+Z la vuelve a poner.',
     ab:'Tocá un punto de la pieza elegida (origen) y después el punto donde tiene que quedar (destino), en cualquier pieza: se mueve para que coincidan. Los puntos se pegan a los vértices cercanos. Con las casillas de abajo podés copiar solo algunos ejes.',
     estirar:'Arrastrá cualquier cara plana de la pieza elegida para empujarla o tirarla. En muros: la punta los alarga, el costado cambia el espesor, la cara de arriba la altura.'};
@@ -111,13 +112,12 @@ export function initEditor(visor,stage,WALL_TOP,H_EP){
     const prevQ=(ED.E[pid]&&ED.E[pid].quitar)||[];const orig=[...Array(nG+prevQ.length).keys()].filter(i=>!prevQ.includes(i));const idx=orig[k];
     await guardar(pid,{quitar:[idx]});msg(`Borrada una parte de ${pid}. ↶ para volverla.`);},true);
   const mask=()=>{const m={};P.querySelectorAll('[data-ax]').forEach(c=>m[c.dataset.ax]=c.checked);return m;};
-  /* gizmo de ejes */
-  const GZ=new THREE.Group();GZ.visible=false;visor.scene.add(GZ);const AX={x:[new THREE.Vector3(1,0,0),0xd23b2a],z:[new THREE.Vector3(0,1,0),0x2f9e44],y:[new THREE.Vector3(0,0,1),0x1f6fd1]};
-  for(const [k,[d,c]] of Object.entries(AX)){const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true});const g=new THREE.Group();g.userData.ax=k;
-    const sh=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,60,8),m);sh.position.y=30;const hd=new THREE.Mesh(new THREE.ConeGeometry(5,14,12),m);hd.position.y=66;const hit=new THREE.Mesh(new THREE.CylinderGeometry(7,7,80,6),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=40;
-    for(const o of [sh,hd,hit]){o.renderOrder=2000;o.userData.ax=k;g.add(o);}g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);GZ.add(g);}
-  const gzCenter=()=>{const ps=selParts();if(!ps.length)return null;const bb=new THREE.Box3();for(const p of ps){const b=p.bb.clone();b.translate(p.grp.position);bb.union(b);}return bb.getCenter(new THREE.Vector3()).setY(bb.max.y+10);};
-  (function gl(){const show=!P.hidden&&tool==='mover'&&visor.selected;GZ.visible=!!show;if(show){const c=gzCenter();if(c){GZ.position.copy(c);GZ.scale.setScalar(visor.camera.position.distanceTo(c)/700);}}requestAnimationFrame(gl);})();
+  /* gizmo de ejes: la tríada de gizmo.js, la misma de los muebles (Maxi 29/11/2026), en el centro de la base de lo elegido y siempre del mismo tamaño en pantalla;
+     flechas x, y (planta) y alto, y el cuadradito amarillo para mover libre en planta. Las piezas de la casa no giran. */
+  const AX={x:[new THREE.Vector3(1,0,0)],z:[new THREE.Vector3(0,1,0)],y:[new THREE.Vector3(0,0,1)]};
+  const GZM=triada(THREE,{tag:'ax',orden:2000,alto:true,giro:false});const GZ=GZM.G;visor.scene.add(GZ);
+  const gzCenter=()=>{const ps=selParts();if(!ps.length)return null;const bb=new THREE.Box3();for(const p of ps){const b=p.bb.clone();b.translate(p.grp.position);bb.union(b);}return bb.getCenter(new THREE.Vector3()).setY(bb.min.y+1);};
+  (function gl(){const show=!P.hidden&&tool==='mover'&&visor.selected;GZ.visible=!!show;if(show){const c=gzCenter();if(c)GZM.escalar(visor.camera,c,view.clientHeight);}requestAnimationFrame(gl);})();
   /* punto a punto */
   const ab={a:null};const mkDot=c=>{const m=new THREE.Mesh(new THREE.SphereGeometry(5,12,8),new THREE.MeshBasicMaterial({color:c,depthTest:false}));m.renderOrder=2001;m.visible=false;visor.scene.add(m);return m;};const dotA=mkDot(0xd23b2a),dotB=mkDot(0x1f6fd1);
   const snapPt=h=>{const P0=h.object.geometry.attributes.position,f=h.face;let best=h.point.clone(),bd=1e9;for(const i of [f.a,f.b,f.c]){const v=new THREE.Vector3().fromBufferAttribute(P0,i).applyMatrix4(h.object.matrixWorld);const d=v.distanceTo(h.point);if(d<bd){bd=d;best=v;}}
@@ -131,6 +131,7 @@ export function initEditor(visor,stage,WALL_TOP,H_EP){
   addEventListener('keydown',e=>{if(e.key==='Escape'&&ab.a){ab.a=null;dotA.visible=false;msg('Punto a punto cancelado.');}});
   view.addEventListener('pointerdown',e=>{if(P.hidden||tool!=='mover'||!visor.selected||e.button!==0||!GZ.visible)return;setRay(e);const hs=ray.intersectObjects(GZ.children,true);if(!hs.length)return;
     e.stopImmediatePropagation();e.preventDefault();view.setPointerCapture(e.pointerId);visor.controls.enabled=false;const k=hs[0].object.userData.ax;
+    if(k==='f'){const p0=GZ.position.clone();drag={kind:'mover',id:base(visor.selected),bases:selBases(),p0,plane:new THREE.Plane(new THREE.Vector3(0,1,0),-p0.y),parts:selParts(),dv:new THREE.Vector3()};return;}
     drag={kind:'eje',ax:k,dir:AX[k][0].clone(),id:base(visor.selected),bases:selBases(),p0:GZ.position.clone(),sx:e.clientX,sy:e.clientY,parts:selParts(),dv:new THREE.Vector3()};},true);
   view.addEventListener('pointerdown',e=>{if(!tool||tool==='ab'||P.hidden||!visor.selected||e.button!==0)return;const h=hitSel(e);if(!h)return;
     e.stopImmediatePropagation();e.preventDefault();view.setPointerCapture(e.pointerId);visor.controls.enabled=false;const id=base(visor.selected);
@@ -149,15 +150,15 @@ export function initEditor(visor,stage,WALL_TOP,H_EP){
   view.addEventListener('pointermove',e=>{if(!drag)return;e.stopPropagation();setRay(e);
     if(drag.kind==='mover'){let p;if(e.shiftKey){const n=new THREE.Vector3().subVectors(visor.camera.position,drag.p0);n.y=0;n.normalize();const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,drag.p0);p=ray.ray.intersectPlane(pl,new THREE.Vector3());if(p){p.x=drag.p0.x;p.z=drag.p0.z;}}else p=ray.ray.intersectPlane(drag.plane,new THREE.Vector3());
       if(!p)return;const dv=p.sub(drag.p0);const mk=mask();dv.set(mk.x?sn(dv.x):0,mk.z?sn(dv.y):0,mk.y?sn(dv.z):0);drag.dv.copy(dv);for(const pp of drag.parts)pp.grp.position.copy(dv);visor.equip&&visor.equip.moverSel&&visor.equip.moverSel(dv.x,dv.z,false);
-      showTip(e,`x ${dv.x>=0?'+':''}${fmt(dv.x)} · y ${dv.z>=0?'+':''}${fmt(dv.z)}${dv.y?` · alto ${dv.y>=0?'+':''}${fmt(dv.y)}`:''} m`);return;}
+      showTip(e,`x ${dcm(dv.x)} · y ${dcm(dv.z)}${dv.y?` · alto ${dcm(dv.y)}`:''}`);return;}
     if(drag.kind==='eje'){const r=visor.renderer.domElement.getBoundingClientRect(),cam=visor.camera;const pj=v=>{const q=v.clone().project(cam);return [(q.x+1)/2*r.width,(1-q.y)/2*r.height];};
       const a=pj(drag.p0),b=pj(drag.p0.clone().addScaledVector(drag.dir,100));const sv=[b[0]-a[0],b[1]-a[1]],l2=sv[0]*sv[0]+sv[1]*sv[1]||1;const t=sn(((e.clientX-drag.sx)*sv[0]+(e.clientY-drag.sy)*sv[1])/l2*100);
-      drag.dv.copy(drag.dir).multiplyScalar(t);for(const pp of drag.parts)pp.grp.position.copy(drag.dv);visor.equip&&visor.equip.moverSel&&visor.equip.moverSel(drag.dv.x,drag.dv.z,false);showTip(e,`${drag.ax==='z'?'alto':drag.ax} ${t>=0?'+':''}${fmt(t)} m`);return;}
+      drag.dv.copy(drag.dir).multiplyScalar(t);for(const pp of drag.parts)pp.grp.position.copy(drag.dv);visor.equip&&visor.equip.moverSel&&visor.equip.moverSel(drag.dv.x,drag.dv.z,false);showTip(e,`${drag.ax==='z'?'alto':drag.ax} ${dcm(t)}`);return;}
     const r=visor.renderer.domElement.getBoundingClientRect(),cam=visor.camera;const proj=v=>{const q=v.clone().project(cam);return [(q.x+1)/2*r.width,(1-q.y)/2*r.height];};
     const s0=proj(drag.p0),s1=proj(drag.p0.clone().addScaledVector(drag.dir,100));const sv=[s1[0]-s0[0],s1[1]-s0[1]],sl2=sv[0]*sv[0]+sv[1]*sv[1];const mx=e.clientX-drag.sx,my=e.clientY-drag.sy;
     let tt;if(sl2>400)tt=(mx*sv[0]+my*sv[1])/sl2*100;else{const dist=cam.position.distanceTo(drag.p0);const wpp=2*dist*Math.tan(cam.fov*Math.PI/360)/r.height;tt=-my*wpp;}
     const t=sn(tt);if(t===drag.last)return;drag.last=t;
-    showTip(e,`${t>=0?'+':''}${fmt(t)} m`);const now=performance.now();if(now-lastPrev>90){lastPrev=now;ED.editar(drag.id,patchFor(drag,t),false);}},true);
+    showTip(e,dcm(t));const now=performance.now();if(now-lastPrev>90){lastPrev=now;ED.editar(drag.id,patchFor(drag,t),false);}},true);
   const end=async e=>{if(!drag)return;e.stopPropagation();const d=drag;drag=null;tip.hidden=true;visor.controls.enabled=true;
     if(d.kind==='mover'||d.kind==='eje'){for(const pp of d.parts)pp.grp.position.set(0,0,0);visor.equip&&visor.equip.moverSel&&visor.equip.moverSel(d.dv.x,d.dv.z,true);if(d.dv.lengthSq())for(const b of d.bases||[d.id])await guardar(b,{mov:{x:d.dv.x,y:d.dv.z,z:d.dv.y}});return;}
     await guardar(d.id,patchFor(d,d.last));};

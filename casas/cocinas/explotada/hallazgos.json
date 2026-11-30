@@ -1,0 +1,34 @@
+[
+ [
+  "Están todas: ninguna falta y ninguna sobra",
+  "Las 176 placas de Arcos y las 87 de Carhué están armadas en el modelo, cada una en su lugar y con su renglón en los archivos de iC. Las medidas generales (mesada, columna, alacenas, isla) son las del modelo de cada casa en HouseMaker, con el bloque de la isla de 1,80."
+ ],
+ [
+  "La isla de Arcos quedó en 1,80 y los archivos de iC ya están corregidos",
+  "Maxi 29/11: mesada y bajomesada del anafe de 1,80, recortado del lado del jardín, con dos columnas de cajones de 0,86. El 29/11 se rehicieron en Drive los 3 archivos que cambiaban, con el mismo formato: en NEGRO LISO el zócalo de la isla (1720 × 100), los 2 pisos (824 × 637) y los 4 travesaños (824 × 100); en BLANCO 18 los 12 frentes y contrafrentes de los cajones (762 de largo); en FIBROPLUS los 2 fondos (856 × 756) y los 6 pisos de los cajones (798 × 500). Las filas de Carhué y los otros 2 archivos no se tocaron. Los archivos anteriores quedaron en la misma carpeta con el nombre empezado en «VIEJO isla 1,60»: no son los que hay que mandar. Siguen siendo 176 placas; el canto queda en unos 91 m de negro y 88 m de blanco. Este control se corrió contra los archivos nuevos y todas las filas coinciden."
+ ],
+ [
+  "Para decidir: 2 mm en el bandejero de 0,17 de Arcos",
+  "El lateral a la vista del bandejero es de petiribí de 20 mm, y el piso y los travesaños se calcularon como si fuera de melamina de 18. Con A-N18 (597 × 134) y A-N20 (2 de 134 × 100) el bandejero sale de 17,2 en vez de 17 y la mesada 2 mm más larga que en el modelo. Se arregla pidiendo esas 3 placas de 132 en vez de 134 (filas 18 y 20 del archivo NEGRO LISO), o cepillando ese lateral de petiribí a 18."
+ ],
+ [
+  "Corregido en el plano: el piso del extraíble de basura",
+  "A-B4 (864 × 450, blanco 18) mide lo mismo que toda la caja, así que va abajo de los laterales y del frente, atornillado desde abajo. La nota del despiece decía «entre los laterales»; ya está corregida. La placa estaba bien pedida."
+ ],
+ [
+  "La hoja del carpintero de Arcos estaba vieja",
+  "La página anterior de muebles todavía tenía la mesada de 3,92 con columnas de 93,75 y la alacena sobre la heladera de 0,75 (antes del cambio de heladera del 25/11). Ahora sale del modelo actual: mesada de 3,875, columnas de 92,6, hueco de heladera de 0,82 y alacena de 0,815. Es la misma medida que el pedido a iC. Si alguien vio la hoja vieja, que use esta."
+ ],
+ [
+  "El presupuesto 000057 no sale de estos archivos",
+  "Se hizo antes, con otras cantidades: cotizó 1 placa de negro texturado (hacen falta 2: un lateral de 2180 × 597 y 4 puertas de 776 × 890 con veta), nada de canto negro (hacen falta unos 93 m, más unos 90 m de blanco) y los blancos sin espesor (son 18 y 15 mm). Conviene que iC cotice de nuevo sobre los 5 archivos."
+ ],
+ [
+  "Lo que no va a iC, a propósito",
+  "En Arcos, los frentes, el lateral del bandejero y el estante de pared de petiribí (carpintero). En Carhué, los frentes y el suplemento de rincón de madera (los ponés vos) y la península, que se hace en obra. Tampoco las tapas de piedra y hierro, las chapas ni el inox. En la explotada se ven en madera o transparentes."
+ ],
+ [
+  "Una diferencia con el 3D de Carhué que no cambia el pedido",
+  "En la casa, la columna de la bacha (0,80) dibuja 3 cajones. El despiece y esta explotada llevan 2, porque el frente de la bacha farm ocupa el lugar del tercero."
+ ]
+]
