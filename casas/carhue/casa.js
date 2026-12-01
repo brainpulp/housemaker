@@ -753,14 +753,14 @@ function build(p){
       if(d.integrada)W2.forEach(([xw0,xw1],k)=>{if(CORR([xw0,xw1]))return;/* Maxi 14/10: en el dormer corrido el paño de arriba es una hoja proyectante (cuelga de arriba, abre hacia el jardín) y el de abajo queda fijo.
         Maxi 13/11: para fabricar (motor/proyectante.js): bisagra piano en la cara de afuera, pistones a gas por adentro, tope con burlete y fallebas */
         const id=`${d.id}p${k+1}`,hy=YF+5,hz=zw1-5.3;/* Maxi 01/12: «Compás + pistón»; 3 mm de luz arriba (la hoja ya no cuelga de bisagra) */
-        /* Maxi 30/11: eucalipto, hojas de 2″×4″; Maxi 01/12: marcos de 2″×5″ (ya tiene los 2″×4″ de las hojas); hoja acostada (10 a la vista, 5 de espesor) que cierra contra un listón de tope */
-        const V=proyectante(geo,THREE,{x0:xw0+6.3,x1:xw1-6.3,zb:zwt+2.8,hz,hy,out:1,ang:LUZ[id]||0,f:10,D:5,cMarco:6.5,tope:{z0:zwt+2.5,ancho:2,fondo:2},
-          compas:{Ls:40,c:16,tope:40,luz:1.3,a:81,r:39,wq:-5.5},cierre:'cremona',/* Maxi 01/12 *//* compás genérico de 40 cm con tope a 40° (supuesto hasta tener el dibujo del que se compre) */
-          madera:{nom:'eucalipto',dens:650,perfil:'de tirante de 2″ × 4″ acostado: 10 a la vista y 5 de espesor, medidas nominales; el peso es con eucalipto de ~650 kg/m³ y cambia con la especie'},
+        /* Maxi 30/11: eucalipto, hojas de 2″×4″; Maxi 01/12: marcos de 2″×5″ (ya tiene los 2″×4″ de las hojas); hoja de canto (Maxi 01/12: «cambialo», 5 a la vista, 10 de fondo) que cierra contra un listón de tope */
+        const V=proyectante(geo,THREE,{x0:xw0+6.3,x1:xw1-6.3,zb:zwt+2.8,hz,hy,out:1,ang:LUZ[id]||0,f:5,D:10,wg:-4.96,cMarco:12,tope:{z0:zwt+2.5,ancho:2,fondo:2},
+          compas:{Ls:40,c:16,tope:40,luz:1.3,a:81,r:39,wq:-7.8},cierre:'cremona',/* Maxi 01/12 *//* compás genérico de 40 cm con tope a 40° (supuesto hasta tener el dibujo del que se compre) */
+          madera:{nom:'eucalipto',dens:650,perfil:'de tirante de 2″ × 4″ de canto: 5 a la vista y 10 de fondo, medidas nominales; el peso es con eucalipto de ~650 kg/m³ y cambia con la especie'},
           marcoTxt:'Marco de eucalipto de 2″ × 5″ de canto (5 a la vista, 12 de fondo) que forra el costado del vano, al ras de los parantes del frente. La hoja cierra contra un listón de tope de 2 × 2 clavado y encolado al marco por adentro, con burlete EPDM tipo D de 9 × 7 mm; luz de 3 mm entre hoja y marco. Travesaño de abajo del vano con pendiente de 10° hacia afuera y goterón.'});
         HINGE[id]={y:hy,z:hz,s:-1,max:V.max,parts:[id+'h',id,id+'k'],dm:id+'d',ang:Math.min(LUZ[id]||0,V.max),mat:a=>compasMatriz(THREE,a*Math.PI/180,V.compas)};
         const TT={...TE,tags:[...TE.tags,id]};
-        Pt(id+'h',`${id} · hoja proyectante`,'euc',V.hoja,{fn:'Hoja de arriba, proyectante hacia el jardín. Arrastrala hacia arriba para abrirla y hacia abajo para cerrarla. '+V.spec.hoja,sec:'eucalipto 2″ × 4″ acostado (10 × 5)',med:`${f1((xw1-xw0-12.6)/100)} × ${f1((hz-zwt-2.8)/100)} m · ${f1(V.kg)} kg`},TT);
+        Pt(id+'h',`${id} · hoja proyectante`,'euc',V.hoja,{fn:'Hoja de arriba, proyectante hacia el jardín. Arrastrala hacia arriba para abrirla y hacia abajo para cerrarla. '+V.spec.hoja,sec:'eucalipto 2″ × 4″ de canto (5 × 10)',med:`${f1((xw1-xw0-12.6)/100)} × ${f1((hz-zwt-2.8)/100)} m · ${f1(V.kg)} kg`},TT);
         Pt(id,`${id} · vidrio de la hoja proyectante`,'glass',V.vidrio,{fn:V.spec.vidrio},{...TT,opt:{noEdges:true}});
         Pt(id+'k',`${id} · compases, cremona y soportes`,'acero',V.herraje,{fn:V.spec.compas+' '+V.spec.cierre},TT);
         Pt(id+'d',`${id} · pistones a gas y rieles de los compases`,'acero',[...V.piston,...V.herrajeF],{fn:V.spec.piston,sec:`2 compases de fricción ~40 cm, tope 40° · 2 pistones 10/22 · 550/350 · ${V.Fn} N`},TT);

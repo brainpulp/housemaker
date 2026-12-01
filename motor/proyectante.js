@@ -10,6 +10,7 @@
      out          +1 si afuera es +y, −1 si afuera es −y
      ang          apertura en grados (0 cerrada; la limita la carrera del pistón)
      f, D         cara y profundidad de los perfiles de la hoja (cm); por defecto 5,5 × 4,5
+     wg           cara de afuera del vidrio respecto de la cara de afuera de la hoja (negativo: hacia adentro); por defecto −D+1,8
      cMarco       cuánto hacia adentro del eje está la cara de adentro del marco (donde se atornilla el soporte fijo)
      tope         {z0,ancho,fondo}: si viene, se dibuja el tope del marco con su burlete (z0: canto de abajo del vano;
                   ancho y fondo: sección del listón de tope; sin ellos, de 1,2 y hasta la cara de adentro del marco)
@@ -60,7 +61,7 @@ export function proyectante(geo,THREE,o){if(o.compas)return proyectanteCompas(ge
   /* hoja: montantes de largo completo, travesaños entre montantes (caja y espiga) */
   hoja.push(H(bw(x0,x0+f,zb,hz,-D,0)),H(bw(x1-f,x1,zb,hz,-D,0)),H(bw(x0+f,x1-f,hz-f,hz,-D,0)),H(bw(x0+f,x1-f,zb,zb+f,-D,0)));
   /* vidrio laminado 3+3 en galce de 1,0 × 1,8 desde adentro; contravidrio de 1,2 × 1,8 */
-  const wg=-D+1.8;vidrio.push(H(bw(x0+f-1,x1-f+1,zb+f-1,hz-f+1,wg-.64,wg)));
+  const wg=o.wg??-D+1.8;/* cara de afuera del vidrio, medida desde la cara de afuera de la hoja */vidrio.push(H(bw(x0+f-1,x1-f+1,zb+f-1,hz-f+1,wg-.64,wg)));
   const cv=[[x0+f,x0+f+1.2,zb+f,hz-f],[x1-f-1.2,x1-f,zb+f,hz-f],[x0+f+1.2,x1-f-1.2,hz-f-1.2,hz-f],[x0+f+1.2,x1-f-1.2,zb+f,zb+f+1.2]];
   for(const [xa,xb,za,zz] of cv)hoja.push(H(bw(xa,xb,za,zz,-D,wg-.64)));
   /* bisagra piano inox: ala fija sobre el marco (arriba del eje), ala móvil sobre la hoja, y el nudo */
@@ -116,7 +117,7 @@ function proyectanteCompas(geo,THREE,o){const {box,rod}=geo,K=o.compas;
   const H=g=>g.applyMatrix4(M4);
   const hoja=[],vidrio=[],herraje=[],herrajeF=[],piston=[],tope=[];
   hoja.push(H(bw(x0,x0+f,zb,hz,-D,0)),H(bw(x1-f,x1,zb,hz,-D,0)),H(bw(x0+f,x1-f,hz-f,hz,-D,0)),H(bw(x0+f,x1-f,zb,zb+f,-D,0)));
-  const wg=-D+1.8;vidrio.push(H(bw(x0+f-1,x1-f+1,zb+f-1,hz-f+1,wg-.64,wg)));
+  const wg=o.wg??-D+1.8;vidrio.push(H(bw(x0+f-1,x1-f+1,zb+f-1,hz-f+1,wg-.64,wg)));
   const cv=[[x0+f,x0+f+1.2,zb+f,hz-f],[x1-f-1.2,x1-f,zb+f,hz-f],[x0+f+1.2,x1-f-1.2,hz-f-1.2,hz-f],[x0+f+1.2,x1-f-1.2,zb+f,zb+f+1.2]];
   for(const [xa,xb,za,zz] of cv)hoja.push(H(bw(xa,xb,za,zz,-D,wg-.64)));
   /* compases: riel fijo al marco en la luz lateral, brazo de la hoja atornillado al canto, brazo de unión (se ve en «pistones y compases») */
