@@ -11,7 +11,7 @@ import { initVistas } from './vistas.js';
 import { escaleraCompensada } from './escalera.js';
 import { wingZ, escaleraAltilloB } from './escalera-altillo.js';
 import { escaleraObra } from './escalera-obra.js';
-import { proyectante } from './proyectante.js';
+import { proyectante,compasMatriz } from './proyectante.js';
 import * as M from './modelo.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as N from './nombres.js';
@@ -742,17 +742,18 @@ function build(p){
         Pt(d.id+'b',`${d.id} · barandas de las corredizas`,'acero',cB,{fn:'Baranda por fuera de cada puerta corrediza, porque no hay balcón: pasamanos de planchuela de 50 × 10 a 0,95 del piso del entrepiso, solera de 32 × 6 abajo y barrotes de 12 × 12 con 11 cm libres como máximo entre ellos (que no pase una esfera de 11). Se fija con 4 grampas a los montantes del frente, fuera de la chapa. Hierro con antióxido y esmalte negro.',sec:'planchuela 50 × 10, barrotes 12 × 12'},{...TE});}
       if(d.integrada)W2.forEach(([xw0,xw1],k)=>{if(CORR([xw0,xw1]))return;/* Maxi 14/10: en el dormer corrido el paño de arriba es una hoja proyectante (cuelga de arriba, abre hacia el jardín) y el de abajo queda fijo.
         Maxi 13/11: para fabricar (motor/proyectante.js): bisagra piano en la cara de afuera, pistones a gas por adentro, tope con burlete y fallebas */
-        const id=`${d.id}p${k+1}`,hy=YF+6,hz=zw1-5;
+        const id=`${d.id}p${k+1}`,hy=YF+6,hz=zw1-5.3;/* Maxi 01/12: «Compás + pistón»; 3 mm de luz arriba (la hoja ya no cuelga de bisagra) */
         /* Maxi 30/11: eucalipto, marcos de 2″×6″ y hojas de 2″×4″ («por ahora»); hoja acostada (10 a la vista, 5 de espesor) que cierra contra un listón de tope */
-        const V=proyectante(geo,THREE,{x0:xw0+5.3,x1:xw1-5.3,zb:zwt+2.8,hz,hy,out:1,ang:LUZ[id]||0,f:10,D:5,cMarco:6.5,tope:{z0:zwt+2.5,ancho:2,fondo:2},
+        const V=proyectante(geo,THREE,{x0:xw0+6.3,x1:xw1-6.3,zb:zwt+2.8,hz,hy,out:1,ang:LUZ[id]||0,f:10,D:5,cMarco:6.5,tope:{z0:zwt+2.5,ancho:2,fondo:2},
+          compas:{Ls:40,c:16,tope:40,luz:1.3,a:81,r:39,wq:-5.5},/* compás genérico de 40 cm con tope a 40° (supuesto hasta tener el dibujo del que se compre) */
           madera:{nom:'eucalipto',dens:650,perfil:'de tirante de 2″ × 4″ acostado: 10 a la vista y 5 de espesor, medidas nominales; el peso es con eucalipto de ~650 kg/m³ y cambia con la especie'},
           marcoTxt:'Marco de eucalipto de 2″ × 6″ de canto (5 a la vista, 15 de fondo) que forra el costado del vano. La hoja cierra contra un listón de tope de 2 × 2 clavado y encolado al marco por adentro, con burlete EPDM tipo D de 9 × 7 mm; luz de 3 mm entre hoja y marco. Travesaño de abajo del vano con pendiente de 10° hacia afuera y goterón.'});
-        HINGE[id]={y:hy,z:hz,s:-1,max:V.max,parts:[id+'h',id,id+'k'],dm:id+'d',ang:Math.min(LUZ[id]||0,V.max)};
+        HINGE[id]={y:hy,z:hz,s:-1,max:V.max,parts:[id+'h',id,id+'k'],dm:id+'d',ang:Math.min(LUZ[id]||0,V.max),mat:a=>compasMatriz(THREE,a*Math.PI/180,V.compas)};
         const TT={...TE,tags:[...TE.tags,id]};
-        Pt(id+'h',`${id} · hoja proyectante`,'euc',V.hoja,{fn:'Hoja de arriba, proyectante hacia el jardín. Arrastrala hacia arriba para abrirla y hacia abajo para cerrarla. '+V.spec.hoja,sec:'eucalipto 2″ × 4″ acostado (10 × 5)',med:`${f1((xw1-xw0-10.6)/100)} × ${f1((hz-zwt-2.8)/100)} m · ${f1(V.kg)} kg`},TT);
+        Pt(id+'h',`${id} · hoja proyectante`,'euc',V.hoja,{fn:'Hoja de arriba, proyectante hacia el jardín. Arrastrala hacia arriba para abrirla y hacia abajo para cerrarla. '+V.spec.hoja,sec:'eucalipto 2″ × 4″ acostado (10 × 5)',med:`${f1((xw1-xw0-12.6)/100)} × ${f1((hz-zwt-2.8)/100)} m · ${f1(V.kg)} kg`},TT);
         Pt(id,`${id} · vidrio de la hoja proyectante`,'glass',V.vidrio,{fn:V.spec.vidrio},{...TT,opt:{noEdges:true}});
-        Pt(id+'k',`${id} · bisagra, cierres y soportes`,'acero',V.herraje,{fn:V.spec.bisagra+' '+V.spec.cierre},TT);
-        Pt(id+'d',`${id} · pistones a gas`,'acero',[...V.piston,...V.herrajeF,...V.tope.length?[]:[]],{fn:V.spec.piston,sec:`2 × 10/22 · 550/350 · ${V.Fn} N`},TT);
+        Pt(id+'k',`${id} · compases, cierres y soportes`,'acero',V.herraje,{fn:V.spec.compas+' '+V.spec.cierre},TT);
+        Pt(id+'d',`${id} · pistones a gas y rieles de los compases`,'acero',[...V.piston,...V.herrajeF],{fn:V.spec.piston,sec:`2 compases de fricción ~40 cm, tope 40° · 2 pistones 10/22 · 550/350 · ${V.Fn} N`},TT);
         Pt(id+'t',`${id} · listón de tope del marco`,'euc',V.tope,{fn:V.spec.marco},TT);});
       const W=f1((xb-xa)/100),hf=f1((DU(YF)-H_EP)/100);
       Pt(d.id,`${d.id} · Dormer al jardín`,'chapa',ch,{fn:`Dormer de un agua sobre el ${d.local}, al ras de la fachada. Laterales y frente revestidos en chapa negra. Alto libre adentro: ${f1((DU(400)-H_EP)/100)} junto a la cumbrera, ${hf} en el frente.`,sec:'chapa lisa negra sobre fenólico',med:`${W} m de ancho libre · techo a 4°`},{...TE});
@@ -1108,6 +1109,7 @@ ED.onChange(()=>{visor.rebuild();applyClips();});
   view.addEventListener('pointermove',e=>{if(!dr)return;e.stopPropagation();if(!dr.moved){if(Math.hypot(e.clientX-dr.x0,e.clientY-dr.y0)<4)return;dr.moved=true;visor.candado&&visor.candado.mostrar(dr.id,dr.p0);}const a=Math.max(dr.H.min??0,Math.min(dr.H.max,dr.a0+(dr.H.axisY?(e.clientX-dr.x0)*0.5:dr.H.horizDrag?(e.clientX-dr.x0)*0.4*dr.H.horizDrag:(dr.y0-e.clientY)*0.6)));dr.a=Math.round(a);
     if(dr.H.vec){const d=dr.H.vec(dr.a).sub(dr.H.vec(dr.H.ang)),M=new T.Matrix4().makeTranslation(d.x,d.y,d.z);for(const g of dr.grps){g.matrix.copy(M).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}const st=document.getElementById('stTool');if(st)st.innerHTML=`<b>${dr.id}</b> abierta ${dr.a}%`;return;}
     if(dr.H.axisY){const d=(dr.a-dr.H.ang)*Math.PI/180,M=new T.Matrix4().makeTranslation(dr.H.x,0,dr.H.y).multiply(new T.Matrix4().makeRotationY(d)).multiply(new T.Matrix4().makeTranslation(-dr.H.x,0,-dr.H.y));for(const g of dr.grps){g.matrix.copy(M).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}const st=document.getElementById('stTool');if(st)st.innerHTML=`<b>${dr.id}</b> girada ${dr.a}°`;return;}
+    if(dr.H.mat){const M=dr.H.mat(dr.a).multiply(dr.H.mat(dr.H.ang).invert());for(const g of dr.grps){g.matrix.copy(M).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}const st=document.getElementById('stTool');if(st)st.innerHTML=`<b>${dr.id}</b> abierta ${dr.a}°`;return;}
     const d=(dr.a-dr.H.ang)*Math.PI/180*dr.H.s,M=new T.Matrix4().makeTranslation(0,dr.H.z,dr.H.y).multiply(new T.Matrix4().makeRotationX(d)).multiply(new T.Matrix4().makeTranslation(0,-dr.H.z,-dr.H.y));
     for(const g of dr.grps){g.matrix.copy(M).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}
     if(dr.H.fold&&dr.grps2.length){/* hoja de abajo: L(a)·L(a0)⁻¹, con L(a)=T(U(a)·Pm−Pm)·Rx(+a) alrededor de la bisagra del medio */
