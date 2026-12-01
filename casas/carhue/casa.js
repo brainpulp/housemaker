@@ -738,7 +738,7 @@ function build(p){
       for(const [x0,x1] of [...(punta||sA?[]:[[xa-14,xa-9]]),...(d.latB0?[]:[[xb+9,xb+14]])])fl.push(wYZ(x0,x1,352,YF,RT,y=>RT(y)+10));fl.push(box(punta?-43:sA?xl+1.5:xa-12,rxb??xb+12,DT(YT+AL+5)-2,DT(YT+AL+5)+4,YT+AL+4,YT+AL+6));
       /* 6 · ventana: paño fijo arriba y hoja proyectante abajo, marco de roble */
       /* Maxi 13/11, alternativa: en los dormitorios (no el baño) la abertura entera es una puerta corrediza de 2 paños, con baranda por fuera (no hay balcón) */
-      const CORR=([xw0,xw1])=>p.dmVent==='corr'&&d.id==='DM-C'&&!(xw0>=360&&xw1<=580),cH=[],cV=[],cB=[],cR=[];
+      const CORR=([xw0,xw1])=>p.dmVent==='corr'&&d.id==='DM-C'&&!(xw0>=360&&xw1<=580),cH=[],cV=[],cB=[],cR=[],cvE=[],cvI=[],cmI=[];
       for(const [xw0,xw1] of W2){const m0=CORR([xw0,xw1])?YF-2:d.integrada?YF-9:YF+1;/* Maxi 30/11: en el dormer corrido, marco de eucalipto 2″×6″ de canto: 5 a la vista, 15 de fondo, forrando el costado del vano */mk.push(box(xw0,xw1,zw0,zw0+5,m0,YF+6),box(xw0,xw1,zw1-5,zw1,m0,YF+6),box(xw0,xw0+5,zw0,zw1,m0,YF+6),box(xw1-5,xw1,zw0,zw1,m0,YF+6));
       if(CORR([xw0,xw1])){/* dos hojas de roble 55 × 35 en dos rieles (la de adentro y la de afuera se solapan 5 en el medio); vidrio laminado 3+3; baranda de hierro por fuera */
         const c0=xw0+5,c1=xw1-5,hw=(c1-c0)/2+2.5,za=zw0+5.5,zb=zw1-5.5;
@@ -749,7 +749,17 @@ function build(p){
         for(const x of [xw0+1,xw1-4])for(const z of [zf+12,zt-12])cB.push(box(x,x+3,z,z+6,YF+6,y0));/* grampas a los montantes del frente */
         continue;}
       mk.push(box(xw0,xw1,zwt-2.5,zwt+2.5,m0,YF+6));
-      gl.push(box(xw0+5,xw1-5,zw0+5,zwt-2.5,YF+3,YF+3.6));if(!d.integrada)gl.push(box(xw0+5,xw1-5,zwt+2.5,zw1-5,YF+3,YF+3.6));}
+      if(d.integrada){/* Maxi 01/12 «marcos, contramarcos, contravidrios»: paño fijo de abajo en galce armado con listones (supuesto: secciones y lado del contravidrio).
+           Afuera un listón fijo de 2 × 2 al ras de la cara del marco (encolado y clavado, con sellador contra el marco); vidrio 3+3 asentado en silicona neutra con 3 mm de luz
+           a cada lado; adentro el contravidrio de 2 × 2, clavado sin cola para poder cambiar el vidrio */
+        const a0=xw0+5,a1=xw1-5,b0=zw0+5,b1=zwt-2.5,L=(y0,y1)=>[box(a0,a1,b0,b0+2,y0,y1),box(a0,a1,b1-2,b1,y0,y1),box(a0,a0+2,b0+2,b1-2,y0,y1),box(a1-2,a1,b0+2,b1-2,y0,y1)];
+        cvE.push(...L(YF+4,YF+6));cvI.push(...L(YF+.76,YF+2.76));gl.push(box(a0+.3,a1-.3,b0+.3,b1-.3,YF+3.06,YF+3.7));
+        /* contramarco interior de 7 × 2 que tapa la junta del marco con el revestimiento (pisa 1 el marco); entre dos vanos una sola tabla de 14; abajo hace de zócalo hasta el piso */
+        const xi=YF-11,xo=YF-9,piedra=xw0===W2[0][0]&&pt0,nx=W2.find(w=>w[0]>xw1),e0=piedra?xw0:xw0-6,e1=nx?(xw1+nx[0])/2:xw1+6;
+        if(!piedra&&xw0===W2[0][0])cmI.push(box(xw0-6,xw0+1,zw0+1,zw1-1,xi,xo));
+        cmI.push(nx?box(xw1-1,nx[0]+1,zw0+1,zw1-1,xi,xo):box(xw1-1,xw1+6,zw0+1,zw1-1,xi,xo));
+        cmI.push(box(e0,e1,zw1-1,zw1+6,xi,xo),box(e0,e1,zw0-6,zw0+1,xi,xo));}
+      else{gl.push(box(xw0+5,xw1-5,zw0+5,zwt-2.5,YF+3,YF+3.6));gl.push(box(xw0+5,xw1-5,zwt+2.5,zw1-5,YF+3,YF+3.6));}}
       if(cH.length){const nCo=W2.filter(CORR).length;
         Pt(d.id+'c',`${d.id} · puertas corredizas de los dormitorios`,'roble',[...cH,...cR],{fn:`Alternativa (Maxi 13/11): en los dormitorios la abertura entera es una puerta corrediza de dos hojas, de piso a techo del dormer (${nCo} aberturas). Cada hoja: bastidor de roble de 55 × 35 mm (travesaño de abajo de 90), a caja y espiga. Dos rieles: la hoja de afuera y la de adentro se solapan 5 cm en el medio, con burlete de felpa. Abajo, riel de aluminio embutido en el umbral y 2 ruedas regulables de 40 kg por hoja; arriba, guía en U en el marco. Cierre embutido con gancho en la hoja de adentro. El marco se ensancha a 8 cm de fondo para los dos rieles.`,sec:'roble 55 × 35 mm',med:`alto de hoja ${f1((zw1-zw0-11)/100)} m`},{...TE});
         Pt(d.id+'cv',`${d.id} · vidrios de las corredizas`,'glass',cV,{fn:'Laminado 3+3 en las dos hojas (va hasta el piso: obligatorio).'},{...TE,opt:{noEdges:true}});
@@ -769,6 +779,8 @@ function build(p){
         Pt(id+'k',`${id} · compases, cremona y soportes`,'acero',V.herraje,{fn:V.spec.compas+' '+V.spec.cierre},TT);
         Pt(id+'d',`${id} · pistones a gas y rieles de los compases`,'acero',[...V.piston,...V.herrajeF],{fn:V.spec.piston,sec:`2 compases de fricción ~40 cm, tope 40° · 2 pistones 10/22 · 550/350 · ${V.Fn} N`},TT);
         Pt(id+'t',`${id} · listón de tope del marco`,'euc',V.tope,{fn:V.spec.marco},TT);});
+      if(cvE.length){Pt(d.id+'g',`${d.id} · contravidrios de los paños fijos`,'euc',[...cvE,...cvI],{fn:'Paños fijos de abajo (SUPUESTO, a confirmar por Maxi: secciones y de qué lado va el contravidrio). Galce armado con listones de eucalipto cepillado de 2 × 2 en los 4 lados: afuera un listón fijo al ras de la cara del marco, encolado y clavado, con sellador contra el marco; el vidrio 3+3 asienta en silicona neutra con 3 mm de luz contra el marco en todo el perímetro; adentro el contravidrio de 2 × 2 clavado con clavos sin cabeza y sin cola, para poder cambiar el vidrio desde adentro. El listón de afuera de abajo lleva el sellador arriba para que el agua no entre al galce.',sec:'listones de eucalipto 2 × 2 (afuera fijo, adentro desmontable)'},{...TE});
+        Pt(d.id+'cm',`${d.id} · contramarcos interiores`,'euc',cmI,{fn:'Contramarco interior (SUPUESTO, a confirmar por Maxi): tabla de eucalipto cepillada de 7 × 2 que pisa 1 cm el marco y tapa la junta con el revestimiento de adentro (que se asume de 2 de espesor, al ras de la cara de adentro del marco). Entre dos vanos va una sola tabla de 14 × 2. Abajo baja hasta el piso y hace de zócalo. Junto al muro de piedra (vano 1) no lleva: el marco va contra la piedra con sellador. Esquinas a inglete, clavado sin cabeza.',sec:'eucalipto cepillado 7 × 2 (entre vanos 14 × 2)'},{...TE});}
       const W=f1((xb-xa)/100),hf=f1((DU(YF)-H_EP)/100);
       Pt(d.id,`${d.id} · Dormer al jardín`,'chapa',ch,{fn:`Dormer de un agua sobre el ${d.local}, al ras de la fachada. Laterales y frente revestidos en chapa negra. Alto libre adentro: ${f1((DU(400)-H_EP)/100)} junto a la cumbrera, ${hf} en el frente.`,sec:'chapa lisa negra sobre fenólico',med:`${W} m de ancho libre · techo a 4°`},{...TE});
       Pt(d.id+'e',`${d.id} · esqueleto`,'cabio',es,{fn:`Cómo se arma (en este orden): 1) atornillar un cabio nuevo a cada cabio que queda de borde (x ${f1(xl/100)} y ${f1(xr/100)}): cabios dobles; 2) cabezal doble de 2″×6″ contra la cumbrera, entre los dobles; 3) sacar los cabios del medio; 4) solera baja sobre la viga de borde de la fachada (verificar que tome el frente: ~${Math.round((xb-xa)/100*180)} kg), montantes de 2″×4″ cada 40, dintel doble sobre la ventana y solera alta doble; 5) laterales: solera inclinada sobre cada cabio doble y montantes cada 40; 6) cabios del dormer de 2″×6″ cada ~50, colgados del cabezal con estribos y apoyados en la solera alta, 25 de alero; 7) machimbre, barrera de vapor, aislación de 50, fenólico y chapa; babetas a los costados y cupertina al frente.`,sec:'2″×6″ cabios, cabezal y dobles · 2″×4″ montantes y soleras',med:`${nr+1} cabios de dormer · ${sx.length} montantes al frente`},{...TE});
