@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.86', fecha:'2026-12-01',
+  nombre:'Carhué', version: '1.1.87', fecha:'2026-12-01',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,7 +289,8 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
-  {fecha:'2026-11-25', v:'1.1.86', txt:'Maxi 25/11, idea para los baños con cerámica vieja (baño 1, baño 2 y baño piletero): en vez de microcemento, taparla con empapelado floreado de flores grandes. Nueva opción «Paredes de los baños» (tocando una pared de un baño): empapelado (por defecto), microcemento o la cerámica como está. Hasta +2,40 y sin los vanos; la altura real de la cerámica no la tengo.'},
+  {fecha:'2026-11-25', v:'1.1.87', txt:'Maxi 25/11, idea para los baños con cerámica vieja (baño 1, baño 2 y baño piletero): en vez de microcemento, taparla con empapelado floreado de flores grandes. Nueva opción «Paredes de los baños» (tocando una pared de un baño): empapelado (por defecto), microcemento o la cerámica como está. Hasta +2,40 y sin los vanos; la altura real de la cerámica no la tengo.'},
+  {fecha:'2026-12-01', v:'1.1.86', txt:'Ventanas del dormer corrido al jardín (Maxi 01/12: «cambialo»): las hojas que abren pasan a tener el 2″ × 4″ de canto: 5 a la vista y 10 de fondo, en vez de acostado. La hoja llena los 12 de fondo del marco (10 de hoja más 2 del listón de tope) y entra 10 cm más de vidrio a lo ancho y a lo alto. El vidrio queda en la mitad del espesor de la hoja, con contravidrio por adentro; los pistones se atornillan por detrás del listón de tope.'},
   {fecha:'2026-12-01', v:'1.1.85', txt:'Ventanas del dormer corrido al jardín (Maxi 01/12: «tengo 2x4 para las hojas móviles y quiero usar 2x5 para el resto»): los marcos, travesaños intermedios y umbrales pasan a eucalipto de 2″ × 5″ de canto (12 de fondo), al ras de los parantes del frente por adentro y por afuera; las hojas siguen en 2″ × 4″. Todo lo de afuera (hojas, listones y vidrios de los fijos) se corre 1 cm hacia adentro, y el contramarco interior queda en el plano del revestimiento (supuesto).'},
   {fecha:'2026-12-01', v:'1.1.84', txt:'Ventanas del dormer corrido al jardín (Maxi 01/12, «marcos, contramarcos, contravidrios»): los paños fijos de abajo ahora tienen su galce armado con listones de eucalipto de 2 × 2 en los 4 lados (afuera fijo, adentro contravidrio desmontable) y el vidrio 3+3 asentado en silicona con 3 mm de luz; contramarco interior de 7 × 2 alrededor de cada vano (entre vanos una sola tabla de 14, abajo hace de zócalo). Las secciones y el lado del contravidrio son supuestos míos hasta que los confirmes.'},
   {fecha:'2026-12-01', v:'1.1.83', txt:'Cierre de las 7 hojas del dormer corrido al jardín (Maxi 01/12: «Cremona»): una manija al centro del travesaño de abajo, por adentro, que mueve una varilla y traba las dos puntas a la vez en contracierres del listón de tope. Reemplaza las dos fallebas.'},
