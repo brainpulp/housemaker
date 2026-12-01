@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.84', fecha:'2026-12-01',
+  nombre:'Carhué', version: '1.1.85', fecha:'2026-12-01',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -288,6 +288,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-01', v:'1.1.85', txt:'Ventanas del dormer corrido al jardín (Maxi 01/12: «tengo 2x4 para las hojas móviles y quiero usar 2x5 para el resto»): los marcos, travesaños intermedios y umbrales pasan a eucalipto de 2″ × 5″ de canto (12 de fondo), al ras de los parantes del frente por adentro y por afuera; las hojas siguen en 2″ × 4″. Todo lo de afuera (hojas, listones y vidrios de los fijos) se corre 1 cm hacia adentro, y el contramarco interior queda en el plano del revestimiento (supuesto).'},
   {fecha:'2026-12-01', v:'1.1.84', txt:'Ventanas del dormer corrido al jardín (Maxi 01/12, «marcos, contramarcos, contravidrios»): los paños fijos de abajo ahora tienen su galce armado con listones de eucalipto de 2 × 2 en los 4 lados (afuera fijo, adentro contravidrio desmontable) y el vidrio 3+3 asentado en silicona con 3 mm de luz; contramarco interior de 7 × 2 alrededor de cada vano (entre vanos una sola tabla de 14, abajo hace de zócalo). Las secciones y el lado del contravidrio son supuestos míos hasta que los confirmes.'},
   {fecha:'2026-12-01', v:'1.1.83', txt:'Cierre de las 7 hojas del dormer corrido al jardín (Maxi 01/12: «Cremona»): una manija al centro del travesaño de abajo, por adentro, que mueve una varilla y traba las dos puntas a la vez en contracierres del listón de tope. Reemplaza las dos fallebas.'},
   {fecha:'2026-12-01', v:'1.1.82', txt:'Herrajes de las 7 hojas del dormer corrido al jardín (Maxi 01/12: «Compás + pistón»): cada hoja cuelga de 2 compases de fricción de inox (uno por costado, ~40 cm, tope a 40°), con 2 pistones a gas chicos por adentro que alivian el peso (50 a 80 N según la hoja). La hoja abre hasta 40° y el canto de arriba baja unos 6 cm al abrir. Sostenerla abierta a 40° cuesta ~1 kg (con bisagra sin ayuda serían 8 a 12 kg). Sale la bisagra piano; el listón de tope ahora rodea los 4 lados y hay 13 mm de luz a cada costado para los compases (supuesto hasta tener el dibujo del compás que se compre).'},
