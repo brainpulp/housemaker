@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.87', fecha:'2026-12-01',
+  nombre:'Carhué', version: '1.1.88', fecha:'2026-12-01',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -288,6 +288,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-01', v:'1.1.88', txt:'Ventanas al jardín del dormer corrido (Maxi 01/12: «Sacarle los compases» y «Sí, armalo así»): sin compases, cada hoja cuelga de su bisagra piano y la sostienen dos pistones a gas con el punto fijo en una placa atornillada al marco; cierra con cremona. Frente rehecho, todo de 12 de fondo: el 2″×6″ parado que Maxi ya puso queda como viga, debajo una solera alta de 2″×5″ acostada corrida, solera baja de 2″×5″ acostada sobre el entrepiso y parantes dobles de 2″×5″ de canto en cada separación entre ventanas (no en las paredes del baño). La ventana pierde 2,6 cm arriba.'},
   {fecha:'2026-12-01', v:'1.1.87', txt:'Carpintería de eucalipto (Maxi 01/12: «están rayadas las maderas, eso confunde»): las ventanas, marcos, contravidrios y listones ya no usan la textura de tablas con juntas del revestimiento sino una de madera maciza cepillada, lisa y sin rayas.'},
   {fecha:'2026-12-01', v:'1.1.86', txt:'Ventanas del dormer corrido al jardín (Maxi 01/12: «cambialo»): las hojas que abren pasan a tener el 2″ × 4″ de canto: 5 a la vista y 10 de fondo, en vez de acostado. La hoja llena los 12 de fondo del marco (10 de hoja más 2 del listón de tope) y entra 10 cm más de vidrio a lo ancho y a lo alto. El vidrio queda en la mitad del espesor de la hoja, con contravidrio por adentro; los pistones se atornillan por detrás del listón de tope.'},
   {fecha:'2026-12-01', v:'1.1.85', txt:'Ventanas del dormer corrido al jardín (Maxi 01/12: «tengo 2x4 para las hojas móviles y quiero usar 2x5 para el resto»): los marcos, travesaños intermedios y umbrales pasan a eucalipto de 2″ × 5″ de canto (12 de fondo), al ras de los parantes del frente por adentro y por afuera; las hojas siguen en 2″ × 4″. Todo lo de afuera (hojas, listones y vidrios de los fijos) se corre 1 cm hacia adentro, y el contramarco interior queda en el plano del revestimiento (supuesto).'},

@@ -16,7 +16,9 @@
                   ancho y fondo: sección del listón de tope; sin ellos, de 1,2 y hasta la cara de adentro del marco)
      madera       {nom,dens,perfil}: especie, densidad (kg/m³) y de qué escuadría salen los perfiles; por defecto roble 750
      marcoTxt     texto del marco para la ficha (si no, el del roble)
-     cierre       'cremona': una manija al centro que traba las dos puntas (sólo con compas); si no, dos fallebas de leva
+     cierre       'cremona': una manija al centro que traba las dos puntas; si no, dos fallebas de leva
+     cPist        cuánto hacia adentro del eje van los pistones (si viene, el soporte fijo es una placa atornillada al canto de adentro del marco)
+     xPist        a qué distancia de cada canto de la hoja van los pistones
      compas       {Ls,c,tope,luz,a,r}: si viene, la hoja no cuelga de bisagra piano sino de 2 compases de fricción (uno por costado)
                   más 2 pistones que alivian el peso (Maxi 01/12, Carhué). Ls: largo del compás; c: dónde toma el brazo de unión
                   sobre el brazo de la hoja; tope: apertura máxima del compás (°); luz: luz lateral hoja–marco donde va el compás;
@@ -41,7 +43,7 @@ export function proyectante(geo,THREE,o){if(o.compas)return proyectanteCompas(ge
   /* peso: laminado 3+3 (15 kg/m²) + madera (roble 750 kg/m³ si no se dice otra) */
   const vidA=(B-2*f+2)*(L-2*f+2)/1e4,kgV=vidA*15,kgM=(2*(B+L)-4*f)*f*D/1e6*MAD.dens,kg=kgV+kgM;
   /* ubicación de los pistones: cerrado mide L0; busca el punto fijo (a bajo el eje) y el de la hoja (r) para abrir ~70° */
-  const c=(o.cMarco??D+0.5)+1.5;/* el eje del pistón queda 1,5 por dentro de la cara de adentro del marco */
+  const cM=o.cMarco??D+0.5,c=o.cPist??cM+1.5;/* el eje del pistón queda 1,5 por dentro de la cara de adentro del marco (o donde diga cPist) */
   const P=(r,t)=>[r*Math.sin(t)-c*Math.cos(t),-r*Math.cos(t)-c*Math.sin(t)];/* (afuera, arriba) respecto del eje */
   let best=null;
   for(let a=20;a<=L-8;a+=.5)for(let r=8;r<a-5;r+=.5){const F0=[-c,-a],l0=Math.hypot(P(r,0)[0]-F0[0],P(r,0)[1]-F0[1]);if(Math.abs(l0-PIST.L0)>.3)continue;
@@ -67,14 +69,22 @@ export function proyectante(geo,THREE,o){if(o.compas)return proyectanteCompas(ge
   /* bisagra piano inox: ala fija sobre el marco (arriba del eje), ala móvil sobre la hoja, y el nudo */
   herrajeF.push(bw(x0+1,x1-1,hz,hz+3.2,0,.15),rod([x0+1,hz,Y(.3)],[x1-1,hz,Y(.3)],.35,8));herraje.push(H(bw(x0+1,x1-1,hz-3.2,hz,0,.15)));
   /* cierres: dos fallebas de leva en el travesaño de abajo, a un cuarto de cada punta; contracierre en el marco */
-  for(const xc of [x0+B/4,x1-B/4]){herraje.push(H(bw(xc-1.5,xc+1.5,zb+1,zb+4.5,-D-1,-D)),H(bw(xc-.5,xc+.5,zb+2,zb+3,-D-4,-D-1)));if(o.tope)herrajeF.push(bw(xc-2,xc+2,zb-1.5,zb-.3,-D-1,-D-.2));}
+  const cre=o.cierre==='cremona',xt=[x0+12,x1-12],xmid=(x0+x1)/2,tw0=(o.tope&&o.tope.ancho)??1.2,zc0=zb+tw0+.3,wt=o.tope&&o.tope.fondo?-D-o.tope.fondo:-D-1.2;
+  if(cre){/* cremona: manija al centro del travesaño de abajo, varilla por la cara de adentro, una traba en cada punta contra el listón de tope de abajo */
+    herraje.push(H(bw(xmid-2,xmid+2,zc0,zc0+7,-D-1.5,-D)),H(bw(xmid-.7,xmid+.7,zc0+1,zc0+11,-D-3,-D-1.5)),H(bw(xt[0],xt[1],zc0+2.6,zc0+3.4,-D-.9,-D-.1)));
+    for(const g of [xt[0]+(xmid-xt[0])/2,xmid+(xt[1]-xmid)/2])herraje.push(H(bw(g-1,g+1,zc0+2,zc0+4,-D-1.1,-D)));
+    for(const x of xt){herraje.push(H(bw(x-1.5,x+1.5,zc0,zc0+4,wt-.9,-D)));if(o.tope)herrajeF.push(bw(x+(x<xmid?1.6:-4.6),x+(x<xmid?4.6:-1.6),zb,zc0+1.5,wt-.6,wt));}}
+  else for(const xc of [x0+B/4,x1-B/4]){herraje.push(H(bw(xc-1.5,xc+1.5,zb+1,zb+4.5,-D-1,-D)),H(bw(xc-.5,xc+.5,zb+2,zb+3,-D-4,-D-1)));if(o.tope)herrajeF.push(bw(xc-2,xc+2,zb-1.5,zb-.3,-D-1,-D-.2));}
   /* pistones: el cuerpo va del lado de la hoja y el vástago hacia abajo, al punto fijo */
-  const xs=[x0+f/2+.5,x1-f/2-.5];
+  const xs=o.xPist!=null?[x0+o.xPist,x1-o.xPist]:[x0+f/2+.5,x1-f/2-.5];
   for(const xp of xs){const pf=new THREE.Vector3(xp,hz-a,Y(-c)),ph=new THREE.Vector3(xp,hz-r,Y(-c)).applyMatrix4(M4),dir=pf.clone().sub(ph),len=dir.length();dir.normalize();
     const pc=ph.clone().add(dir.clone().multiplyScalar(Math.min(PIST.cuerpo,len-2)));
     piston.push(rod(ph.toArray(),pc.toArray(),PIST.dc/2,10),rod(pc.toArray(),pf.toArray(),PIST.dv/2,8));
     /* soportes: ángulo de 2 mm con perno de bola M8 — en la hoja, en la cara de adentro del montante; el fijo, en la cara de adentro del marco */
-    herraje.push(H(bw(xp-1.5,xp+1.5,hz-r-2.5,hz-r+2.5,-c-.8,-D)));herrajeF.push(bw(xp-1.5,xp+1.5,hz-a-2.5,hz-a+2.5,-c-.8,-(o.cMarco??D+.5)));}
+    herraje.push(H(bw(xp-1.5,xp+1.5,hz-r-2.5,hz-r+2.5,-c-.8,-D)));
+    if(o.cPist!=null){const izq=xp<(x0+x1)/2;/* placa de 2 mm atornillada al canto de adentro del marco (y del tope), con el perno de bola en su punta */
+      herrajeF.push(bw(izq?x0-4.3:xp-1.5,izq?xp+1.5:x1+4.3,hz-a-3,hz-a+3,-cM-.25,-cM),bw(xp-1.5,xp+1.5,hz-a-2.5,hz-a+2.5,-c-.8,-cM-.25));}
+    else herrajeF.push(bw(xp-1.5,xp+1.5,hz-a-2.5,hz-a+2.5,-c-.8,-cM));}
   /* tope del marco con burlete EPDM tipo D de 9 × 7 */
   if(o.tope){const t0=o.tope.z0,tw=o.tope.ancho??1.2,wa=o.tope.fondo?-D-o.tope.fondo:-(o.cMarco??D+.5),wb=-D;
     for(const g of [bw(x0-.3,x0-.3+tw+.3,t0,hz,wa,wb),bw(x1+.3-tw-.3,x1+.3,t0,hz,wa,wb),bw(x0-.3,x1+.3,t0,t0+tw+.3,wa,wb)])tope.push(g);
@@ -84,8 +94,8 @@ export function proyectante(geo,THREE,o){if(o.compas)return proyectanteCompas(ge
     hoja:`Hoja de ${k1(B)} × ${k1(L)} cm. Perfiles de ${MAD.nom} macizo cepillado de ${k1(f*10)} × ${k1(D*10)} mm (${MAD.perfil}), sin nudos, secado a 12 %. Esquinas a caja y espiga pasante (espiga de 1/3 del espesor, 40 mm), encoladas con cola PU D4 y 2 tarugos de Ø10. Montantes de largo completo; travesaños entre montantes. Galce para el vidrio de 10 × 18 mm por adentro. Abajo, ranura goterón de 8 × 8 mm a 15 mm de la cara de afuera. Peso: ${k1(kg)} kg (vidrio ${k1(kgV)} + madera ${k1(kgM)}).`,
     vidrio:`Laminado 3+3 incoloro (6,4 mm, 15 kg/m²; obligatorio porque la hoja abierta queda sobre gente), ${k1(B-2*f+2)} × ${k1(L-2*f+2)} cm. Calzos de EPDM de 3 mm en los cuartos de abajo; silicona neutra en las dos caras; contravidrio de ${MAD.nom} de 12 × 18 mm por adentro con tornillos inox 3 × 25 cada 20 cm (se cambia el vidrio sin desmontar la hoja).`,
     bisagra:`Bisagra piano continua de acero inoxidable 304, 1,5 mm, alas de 32 + 32 mm, de ${k1(B-2)} cm de largo, en la cara de afuera: un ala en el marco y otra en la hoja, nudo hacia afuera, tornillos inox cabeza fresada 4 × 25 cada 10 cm (alternados). Queda bajo el alero; el canto de arriba del marco lleva tapajunta de chapa negra plegada sobre el nudo.`,
-    piston:`2 pistones a gas 10/22 (vástago Ø10, cuerpo Ø22), 550 mm extendido, 350 cerrado, carrera 200, de ${Fn} N cada uno, con rótulas M8 y pernos de bola de Ø10. Se colocan con el vástago hacia abajo. Por adentro, uno en cada montante a ${k1(xs[0]-x0)} cm del canto, en un plano ${k1(c)} cm por dentro del eje de la bisagra. Punto de la hoja: ${k1(r)} cm debajo del eje, en un ángulo de chapa de 2 mm en la cara de adentro del montante. Punto fijo: ${k1(a)} cm debajo del eje, en un ángulo de chapa de 2 mm en la cara de adentro del marco. Con esta geometría la hoja abre hasta ${max}°; hasta los ${suelta}° vuelve sola a cerrarse y desde ahí se abre sola y queda abierta.`,
-    cierre:`2 fallebas de leva (cierre de presión) en la cara de adentro del travesaño de abajo, a ${k1(B/4)} cm de cada punta, con contracierre en el marco. Cierran contra el burlete.`,
+    piston:`2 pistones a gas 10/22 (vástago Ø10, cuerpo Ø22), 550 mm extendido, 350 cerrado, carrera 200, de ${Fn} N cada uno, con rótulas M8 y pernos de bola de Ø10. Se colocan con el vástago hacia abajo. Por adentro, uno en cada montante a ${k1(xs[0]-x0)} cm del canto, en un plano ${k1(c)} cm por dentro del eje de la bisagra. Punto de la hoja: ${k1(r)} cm debajo del eje, en un ángulo de chapa de 2 mm en la cara de adentro del montante. Punto fijo: ${k1(a)} cm debajo del eje, ${o.cPist!=null?'en una placa de chapa de 2 mm de 6 × '+k1(xs[0]-x0+5.8)+' cm atornillada con 3 tornillos 5 × 50 al canto de adentro del marco (y del listón de tope), con el perno de bola en la punta':'en un ángulo de chapa de 2 mm en la cara de adentro del marco'}. Con esta geometría la hoja abre hasta ${max}°; hasta los ${suelta}° vuelve sola a cerrarse y desde ahí se abre sola y queda abierta.`,
+    cierre:cre?`Cremona de aplicar: una manija al centro del travesaño de abajo, por adentro, a ${k1(B/2)} cm de cada punta; mueve una varilla que corre por la cara de adentro del travesaño (guías cada ~${k1((xt[1]-xt[0])/4)} cm) y traba las dos puntas a la vez, a 12 cm de cada canto, en contracierres atornillados al listón de tope de abajo. Largo de la varilla: ${k1(xt[1]-xt[0])} cm. Al trabar, aprieta la hoja contra el burlete.`:`2 fallebas de leva (cierre de presión) en la cara de adentro del travesaño de abajo, a ${k1(B/4)} cm de cada punta, con contracierre en el marco. Cierran contra el burlete.`,
     marco:o.marcoTxt||`Marco de roble con tope de 12 mm por adentro y burlete EPDM tipo D de 9 × 7 mm en todo el perímetro; luz de 3 mm entre hoja y marco. Travesaño de abajo del vano con pendiente de 10° hacia afuera y goterón.`};
   const info=Object.values(spec).join(' ');
   return {hoja,vidrio,herraje,herrajeF,piston,tope,info,spec,max,kg,Fn,a,r};}
