@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.83', fecha:'2026-12-01',
+  nombre:'Carhué', version: '1.1.84', fecha:'2026-12-01',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,7 +289,8 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
-  {fecha:'2026-11-25', v:'1.1.83', txt:'Maxi 25/11, idea para los baños con cerámica vieja (baño 1, baño 2 y baño piletero): en vez de microcemento, taparla con empapelado floreado de flores grandes. Nueva opción «Paredes de los baños» (tocando una pared de un baño): empapelado (por defecto), microcemento o la cerámica como está. Hasta +2,40 y sin los vanos; la altura real de la cerámica no la tengo.'},
+  {fecha:'2026-11-25', v:'1.1.84', txt:'Maxi 25/11, idea para los baños con cerámica vieja (baño 1, baño 2 y baño piletero): en vez de microcemento, taparla con empapelado floreado de flores grandes. Nueva opción «Paredes de los baños» (tocando una pared de un baño): empapelado (por defecto), microcemento o la cerámica como está. Hasta +2,40 y sin los vanos; la altura real de la cerámica no la tengo.'},
+  {fecha:'2026-12-01', v:'1.1.83', txt:'Cierre de las 7 hojas del dormer corrido al jardín (Maxi 01/12: «Cremona»): una manija al centro del travesaño de abajo, por adentro, que mueve una varilla y traba las dos puntas a la vez en contracierres del listón de tope. Reemplaza las dos fallebas.'},
   {fecha:'2026-12-01', v:'1.1.82', txt:'Herrajes de las 7 hojas del dormer corrido al jardín (Maxi 01/12: «Compás + pistón»): cada hoja cuelga de 2 compases de fricción de inox (uno por costado, ~40 cm, tope a 40°), con 2 pistones a gas chicos por adentro que alivian el peso (50 a 80 N según la hoja). La hoja abre hasta 40° y el canto de arriba baja unos 6 cm al abrir. Sostenerla abierta a 40° cuesta ~1 kg (con bisagra sin ayuda serían 8 a 12 kg). Sale la bisagra piano; el listón de tope ahora rodea los 4 lados y hay 13 mm de luz a cada costado para los compases (supuesto hasta tener el dibujo del compás que se compre).'},
   {fecha:'2026-11-30', v:'1.1.81', txt:'Vidrio de las ventanas del dormer corrido al jardín (Maxi 30/11): laminado 3+3 incoloro (6,4 mm) en las 7 hojas que abren y en los paños fijos de abajo, que llegan al piso.'},
   {fecha:'2026-11-30', v:'1.1.80', txt:'Ventanas del dormer corrido al jardín (Maxi 30/11): marcos y hojas de eucalipto. Marco de 2″ × 6″ de canto (5 a la vista, 15 de fondo) que forra el costado del vano; las 7 hojas proyectantes de 2″ × 4″ acostado (10 a la vista, 5 de espesor) cierran contra un listón de tope de 2 × 2 con burlete. Vidrio y herrajes siguen a definir.'},

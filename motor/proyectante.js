@@ -15,6 +15,7 @@
                   ancho y fondo: sección del listón de tope; sin ellos, de 1,2 y hasta la cara de adentro del marco)
      madera       {nom,dens,perfil}: especie, densidad (kg/m³) y de qué escuadría salen los perfiles; por defecto roble 750
      marcoTxt     texto del marco para la ficha (si no, el del roble)
+     cierre       'cremona': una manija al centro que traba las dos puntas (sólo con compas); si no, dos fallebas de leva
      compas       {Ls,c,tope,luz,a,r}: si viene, la hoja no cuelga de bisagra piano sino de 2 compases de fricción (uno por costado)
                   más 2 pistones que alivian el peso (Maxi 01/12, Carhué). Ls: largo del compás; c: dónde toma el brazo de unión
                   sobre el brazo de la hoja; tope: apertura máxima del compás (°); luz: luz lateral hoja–marco donde va el compás;
@@ -124,8 +125,16 @@ function proyectanteCompas(geo,THREE,o){const {box,rod}=geo,K=o.compas;
     herrajeF.push(bw(xa,xb,hz-Ls,hz,wp-1,wp+1));/* riel de inox */
     herraje.push(H(bw(xa,xb,hz-Ls,hz,wp-.8,wp+.8)));/* brazo de la hoja */
     const xm=(xa+xb)/2,pf=[xm,hz-Ls,Y(wp)],pc=[xm,hz-sNow-cc*Math.cos(t),Y(wp+cc*Math.sin(t))];piston.push(rod(pf,pc,.6,8));}
-  /* cierres: dos fallebas de leva en el travesaño de abajo (a definir con Maxi) */
-  for(const xc of [x0+B/4,x1-B/4]){herraje.push(H(bw(xc-1.5,xc+1.5,zb+1,zb+4.5,-D-1,-D)),H(bw(xc-.5,xc+.5,zb+2,zb+3,-D-4,-D-1)));if(o.tope)herrajeF.push(bw(xc-2,xc+2,zb-1.5,zb-.3,-D-1,-D-.2));}
+  /* cierre: cremona (Maxi 01/12) — manija al centro del travesaño de abajo, varilla por la cara de adentro y una traba en cada punta
+     que engancha en un contracierre atornillado al listón de tope de abajo; o (o.cierre!=='cremona') dos fallebas de leva */
+  const cre=o.cierre==='cremona',xt=[x0+12,x1-12],xmid=(x0+x1)/2;
+  /* todo por encima del listón de tope de abajo (que pisa la hoja hasta zb+tw): el marco tiene 15 de fondo y no deja colgar nada debajo */
+  const tw0=(o.tope&&o.tope.ancho)??1.2,zc0=zb+tw0+.3,wt=o.tope&&o.tope.fondo?-D-o.tope.fondo:-D-1.2;
+  if(cre){herraje.push(H(bw(xmid-2,xmid+2,zc0,zc0+7,-D-1.5,-D)),H(bw(xmid-.7,xmid+.7,zc0+1,zc0+11,-D-3,-D-1.5)),H(bw(xt[0],xt[1],zc0+2.6,zc0+3.4,-D-.9,-D-.1)));
+    for(const g of [xt[0]+(xmid-xt[0])/2,xmid+(xt[1]-xmid)/2])herraje.push(H(bw(g-1,g+1,zc0+2,zc0+4,-D-1.1,-D)));
+    for(const x of xt){herraje.push(H(bw(x-1.5,x+1.5,zc0,zc0+4,wt-.9,-D)));/* traba: gancho que pasa por delante del tope */
+      if(o.tope)herrajeF.push(bw(x+(x<xmid?1.6:-4.6),x+(x<xmid?4.6:-1.6),zb,zc0+1.5,wt-.6,wt));}}/* contracierre sobre la cara de adentro del tope */
+  else for(const xc of [x0+B/4,x1-B/4]){herraje.push(H(bw(xc-1.5,xc+1.5,zb+1,zb+4.5,-D-1,-D)),H(bw(xc-.5,xc+.5,zb+2,zb+3,-D-4,-D-1)));if(o.tope)herrajeF.push(bw(xc-2,xc+2,zb-1.5,zb-.3,-D-1,-D-.2));}
   /* pistones: en un plano |wq| por dentro del eje del compás, a 3,5 del canto (libra el listón de tope) */
   const xs=[x0+3.5,x1-3.5];
   for(const xp of xs){const pf=new THREE.Vector3(xp,hz-a,Y(wp+wq)),ph=new THREE.Vector3(xp,hz-r,Y(wp+wq)).applyMatrix4(M4),dir=pf.clone().sub(ph),ln=dir.length();dir.normalize();
@@ -143,7 +152,7 @@ function proyectanteCompas(geo,THREE,o){const {box,rod}=geo,K=o.compas;
     vidrio:`Laminado 3+3 incoloro (6,4 mm, 15 kg/m²; obligatorio porque la hoja abierta queda sobre gente), ${k1(B-2*f+2)} × ${k1(L-2*f+2)} cm. Calzos de EPDM de 3 mm en los cuartos de abajo; silicona neutra en las dos caras; contravidrio de ${MAD.nom} de 12 × 18 mm por adentro con tornillos inox 3 × 25 cada 20 cm (se cambia el vidrio sin desmontar la hoja).`,
     compas:`2 compases de fricción de acero inoxidable para proyectante («brazo de proyección», hojas de ${Math.ceil(kg/5)*5} kg o más), uno por costado, de ~${k1(Ls)} cm, con tope de apertura a ${max}°. El riel va atornillado al costado del marco y el brazo al canto de la hoja, en la mitad de su espesor, en la luz de ${k1(luz*10)} mm. Al abrir, el canto de arriba de la hoja baja ${k1(sB(max*Math.PI/180))} cm. La fricción la deja quieta en cualquier ángulo; sola, sostenerla abierta a ${max}° pide ${k1(sost.solo)} kg en el canto de abajo. Las medidas finales (luz, largo, tornillos) se ajustan al dibujo del compás que se compre.`,
     piston:`2 pistones a gas 10/22 (vástago Ø10, cuerpo Ø22), 550 mm extendido, 350 cerrado, de ${Fn} N cada uno, con rótulas M8 y pernos de bola. Alivian el peso; el compás la sostiene. Por adentro, a ${k1(xs[0]-x0)} cm de cada canto, en un plano ${k1(-(wp+wq))} cm por dentro de la cara de afuera. Punto de la hoja: escuadra de chapa de 2 mm en la cara de adentro del montante, a ${k1(r)} cm debajo del canto de arriba. Punto fijo: escuadra de chapa de 2 mm atornillada al costado del marco, a ${k1(a)} cm debajo del canto de arriba de la hoja cerrada. Largo del pistón: ${k1(l0)} cm cerrada, ${k1(lM)} cm a ${max}°. Sostenerla abierta a ${max}°: ${k1(Math.max(0,sost.con))} kg (con bisagra sin ayuda serían ${k1(sost.sin)} kg). Cerrada, el pistón la tira hacia adentro (${k1(Math.max(0,cierra))} kg).`,
-    cierre:`2 fallebas de leva (cierre de presión) en la cara de adentro del travesaño de abajo, a ${k1(B/4)} cm de cada punta, con contracierre en el marco. Cierran contra el burlete. (A confirmar.)`,
+    cierre:cre?`Cremona de aplicar (Maxi 01/12): una manija al centro del travesaño de abajo, por adentro, a ${k1(B/2)} cm de cada punta; mueve una varilla que corre por la cara de adentro del travesaño (guías cada ~${k1((xt[1]-xt[0])/4)} cm) y traba las dos puntas a la vez, a 12 cm de cada canto, en contracierres atornillados al listón de tope de abajo. Largo de la varilla: ${k1(xt[1]-xt[0])} cm. Al trabar, aprieta la hoja contra el burlete.`:`2 fallebas de leva (cierre de presión) en la cara de adentro del travesaño de abajo, a ${k1(B/4)} cm de cada punta, con contracierre en el marco. Cierran contra el burlete.`,
     marco:o.marcoTxt||`Marco con tope por adentro en los 4 lados y burlete EPDM tipo D de 9 × 7 mm.`};
   const info=Object.values(spec).join(' ');
   return {hoja,vidrio,herraje,herrajeF,piston,tope,info,spec,max,kg,Fn,a,r,compas:{Ls,c:cc,hz,py,out},sost,cierra};}
