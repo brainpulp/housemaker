@@ -25,6 +25,9 @@ export function initRealismo(visor,datos={}){
     cemento:mk(512,512,(x,w,h)=>{x.fillStyle='#b5b2ab';x.fillRect(0,0,w,h);noise(x,w,h,3000,.10,v=>v>.5?'#a29f98':'#c6c3bc');noise(x,w,h,40,.08,()=>'#8c8983');}),
     eucalipto:mk(512,512,(x,w,h)=>{const n=6;for(let i=0;i<n;i++){const k=rnd();x.fillStyle=`rgb(${176+k*20|0},${150+k*16|0},${126+k*14|0})`;x.fillRect(i*w/n,0,w/n-2,h);x.fillStyle='#8f7a66';x.fillRect((i+1)*w/n-2,0,2,h);
       for(let j=0;j<10;j++){x.strokeStyle='#9c836b';x.globalAlpha=.25;x.beginPath();const xx=i*w/n+rnd()*(w/n);x.moveTo(xx,0);x.lineTo(xx+rnd()*6-3,h);x.stroke();}x.globalAlpha=1;}}),
+    /* Maxi 01/12: «están rayadas las maderas, eso confunde»: la carpintería de eucalipto (ventanas, marcos, contravidrios) es madera maciza cepillada,
+       sin las juntas de tablas del revestimiento; sólo un poco de poro, sin vetas con dirección (la UV es por ejes del mundo, no por el largo de cada pieza) */
+    eucMacizo:mk(256,256,(x,w,h)=>{x.fillStyle='#c4a888';x.fillRect(0,0,w,h);noise(x,w,h,2600,.10,v=>v>.5?'#b39678':'#d2b898');}),
     roble:mk(512,512,(x,w,h)=>{x.fillStyle='#8a5a32';x.fillRect(0,0,w,h);for(let i=0;i<80;i++){x.strokeStyle=rnd()>.5?'#6e4423':'#a8743f';x.globalAlpha=.35*rnd()+.1;x.lineWidth=1+rnd()*2.5;x.beginPath();const y=rnd()*h;x.moveTo(0,y);for(let t=0;t<=w;t+=24)x.lineTo(t,y+Math.sin(t/40+i)*2.5);x.stroke();}x.globalAlpha=1;}),
     acero:mk(256,256,(x,w,h)=>{x.fillStyle='#3b3330';x.fillRect(0,0,w,h);noise(x,w,h,900,.25,v=>v>.6?'#7a4a2e':'#2a2522');}),
     pasto:mk(512,512,(x,w,h)=>{x.fillStyle='#6f8a46';x.fillRect(0,0,w,h);noise(x,w,h,5000,.25,v=>v>.66?'#566f33':v>.33?'#86a15a':'#9aa865');noise(x,w,h,80,.15,()=>'#8a7a55');}),
@@ -57,7 +60,7 @@ export function initRealismo(visor,datos={}){
   /* tonos (Maxi 18/11: «la madera más oscura; dame una manera de editarla en tiempo real»): cada textura se multiplica por un tinte.
      La casa da los suyos (datos.tintes = {madera:'#…'}); el botón «tonos» de la barra de abajo los cambia en vivo y los guarda en este navegador */
   const TKEY='hm-tintes2:'+/* Maxi 22/11: «la madera queda negra»: se descartan los tonos guardados antes */location.pathname.replace(/[^/]*$/,'');let TIN0={...(datos.tintes||{})},TIN={...TIN0};try{Object.assign(TIN,JSON.parse(localStorage.getItem(TKEY)||'{}'));}catch(e){}
-  const NOMT={madera:'Madera',maderaPared:'Madera de las paredes',pino:'Machimbre (pino)',eucalipto:'Eucalipto',deck:'Deck',revoque:'Revoque',tabique:'Tabique',ladrillo:'Ladrillo',chapa:'Chapa',zincalum:'Zincalum',chapaNegra:'Chapa negra',empapelado:'Empapelado',ceramica:'Cerámica',microcemento:'Microcemento',cemento:'Cemento',pasto:'Pasto',acero:'Acero'};
+  const NOMT={madera:'Madera',maderaPared:'Madera de las paredes',pino:'Machimbre (pino)',eucalipto:'Eucalipto',eucMacizo:'Eucalipto macizo (carpintería)',deck:'Deck',revoque:'Revoque',tabique:'Tabique',ladrillo:'Ladrillo',chapa:'Chapa',zincalum:'Zincalum',chapaNegra:'Chapa negra',empapelado:'Empapelado',ceramica:'Cerámica',microcemento:'Microcemento',cemento:'Cemento',pasto:'Pasto',acero:'Acero'};
   const texDe=m=>m&&m.map?Object.keys(T).find(k=>T[k]===m.map):null;
   function materiales(){const out=[woodMat,stoneMat];scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))if(m&&m.map&&!out.includes(m))out.push(m);});return out;}
   function aplicarTintes(){for(const m of materiales()){const k=texDe(m);if(k&&k!=='pasto'&&m.userData.real!==false&&!m.userData.pint)m.color.set(TIN[k]||'#ffffff');}window.__despertar&&window.__despertar();}
@@ -77,7 +80,7 @@ export function initRealismo(visor,datos={}){
     if(datos.cats&&datos.cats[p.cat])return datos.cats[p.cat];
     switch(p.cat){case 'muro':return ['revoque',200];case 'tabique':return ['tabique',200];case 'ladrillo':return ['ladrillo',100];case 'techo':return ['chapa',76];case 'chapa':return ['chapaNegra',60];
       case 'cabio':case 'madera':return ['madera',120];case 'ep':return [/^L-/.test(b)?'eucalipto':'pino',/^L-/.test(b)?72:120];case 'deck':return ['deck',160];case 'piso':return ['cemento',300];
-      case 'acero':return ['acero',100];case 'roble':return ['roble',80];case 'euc':return ['eucalipto',72];case 'agua':return ['agua',200];case 'empapelado':return ['empapelado',106];case 'ceramica':return ['ceramica',60];case 'microcemento':return ['microcemento',200];default:return null;}};
+      case 'acero':return ['acero',100];case 'roble':return ['roble',80];case 'euc':return ['eucMacizo',72];case 'agua':return ['agua',200];case 'empapelado':return ['empapelado',106];case 'ceramica':return ['ceramica',60];case 'microcemento':return ['microcemento',200];default:return null;}};
   /* UV por proyección de caja, en coordenadas del mundo (cm) */
   function boxUV(g,size,slope,rot){let geo=g;if(geo.index)geo=geo.toNonIndexed();const P=geo.attributes.position,n=P.count,uv=new Float32Array(n*2);const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),nn=new THREE.Vector3();
     const PL=geo.userData&&geo.userData.planos&&geo.userData.planos.length===n?geo.userData.planos:null;/* chapa con zigzag (visor3d acanalar): la orientación sale del plano liso */
