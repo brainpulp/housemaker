@@ -10,8 +10,8 @@ export function initVistasUI(){
     return h+`<div class="fysep"></div><button class="fyb fyacc" data-save>＋ Guardar vista actual…</button>`;}
   /* Maxi 2/12 («dame más control de la luz, en la herramienta de vistas»): sol, cielo, relleno y exposición; se guardan en este navegador, por casa */
   const LZ=[['lSol','Sol',0,3,.05,'Luz directa del sol: más = sombras más marcadas'],['lCielo','Cielo',0,2,.05,'Luz pareja del cielo: menos = más contraste, sombras más oscuras'],['lRel','Relleno',0,2,.05,'Luces de relleno sin sombra: menos = más volumen'],['lExp','Exposición',-2,2,.1,'Brillo general (en pasos de diafragma)']];
-  function luzHtml(){const N=window.__visor&&window.__visor.noche;if(!N||!N.luz)return '';const v=N.luz();
-    return `<div class="fysep"></div><div class="fyg">Luz</div>`+LZ.map(([k,n,a,b,st,tip])=>`<label class="fyi" style="display:flex;align-items:center;gap:6px;padding:2px 8px" data-tip="${esc(n)}|${esc(tip)}"><span style="width:72px;font-size:12px">${n}</span><input type="range" min="${a}" max="${b}" step="${st}" value="${v[k]}" data-lz="${k}" style="flex:1"><span data-lzv="${k}" style="width:34px;text-align:right;font:11px var(--mono,monospace)">${(+v[k]).toFixed(k==='lExp'?1:2)}</span></label>`).join('')+`<button class="fyb" data-lzr>Luz por defecto</button>`;}
+  function luzHtml(sinTit){const N=window.__visor&&window.__visor.noche;if(!N||!N.luz)return '';const v=N.luz();
+    return (sinTit?'':`<div class="fysep"></div><div class="fyg">Luz</div>`)+LZ.map(([k,n,a,b,st,tip])=>`<label class="fyi" style="display:flex;align-items:center;gap:6px;padding:2px 8px" data-tip="${esc(n)}|${esc(tip)}"><span style="width:72px;font-size:12px">${n}</span><input type="range" min="${a}" max="${b}" step="${st}" value="${v[k]}" data-lz="${k}" style="flex:1"><span data-lzv="${k}" style="width:34px;text-align:right;font:11px var(--mono,monospace)">${(+v[k]).toFixed(k==='lExp'?1:2)}</span></label>`).join('')+`<button class="fyb" data-lzr>Luz por defecto</button>`;}
   function luzBind(el){el.oninput=e=>{const t=e.target.closest('[data-lz]');if(!t)return;const N=window.__visor&&window.__visor.noche;if(!N)return;const k=t.dataset.lz;N.luz({[k]:+t.value});const o=el.querySelector(`[data-lzv="${k}"]`);if(o)o.textContent=(+t.value).toFixed(k==='lExp'?1:2);};
     const r=el.querySelector('[data-lzr]');if(r)r.onclick=e=>{e.stopPropagation();const N=window.__visor&&window.__visor.noche;if(!N)return;const v=N.luz('reset');for(const [k] of LZ){const i=el.querySelector(`[data-lz="${k}"]`),o=el.querySelector(`[data-lzv="${k}"]`);if(i)i.value=v[k];if(o)o.textContent=(+v[k]).toFixed(k==='lExp'?1:2);}};}
   function renderInto(el,close){el.innerHTML=html()+luzHtml();luzBind(el);el.onclick=e=>{const t=e.target.closest('[data-v],[data-cut],[data-upd],[data-del],[data-save]');if(!t)return;close&&close();
@@ -26,5 +26,7 @@ export function initVistasUI(){
     el.onclick=e=>{const t=e.target.closest('[data-v],[data-cut],[data-upd],[data-del],[data-save]');if(!t)return;
       if(t.dataset.v!==undefined)fire(t.dataset.v);else if(t.dataset.cut!==undefined){sel.dataset.cur=t.dataset.cut;fire('__cut');}else if(t.dataset.upd!==undefined){sel.dataset.cur=t.dataset.upd;fire('__upd');}
       else if(t.dataset.del!==undefined){sel.dataset.cur=t.dataset.del;fire('__del');}else fire('__save');close&&close();};}
-  return {renderInto,renderGrupos,grupos:true};
+  /* los controles de luz solos, para el panel de Vistas (toolbar.js); si la luz de día todavía no arrancó, reintenta */
+  function luzInto(el,n=0){const h=luzHtml(true);if(!h){if(n<40)setTimeout(()=>luzInto(el,n+1),250);return;}el.innerHTML=h;luzBind(el);}
+  return {renderInto,renderGrupos,luzInto,grupos:true};
 }

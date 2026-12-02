@@ -115,7 +115,7 @@ export function initNoche(visor,datos=null){
       renderer.toneMappingExposure=Math.pow(2,S.ev);}
     else{/* de día: sol, cielo y relleno según la altura */
       const ks=smooth(-1,12,sol.alt),kh=.12+.88*smooth(-6,15,sol.alt);
-      if(luzOn){for(const h of l.hemi){h.intensity=.6*kh;h.color.set(0xe4ebf0);h.groundColor.set(0x9a9070);}for(const f of l.fill)f.visible=false;cDia.set(0xfff0d8);if(lz){lz.setDir(dirV);lz.envInt(.85*kh);}}
+      if(luzOn){for(const h of l.hemi){h.intensity=.6*kh*S.lCielo;h.color.set(0xe4ebf0);h.groundColor.set(0x9a9070);}for(const f of l.fill)f.visible=false;cDia.set(0xfff0d8);if(lz){lz.setDir(dirV);lz.envInt(.85*kh*S.lCielo);}}
       else{/* Maxi 2/12 («qué luz de mierda»): menos cielo parejo y más sol, para que haya luz y sombra; y los controles de Luz (Vistas) multiplican cada parte */for(const h of l.hemi){h.intensity=1.05*kh*S.lCielo;h.color.set(0xdfe7ee);h.groundColor.set(0x8a7e62);}for(const f of l.fill){f.visible=S.lRel>0;f.intensity=.3*ks*S.lRel;}cDia.set(0xfff2e0);}
       if(l.sun){const s=l.sun;s.visible=sol.alt>-1;s.intensity=(luzOn?3.4:2.7)*ks*S.lSol;s.color.copy(cBajo).lerp(cDia,smooth(0,25,sol.alt));const t=s.target.position;s.position.copy(t).addScaledVector(dirV,6000);}
       renderer.toneMappingExposure=(luzOn?.95:1.1)*Math.pow(2,S.ev*smooth(15,-4,sol.alt)+S.lExp);}
