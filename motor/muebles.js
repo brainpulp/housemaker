@@ -295,6 +295,8 @@ export function catalogoMuebles(THREE){
           const nt=Math.max(1,p.tachos||3),w=(xb-xa-9)/nt,ht=Math.min(48,yt-y0-9);for(let k=0;k<nt;k++){const a=xa+4.5+k*w;g.push([R(a+.6,a+w-.6,y0+3.3,y0+3.3+ht,zf-Dc+3,zf-3,1.5),'grafito',mv]);}
           continue;}
         if([].concat(p.tacho??[]).includes(i)){g.push(...tachoExt(`t${i}`,xl,xr,xa,xb,y0,y1,zb,zf,p.fr));continue;}
+        /* Maxi 2/12 (Carhué): «lava» = índice (o lista) de los módulos que son un lavavajillas integrable de 60: un solo frente de alto completo, de la misma madera, con el tirador arriba; adentro, el cuerpo del lavavajillas (inox) */
+        if([].concat(p.lava??[]).includes(i)){g.push([B(xa+.5,xb-.5,y0,y1-1,zb+2,zf-2.5),'acero'],[FR(xl,xr,y0,y1,zf),p.fr],[...tir((xl+xr)/2,y1-6,zf+2,Math.min(24,(xr-xl)*.5))]);continue;}
         /* Maxi 20/11 (Carhué): una entrada de «puertas» puede ser {i, n:1, lado} = una sola puerta (lado −1: bisagras a −x), con estante al medio */
         {const q=pu.find(e=>e&&typeof e==='object'&&e.i===i);if(q&&q.n===1){g.push([B(xa,xb,(y0+y1)/2-.9,(y0+y1)/2+.9,zb+.8,zf-2),p.caja||MEL],...puerta(`p${i}`,xl,xr,xa,xb,y0,y1,zf,p.fr,q.lado<0?-1:1));continue;}}
         if(pu.includes(i)){const xm=(xl+xr)/2;g.push([B(xa,xb,(y0+y1)/2-.9,(y0+y1)/2+.9,zb+.8,zf-2),p.caja||MEL],...puerta(`p${i}a`,xl,xm,xa,xb,y0,y1,zf,p.fr,-1),...puerta(`p${i}b`,xm,xr,xa,xb,y0,y1,zf,p.fr,1));continue;}

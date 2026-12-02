@@ -89,7 +89,8 @@ for (const [id, f] of Object.entries(MAPA.filas)) {
     if (!(fila.modeloAviso || '').startsWith('Ya no está en el modelo 3D')) { escrituras.push({ id, data: { modeloAviso: aviso, modelo: sello } }); informe.avisos.push(`${id} «${fila.que}»: ${aviso}`); }
     continue;
   }
-  const r = CAMPOS[f.campo](ps, f, C), medidas = r.medidas + (f.extra ? ', ' + f.extra : '');
+  let r; try { r = CAMPOS[f.campo](ps, f, C); } catch (e) { informe.avisos.push(`${id}: no se pudo calcular «${f.campo}» (${e.message}); queda como está`); continue; }
+  const medidas = r.medidas + (f.extra ? ', ' + f.extra : '');
   const patch = {};
   if (medidas !== fila.medidas) patch.medidas = medidas;
   if (r.cant != null && +r.cant !== +fila.cant) patch.cant = r.cant;
