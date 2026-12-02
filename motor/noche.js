@@ -43,7 +43,7 @@ export function initNoche(visor,datos=null){
   const {THREE,scene,renderer,camera}=visor;
   const EXPO=1/45;/* lux → unidades de escena: ~100 lux sobre blanco queda bien expuesto (Maxi 22/11: antes 1/70, muy oscuro) */
   const hoy=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-  const S={ev:0,luna:.35,sombras:4,bloom:.55,max:24,fecha:hoy(),min:new Date().getHours()*60+new Date().getMinutes(),lat:-34.381,lon:-58.741,tz:-3,norte:0,lugar:'Ing. Maschwitz',diaMin:780,nocheMin:1290};
+  const S={lSol:1,lCielo:1,lRel:1,lExp:0,ev:0,luna:.35,sombras:4,bloom:.55,max:24,fecha:hoy(),min:new Date().getHours()*60+new Date().getMinutes(),lat:-34.381,lon:-58.741,tz:-3,norte:0,lugar:'Ing. Maschwitz',diaMin:780,nocheMin:1290};
   if(datos)Object.assign(S,datos);
   try{Object.assign(S,JSON.parse(localStorage.getItem('carhue-sol')||'{}'));}catch(e){}
   /* casas sin luces cargadas: arrancan siempre de día (13 h de hoy); de noche quedaría todo oscuro */
@@ -116,9 +116,9 @@ export function initNoche(visor,datos=null){
     else{/* de día: sol, cielo y relleno según la altura */
       const ks=smooth(-1,12,sol.alt),kh=.12+.88*smooth(-6,15,sol.alt);
       if(luzOn){for(const h of l.hemi){h.intensity=.6*kh;h.color.set(0xe4ebf0);h.groundColor.set(0x9a9070);}for(const f of l.fill)f.visible=false;cDia.set(0xfff0d8);if(lz){lz.setDir(dirV);lz.envInt(.85*kh);}}
-      else{for(const h of l.hemi){h.intensity=1.8*kh;h.color.set(0xe4ebf0);h.groundColor.set(0x9a9070);}for(const f of l.fill){f.visible=true;f.intensity=.6*ks;}cDia.set(0xfff6e8);}
-      if(l.sun){const s=l.sun;s.visible=sol.alt>-1;s.intensity=(luzOn?3.4:1.6)*ks;s.color.copy(cBajo).lerp(cDia,smooth(0,25,sol.alt));const t=s.target.position;s.position.copy(t).addScaledVector(dirV,6000);}
-      renderer.toneMappingExposure=(luzOn?.95:1.2)*Math.pow(2,S.ev*smooth(15,-4,sol.alt));}
+      else{/* Maxi 2/12 («qué luz de mierda»): menos cielo parejo y más sol, para que haya luz y sombra; y los controles de Luz (Vistas) multiplican cada parte */for(const h of l.hemi){h.intensity=1.05*kh*S.lCielo;h.color.set(0xdfe7ee);h.groundColor.set(0x8a7e62);}for(const f of l.fill){f.visible=S.lRel>0;f.intensity=.3*ks*S.lRel;}cDia.set(0xfff2e0);}
+      if(l.sun){const s=l.sun;s.visible=sol.alt>-1;s.intensity=(luzOn?3.4:2.7)*ks*S.lSol;s.color.copy(cBajo).lerp(cDia,smooth(0,25,sol.alt));const t=s.target.position;s.position.copy(t).addScaledVector(dirV,6000);}
+      renderer.toneMappingExposure=(luzOn?.95:1.1)*Math.pow(2,S.ev*smooth(15,-4,sol.alt)+S.lExp);}
     /* pool: sólo si hay algo prendido */
     if(encendidas&&!pool)armarPool();if(!encendidas&&pool)quitarPool();dirty=true;
     visor.renderHook=noche?hookNoche:(pool||luzOn?hookDia:null);
@@ -156,7 +156,7 @@ export function initNoche(visor,datos=null){
     if(k==='ahora'){S.fecha=hoy();const d=new Date();S.min=d.getHours()*60+d.getMinutes();cambio();}if(k==='21j'){S.fecha=y+'-06-21';cambio();}if(k==='21d'){S.fecha=y+'-12-21';cambio();}if(k==='eq'){S.fecha=y+'-03-20';cambio();}});
   document.getElementById('luzReal')?.addEventListener('change',()=>setTimeout(actualizar,30));
 
-  const api={pop,setFuentes(Ls){for(const f of Ls)f.on=enc(f.prog);fuentes=Ls;const n=new Set(Ls.filter(f=>f.on).map(f=>f.id)).size;if(!!n!==!!encendidas||n!==encendidas)actualizar();else dirty=true;},
+  const api={pop,luz(o){if(o==='reset')Object.assign(S,{lSol:1,lCielo:1,lRel:1,lExp:0});else if(o)Object.assign(S,o);guardarS();actualizar();return {lSol:S.lSol,lCielo:S.lCielo,lRel:S.lRel,lExp:S.lExp,min:S.min};},setFuentes(Ls){for(const f of Ls)f.on=enc(f.prog);fuentes=Ls;const n=new Set(Ls.filter(f=>f.on).map(f=>f.id)).size;if(!!n!==!!encendidas||n!==encendidas)actualizar();else dirty=true;},
     set(k,v){if(k==='exp')S.ev=v;else if(k==='luna')S.luna=v;else if(k==='bloom')S.bloom=v;else if(k==='som'){S.sombras=v;if(pool)armarPool();}else if(k==='max'){S.max=v;if(pool)armarPool();}guardarS();actualizar();},
     setMin(min){S.min=min;actualizar();},diaNoche:()=>diaNoche(),
     irA(min){S.min=((Math.round(min)%1440)+1440)%1440;cambio();},
