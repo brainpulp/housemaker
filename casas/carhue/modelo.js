@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.90', fecha:'2026-12-01',
+  nombre:'Carhué', version: '1.1.91', fecha:'2026-12-02',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -288,6 +288,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-02', v:'1.1.91', txt:'Maxi 2/12: las hojas proyectantes de las ventanas del dormer van con las esquinas a media madera (rebajo, «rabbet»): montantes y travesaños se cruzan a mitad de espesor, encolados y atornillados (motor: proyectante.js).'},
   {fecha:'2026-12-02', v:'1.1.90', txt:'Los controles de luz (sol, cielo, relleno y exposición) pasan al panel de Vistas, en la sección Luz, debajo de «Luz realista»; también funcionan con la luz realista prendida.'},
   {fecha:'2026-12-02', v:'1.1.89', txt:'Maxi 2/12 («qué luz de mierda»): de día hay menos luz pareja de cielo y relleno y más sol, para que haya luz y sombra; y en la herramienta de Vistas aparece «Luz», con cuatro controles (sol, cielo, relleno y exposición) que se guardan en este navegador. Vale para todas las casas.'},
   {fecha:'2026-12-01', v:'1.1.88', txt:'Ventanas al jardín del dormer corrido (Maxi 01/12: «Sacarle los compases» y «Sí, armalo así»): sin compases, cada hoja cuelga de su bisagra piano y la sostienen dos pistones a gas con el punto fijo en una placa atornillada al marco; cierra con cremona. Frente rehecho, todo de 12 de fondo: el 2″×6″ parado que Maxi ya puso queda como viga, debajo una solera alta de 2″×5″ acostada corrida, solera baja de 2″×5″ acostada sobre el entrepiso y parantes dobles de 2″×5″ de canto en cada separación entre ventanas (no en las paredes del baño). La ventana pierde 2,6 cm arriba.'},
