@@ -51,6 +51,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);margin:0}
   const LS0=(()=>{try{return window.localStorage;}catch(e){return null;}})(),ULT='hub:ultima';
   const ult=()=>{try{return (LS0&&LS0.getItem(ULT)||'').replace(/[^a-z0-9-]/g,'');}catch(e){return '';}},olvidar=()=>{try{LS0&&LS0.removeItem(ULT);}catch(e){}};
   /* Maxi 13/11: un enlace de afuera (la página Obras) abre una casa con #carhue, #arcos, #cocinas…: el artifact sólo deja pasar el «#nombre» */
+  /* Maxi 2/12: «#cam=hm1_<casa>_…» (código de cámara, motor/camara.js) abre esa casa en esa vista; la casa lee el # al arrancar */
+  {const cm=/(?:^|[#&])cam=([^&]*)/.exec(location.hash);if(cm){let d=cm[1];try{d=decodeURIComponent(d);}catch(e){}const k=/hm1[ _~+,;|]+([a-z0-9-]+)/i.exec(d);const cc=k&&k[1].toLowerCase();if(cc&&cc!==casa){location.replace(root+'?casa='+cc+'#cam='+d.replace(/\s+/g,'_'));return;}}}
   if(!casa){const h=location.hash.replace('#','').replace(/[^a-z0-9-]/g,'');if(h&&h!=='indice'){location.replace(root+'?casa='+h);return;}if(h==='indice')olvidar();else if(ult()){location.replace(root+'?casa='+ult());return;}indice();return;}
   /* 1. la casa elegida: el motor (nombres.js) la usa para separar las colecciones de la base; el almacén local también se separa por casa */
   window.__casa=casa;try{LS0&&LS0.setItem(ULT,casa);}catch(e){}

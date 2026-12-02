@@ -95,7 +95,7 @@ export function initVistas(visor, { M, root, pref = 'casa', rango = {}, caja = n
       sel.innerHTML = '<option value="">Vistas…</option><optgroup label="Vistas fijas">' + G3('fijas') + FIX + '<option value="__all">Ver todo</option></optgroup><optgroup label="Ambientes (aislados con los cortes)">' + G3('ambientes') + AMB + '</optgroup><optgroup label="Guardadas">' + G3('guardadas') + '</optgroup><option disabled>──────</option><option value="__save">＋ Guardar vista actual…</option><option value="__del">− Borrar la vista elegida…</option><option value="__upd" hidden>Actualizar</option><option value="__cut" hidden>Cortes</option>';
       sel.value = VISTAS.some(v => v.id === cur) ? cur : ''; vistaForm(sel); }
     const el = $('pane-vistas'); if (!el) return; const hid = visor.hidden;
-    el.innerHTML = `<p class="intro">Una vista guarda cámara, cortes, capas y piezas ocultas. Queda en la base de la página: la ves vos y la leo yo.</p><div class="renrow"><input type="text" id="vistaNombre" placeholder="nombre de la vista" maxlength="60"><button class="btn" id="vistaGuardar">Guardar</button></div><div class="renmsg" id="vistaMsg"></div>` +
+    el.innerHTML = `<p class="intro">Una vista guarda cámara, cortes, capas y piezas ocultas. Queda en la base de la página: la ves vos y la leo yo.</p><div class="renrow"><input type="text" id="vistaNombre" placeholder="nombre de la vista" maxlength="60"><button class="btn" id="vistaGuardar">Guardar</button></div><div class="renmsg" id="vistaMsg"></div><div class="renrow" title="El código que se ve abajo a la izquierda del 3D (empieza con hm1). También se puede pegar con Ctrl+V sobre la página."><input type="text" id="camCodigo" placeholder="ir a un código de cámara (hm1 …)" maxlength="200"><button class="btn" id="camIr">Ir</button></div>` +
       (VISTAS.length ? ordenVistas(VISTAS).map(v => `<div class="row vrow" data-vista="${esc(v.id)}"><div style="flex:1;min-width:0"><div class="t"><b>${esc(v.nombre)}</b></div><div class="s">${v.c6 && Object.keys(v.c6).length ? Object.keys(v.c6).length + ' cortes · ' : ''}${(v.hidden || []).length ? (v.hidden.length + ' ocultas · ') : ''}${(v.ts || '').slice(0, 10)}</div></div><button class="btn" data-vupd="${esc(v.id)}" title="Actualizar con la vista de ahora">⟳</button><button class="btn" data-vdel="${esc(v.id)}" title="Borrar">×</button></div>`).join('') : '<p class="s">Todavía no hay vistas guardadas.</p>') +
       `<h3>Piezas ocultas <span class="n">${hid.length}</span></h3>` + (hid.length ? hid.map(id => `<div class="row"><div class="t">${esc(id)}</div><button class="btn" data-vshow="${esc(id)}">mostrar</button></div>`).join('') + `<button class="btn" data-showall style="margin-top:6px">Mostrar todo</button>` : '<p class="s">Ninguna.</p>');
     el.querySelectorAll('.vrow').forEach(r => r.addEventListener('click', e => { if (e.target.closest('[data-vdel],[data-vupd]')) return; const v = VISTAS.find(x => x.id === r.dataset.vista); if (v) aplicarEntrada(v); }));
@@ -103,6 +103,8 @@ export function initVistas(visor, { M, root, pref = 'casa', rango = {}, caja = n
     el.querySelectorAll('[data-vupd]').forEach(b => b.addEventListener('click', () => actualizarVista(b.dataset.vupd)));
     el.querySelectorAll('[data-vshow]').forEach(b => b.addEventListener('click', () => { visor.toggleHidden(b.dataset.vshow, false); renderVistas(); }));
     const sa = el.querySelector('[data-showall]'); if (sa) sa.addEventListener('click', () => { visor.setHidden([]); renderVistas(); });
+    { const ci = $('camCodigo'), ir = () => { const m = $('vistaMsg'), r = visor.camara ? visor.camara.aplicar(ci.value) : 'Sin cámara.'; if (m) m.textContent = r; };
+      $('camIr').addEventListener('click', ir); ci.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ir(); }); }
     $('vistaGuardar').addEventListener('click', async () => { const msg = await guardarVista(($('vistaNombre').value || '').trim()); const m = $('vistaMsg'); if (m) m.textContent = msg; }); }
   function vistaForm(sel) { if (sel.dataset.bound) return; sel.dataset.bound = '1';
     const F = document.createElement('div'); F.id = 'vistaForm'; F.hidden = true; F.innerHTML = '<span id="vfLbl"></span><input type="text" id="vfNom" maxlength="60" placeholder="nombre de la vista"><button class="btn" id="vfOk">Guardar</button><button class="btn" id="vfNo">×</button>'; sel.parentNode.insertBefore(F, sel.nextSibling);
@@ -128,6 +130,8 @@ export function initVistas(visor, { M, root, pref = 'casa', rango = {}, caja = n
       if (remote.length || VISTAS.length === 0) { VISTAS = remote.sort((a, b) => (a.ts || '').localeCompare(b.ts || '')); persistLocal(); }
       renderVistas(); if (primera) { primera = false; setTimeout(sembrarVistas, 300); } }, () => {}); });
 
-  const api = { applyClips, ponerCortes, aplicarEntrada, renderVistas, get vistas() { return VISTAS; }, get actual() { return curVista; } };
+  /* código de cámara (motor/camara.js, Maxi 2/12): el estado para el código y volver a él sin elegir ninguna vista guardada */
+  function aplicarCodigo(v) { curVista = null; const sel = $('vistasSel'); if (sel) { sel.dataset.cur = ''; sel.value = ''; } applySnapshot(v); pintarCV(); }
+  const api = { applyClips, ponerCortes, aplicarEntrada, renderVistas, aplicarCodigo, estado: snapshot, get vistas() { return VISTAS; }, get actual() { return curVista; } };
   visor.vistas = api; return api;
 }
