@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.93', fecha:'2026-12-02',
+  nombre:'Carhué', version: '1.1.94', fecha:'2026-12-02',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -288,6 +288,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-02', v:'1.1.94', txt:'Maxi 2/12: el tacho, al abrirse, corría al ras de la península y podía rozar las perillas del horno: el panel ciego junto a la península pasa de 0,705 a 0,755 (5 cm de rebaje) y los 5 cm salen de las tres cajoneras (0,95 → 0,93); bacha, lavavajillas y tacho no cambian porque tienen medida fija. La bacha se corre 5 cm. Su medida (0,80 × 0,50) es supuesta: falta medirla.'},
   {fecha:'2026-12-02', v:'1.1.93', txt:'Maxi 2/12: el lavavajillas se abre al tocarlo (la puerta baja 85° sobre el canto de abajo; adentro, cuba y canastos). Vuelve el estante de roble de 0,30 sobre las ventanas, ahora de la punta del living hasta la boca bajo el altillo (3,48); de ahí hacia la pared de la arcada, donde no hay ventanas, dos alacenas de 0,88 × 0,35 × 0,75 con puertas que se abren hacia arriba con pistones. La tira LED de la mesada queda sólo bajo el estante.'},
   {fecha:'2026-12-02', v:'1.1.92', txt:'Maxi 2/12: ventanas del dormer corrido (marcos de 2″ × 5″ y hojas de 2″ × 4″): esquinas a rebajo simple, en lugar de la media madera de 1.1.91. Umbral y cabezal pasantes con un rebaje de 19 × 38 mm en cada punta, en todo el fondo; parantes con corte recto apoyados en el rebaje; 3 tornillos 5 × 70 por esquina desde la cara de afuera del travesaño, cabeza fresada. Cocina: lavavajillas integrable de 60 al lado de la bacha (frente de roble). La heladera vuelve contra M-24, a la derecha de la puerta del baño piletero, de frente a la cocina, y la mesada sigue hasta la pared de la arcada (5,41): siguen entrando 3 cajoneras de 0,95 (9 cajones). Placard de 1,70 contra la pared norte, a la derecha de la ventana V-24. Escenario nuevo «Sin la mesa»: sin la mesa y los bancos de V-24, con un placard de 1,14 contra M-26.'},
   {fecha:'2026-12-02', v:'1.1.91', txt:'Maxi 2/12: las hojas proyectantes de las ventanas del dormer van con las esquinas a media madera (rebajo, «rabbet»): montantes y travesaños se cruzan a mitad de espesor, encolados y atornillados (motor: proyectante.js).'},
