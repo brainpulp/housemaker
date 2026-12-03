@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.105', fecha:'2026-12-03',
+  nombre:'Carhué', version: '1.1.106', fecha:'2026-12-03',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-03', v:'1.1.106', txt:'Corredizas de las ventanas al jardín: el sentido del arrastre sale de la pantalla, así que se mueven arrastrando hacia donde corre la hoja, desde adentro o desde afuera (antes, para un lado no hacían nada).'},
   {fecha:'2026-12-03', v:'1.1.105', txt:'Maxi 3/12: opción de diseño «Ventanas al jardín del entrepiso» (Variantes): 7 ventanas de 1,30 (la de ahora) o 4 ventanas: una corrediza de 3,29 en el dormitorio secundario, la proyectante del baño, una corrediza de 2,65 en el dormitorio principal y otra de 2,83 en el estudio. Corredizas de madera: marco de 2″ × 5″, dos hojas de 2″ × 4″ acostado (89 a la vista) que se solapan en el medio, guías de eucalipto; se abren arrastrándolas.'},
   {fecha:'2026-12-03', v:'1.1.104', txt:'Maxi 3/12: hojas plegables de P-05 y P-06 en 2″ × 5″ de canto de verdad (38 × 114; antes 5 × 12,5). V-07 plegable ya no se mete en M-06: del lado sur la hoja arranca al ras del vano y no lleva cajón; un solo cajón al norte con todo el contrapeso. Los dos reflectores LED del frente pasan a las puntas de la cenefa CEN-2 del alero del dormer (+4,68), mirando hacia la fachada.'},
   {fecha:'2026-12-03', v:'1.1.103', txt:'Maxi 3/12: frente al jardín, opción 2 (columna 1 casi nada, 3 y 4 de 0,73 y 0,70, 5 de 0,155, 6 a 8 de 0,20). V-07 plegable: hojas de eucalipto 2″ × 4″ de canto con las esquinas a rebajo simple, pieza por pieza (V07-A/B-TA, TB, MI, MD). Muebles del baño del entrepiso y del dormitorio principal: corregido el corrimiento doble del 3/12.'},
