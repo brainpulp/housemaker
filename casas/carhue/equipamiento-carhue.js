@@ -59,7 +59,7 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
          la mesa del comedor de afuera corre 1,50 al este para dejar paso frente al brazo norte */
       D:{nombre:'Cocina en L (opción C)',items:[I('mesa',2746,600,90,{L:300,D:100}),...S.map(m=>({...m,y:m.y+150})),I('silla',2746,600-150-22,0),I('silla',2746,600+150+22,180),
         I('mesada',2712.5,69,0,{L:225,D:62,H:90,top:'granito',fr:'madOsc'}),I('bacha',2770,69,0),I('parrilla',2913.5,162,-90,{L:120,D:75}),I('mesada',2920,333,-90,{L:220,D:62,H:90,top:'granito',fr:'madOsc'}),I('anafe',2920,373,-90,{L:60,D:52,n:2})]}};}},
-    dorm1:{n:'Dormitorio 1 (PB)',piso:PISO,vista:{p:[210,520,1000],t:[210,40,360]},esc:()=>{const I=itA('dorm1');return {
+    dorm1:{n:'Dormitorio 1 (PB)',piso:PISO,vista:{p:[300,520,1000],t:[300,40,360]},esc:()=>{const I=itA('dorm1');return {
       A:{nombre:'Cama contra el patio',items:[I('cama',210,143,0,{L:160,D:200}),I('mesaLuz',102,65,0),I('mesaLuz',318,65,0),I('placard',355,520,-90,{L:300,D:60}),I('escritorio',100,640,180,{L:120,D:60}),I('silla',100,585,0)]},
       B:{nombre:'Cama mirando al jardín',items:[I('cama',285,500,-90,{L:160,D:200}),I('mesaLuz',362,388,-90),I('mesaLuz',362,612,-90),I('placard',200,73,0,{L:300,D:60}),I('butaca',100,580,45,{tela:'petroleo'})]}};}},
     dorm2:{n:'Dormitorio 2 (PB)',piso:PISO,vista:{p:[860,520,1050],t:[860,40,500]},esc:()=>{const I=itA('dorm2');return {
@@ -68,13 +68,13 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
     dorm3:{n:'Dormitorio 3 (ala)',piso:PISO,vista:{p:[2250,480,-250],t:[2200,40,-640]},esc:()=>{const I=itA('dorm3');return {
       A:{nombre:'Matrimonial',items:[I('cama',2230,-662,0,{L:140,D:190}),I('mesaLuz',2132,-737,0,{L:45}),I('mesaLuz',2328,-737,0,{L:45}),I('placard',2072,-680,90,{L:150,D:60})]},
       B:{nombre:'Simple + escritorio',items:[I('cama',2270,-700,-90,{L:90,D:190}),I('escritorio',2075,-680,90,{L:120,D:60}),I('silla',2130,-680,-90)]}};}},
-    dormS:{n:'Dormitorio secundario (EP)',nivel:'EP',piso:H_EP,vista:{p:[220,640,980],t:[215,300,360]},esc:()=>{const I=itA('dormS');return {
+    dormS:{n:'Dormitorio secundario (EP)',nivel:'EP',piso:H_EP,vista:{p:[390,640,980],t:[385,300,360]},esc:()=>{const I=itA('dormS');return {
       A:{nombre:'Cama a la pared del fondo',items:[I('camaDoble',162.5,357,90,{L:210,D:215,tam:'plaza'})/* Maxi 2/12: «todas las camas como la gris»: el modelo de la cama doble, para un colchón de 1,40 (L = 240 × 140/160) */,I('mesaLuz',58,232,90,{L:40}),I('mesaLuz',58,482,90,{L:40}),I('escritorio',333,600,-90,{L:120,D:60}),I('silla',280,600,90)]},
       B:{nombre:'Cama mirando al patio',items:[I('camaDoble',215,577.5,180,{L:210,D:215,tam:'plaza'}),I('mesaLuz',90,665,180,{L:40}),I('mesaLuz',340,665,180,{L:40}),I('comoda',338,250,-90,{L:120,D:50}),I('butaca',100,160,135,{tela:'lino'})]}};}},
-    dormP:{n:'Dormitorio principal (EP)',nivel:'EP',piso:H_EP,vista:{p:[800,680,1000],t:[800,300,360]},esc:()=>{const I=itA('dormP');return {
+    dormP:{n:'Dormitorio principal (EP)',nivel:'EP',piso:H_EP,vista:{p:[885,680,1000],t:[885,300,360]},esc:()=>{const I=itA('dormP');return {
       A:{nombre:'Cama a M-41',items:[I('cama',675,360,90,{L:180,D:200}),I('mesaLuz',600,242,90),I('mesaLuz',600,478,90),I('comoda',900,57,0,{L:140,D:50}),I('butaca',940,580,-135,{tela:'mostaza'})]},
       B:{nombre:'Cama al pasillo',items:[I('cama',800,127,0,{L:180,D:200}),I('mesaLuz',682,50,0),I('mesaLuz',918,50,0),I('escritorio',605,620,90,{L:120,D:60}),I('silla',660,620,-90),I('butaca',960,500,-90,{tela:'lino'})]}};}},
-    banoEP:{n:'Baño del entrepiso (L-26)',nivel:'EP',piso:H_EP,vista:{p:[485,470,-20],t:[485,320,430]},esc:()=>{const I=itA('banoEP');
+    banoEP:{n:'Baño del entrepiso (L-26)',nivel:'EP',piso:H_EP,vista:{p:[655,470,-20],t:[655,320,430]},esc:()=>{const I=itA('banoEP');
       /* Maxi 31/10: dos versiones según el techo (se elige sola con «Dormers»). L-26: 1,90 libre (Maxi 2/11, antes 1,60) entre M-40 (sur, x 3,75) y M-41 (norte, x 5,65), de y 0,25 (pasillo) a 6,90 (jardín).
          Puerta al dormitorio en la pared norte (y 0,25–1,05) y abierto al pasillo. Placard junto a la puerta, vanitory al norte, inodoro al sur hacia el oeste (no enfrenta la ducha).
          Ducha a la pared sur, piso sin plato, mampara fija en L (deja 60 de paso al norte); bañera empotrada de norte a sur al fondo, contra el jardín (atravesada no deja pasar: va última).
@@ -153,6 +153,13 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
   (MUT.mue.dormS=MUT.mue.dormS||[]).push(['bano190',items=>{for(const m of items)if(m.x>300&&m.t!=='mesaLuz')m.x-=30;}]);
   MUT.luz=MUT.luz||{};(MUT.luz.banoEP=MUT.luz.banoEP||[]).push(['bano190',items=>{for(const m of items){if(m.t==='emb'&&Math.abs(m.x-485)<3)m.x=470;else if(m.x<420)m.x-=30;}}]);
   (MUT.luz.dormS=MUT.luz.dormS||[]).push(['bano190',items=>{for(const m of items)if(m.x>300)m.x-=30;}]);
+  /* Maxi 3/12 (medidas de obra): el lado sur se corre 1,645 al norte; el baño y sus paredes, 1,70. Los muebles de esos ambientes se corren con ellos */
+  const cada=f=>items=>{for(const m of items)f(m);};
+  const SUR165={/* dorm1 queda de 1,86 de ancho: una sola cama a lo largo, sin mesas de luz */
+    dorm1:items=>{for(let i=items.length-1;i>=0;i--){const m=items[i];if(m.t==='mesaLuz'){items.splice(i,1);continue;}if(/^cama/.test(m.t)){m.t='cama';m.x=292;m.r=m.y>300?180:0;m.p={...(m.p||{}),L:100,D:200};if(m.y>300)m.y=560;}else if(m.t==='plafon')m.x=292;else if(m.t==='placard'&&!((m.r||0)%180)){m.x=292;m.p={...(m.p||{}),L:180};}else if(m.t==='butaca'){m.x=300;m.y=200;}else if(m.x<250)m.x+=164.5;}},
+    dormS:cada(m=>{m.x=Math.round((199.5+(m.x-34.5)*335.5/330.5)*2)/2;}),banoEP:cada(m=>{m.x+=170;}),
+    dormP:items=>{for(let i=items.length-1;i>=0;i--){const m=items[i];if(m.t==='cama'&&Math.abs(m.x-800)<4&&Math.abs(m.y-127)<4)m.x=870;else if(m.t==='mesaLuz'&&Math.abs(m.y-50)<4)items.splice(i,1);else if(m.x<800)m.x+=170;}}};
+  for(const k of ['mue','luz','cal'])for(const [a,fn] of Object.entries(SUR165)){MUT[k]=MUT[k]||{};(MUT[k][a]=MUT[k][a]||[]).push(['sur165',fn]);}
   /* Maxi 6/11: con el dormer al ras ya no hay alero a +3,18 en y 7,32 (y se saca el murito): los dos reflectores del frente bajan al muro de la planta baja */
   (MUT.luz.exterior=MUT.luz.exterior||[]).push(['reflectoresMuro',items=>{for(const m of items)if(m.t==='reflector'&&(Math.abs(m.x-22)<4||Math.abs(m.x-972)<4)&&Math.abs(m.y-732)<4){m.y=712;m.p={...(m.p||{}),z:240};}}]);
   /* luces y calefacción de partida por ambiente */
@@ -208,5 +215,9 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
   }
 }
   const alMezclar=(a,k,s,migrar)=>{if(k==='mue'&&a==='cocina'&&!s.migr.includes('islaActiva')&&s.esc.A){s.migr.push('islaActiva');s.activo=s.esc.E?'E':'A';migrar.push([a,k]);}/* Maxi 16/10: «¿desapareció la isla?»: queda a la vista el escenario con la isla */};
-  return { inicial: 'cocina', AMB, orden: AMB_ORDEN, veg: escVeg, mod3d: MOD3D, mig: MIG, mut: MUT, luces: escLuces, cal: escCal, alMezclar };
+  /* Maxi 3/12: los escenarios de fábrica de esos ambientes también se corren (lo guardado lo corre la mutación «sur165») */
+  const sur=(a,e)=>{if(SUR165[a])for(const x of Object.values(e||{}))SUR165[a](x.items||[]);return e;};
+  for(const a of Object.keys(SUR165)){const o=AMB[a].esc;AMB[a].esc=()=>sur(a,o());}
+  const escLucesS=(a,I)=>sur(a,escLuces(a,I)),escCalS=(a,I)=>sur(a,escCal(a,I));
+  return { inicial: 'cocina', AMB, orden: AMB_ORDEN, veg: escVeg, mod3d: MOD3D, mig: MIG, mut: MUT, luces: escLucesS, cal: escCalS, alMezclar };
 }
