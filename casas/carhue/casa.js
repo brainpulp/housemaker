@@ -1172,7 +1172,7 @@ ED.onChange(()=>{visor.rebuild();applyClips();});
   const end=e=>{if(!dr)return;e.stopPropagation();visor.controls.enabled=true;if(!dr.moved){const d=dr;dr=null;setTimeout(()=>{visor.rebuild();applyClips();visor.showPart(d.pid);visor.candado&&visor.candado.mostrar(d.id,d.p0);},0);return;}visor.candado&&visor.candado.mostrar(dr.id);const {id,a}=dr;dr=null;LUZ[id]=a;try{localStorage.setItem('carhue-lucarnas',JSON.stringify(LUZ));}catch(x){}guardarAberturas();setTimeout(()=>{visor.rebuild();applyClips();},0);};
   view.addEventListener('pointerup',end,true);view.addEventListener('pointercancel',end,true);}
 try{initCandado(visor);}catch(e){console.error('candado',e);}
-try{initRealismo(visor,{ladrillo:['M-01','M-21','HOG-1','CH-1','CH-2']}/* Maxi 9/11: M-02 es revocada (foto desde el living); de ladrillo visto sólo el hogar */);}catch(e){console.error('realismo',e);}
+try{initRealismo(visor,{piedra:['M-05','M-27','M-06','M-07','M-22','M-46']/* Maxi 3/12: M-46 de ladrillo revestido en piedra */,piedraX:['M-46'],ladrillo:['M-01','M-21','HOG-1','CH-1','CH-2']}/* Maxi 9/11: M-02 es revocada (foto desde el living); de ladrillo visto sólo el hogar */);}catch(e){console.error('realismo',e);}
 try{initLuz(visor);}catch(e){console.error('luz',e);}
 try{initCalidad(visor);}catch(e){console.error('calidad',e);}
 try{initPersonas(visor);}catch(e){console.error('personas',e);}

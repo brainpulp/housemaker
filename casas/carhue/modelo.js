@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.99', fecha:'2026-12-03',
+  nombre:'Carhué', version: '1.1.100', fecha:'2026-12-03',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -52,7 +52,7 @@ export const MUROS = [
   {id:'M-44', nivel:'PB', a:[1817,46],  b:[1817,100], e:35, tipo:'ladrillo', carga:false, estado:'existente', conf:'estimado', nombre:'Punta de la pared de las ventanas, junto al hogar', nota:'Maxi 9/11 (foto desde el living): la pared de las ventanas sigue, revocada, hasta el frente del hogar; es la cara gris con los enchufes a la derecha del ladrillo. El hogar termina contra ella.'},
   {id:'M-06', nivel:'PB', a:[993,603],  b:[993,690],  e:35, tipo:'ladrillo', carga:true,  estado:'existente', conf:'modelo', nombre:'Retorno de fachada', nota:'La fachada retrocede 0,7 m a partir de acá. Sube hasta el techo junto con la columna M-27 (foto 17).'},
   {id:'M-07', nivel:'PB', a:[1000,620], b:[1342,620], e:35, tipo:'ladrillo', carga:true,  estado:'existente', conf:'modelo', nombre:'Fachada retranqueada', nota:'Tramo de fachada 0,7 m más adentro, con la ventana V-07. Termina donde arranca el vidrio. Maxi 22/11: arriba, el entrepiso del estudio vuela sobre ella hasta el plano de la fachada (y 6,90).'},
-  {id:'M-46', nivel:'PB', a:[1335,638.5], b:[1335,703.5], e:14, tipo:'ladrillo', carga:false, estado:'proyecto', conf:'modelo', nombre:'Muro del retorno sur', nota:'Maxi 3/12: donde estaba el paño fijo PV-11, de M-07 hasta donde termina la escalera (0,65); ladrillo revocado de 0,14, al ras de los rieles del retorno.'},
+  {id:'M-46', nivel:'PB', a:[1335,638.5], b:[1335,703.5], e:14, tipo:'ladrillo', carga:false, estado:'nuevo', conf:'modelo', nombre:'Muro del retorno sur', nota:'Maxi 3/12: donde estaba el paño fijo PV-11, de M-07 hasta donde termina la escalera (0,65); ladrillo de 0,14 revestido en piedra como M-07 (Maxi 3/12), al ras de los rieles del retorno.'},
   {id:'M-09', nivel:'PB', a:[1335.5,638.5], b:[1335.5,918.5], e:10, tipo:'vidrio',   carga:false, estado:'proyecto',     conf:'modelo', nombre:'Retorno vidriado sur', nota:'Cierra el living entre la fachada retranqueada y el ventanal. Maxi 30/11: fijo PV-11 de 0,65 hasta donde termina la escalera (Maxi 3/12: ahora el muro M-46) y dos corredizas de 1,075 (PV-13 y PV-12) en dos rieles hasta el ventanal.'},
   {id:'M-10', nivel:'PB', a:[2521,8],   b:[2521,937], e:12, tipo:'vidrio',   carga:false, estado:'nuevo',     conf:'modelo', nombre:'Tímpano norte vidriado', nota:'4 paños corredizos de 2,00 (de 115 a 910) y hastial de vidrio con contravidrios hasta la cumbrera. Sale al deck norte.'},
   /* interiores PB, ala dormitorios */
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-03', v:'1.1.100', txt:'M-46 (donde estaba PV-11): muro de ladrillo revestido en piedra, como M-07; ya no se ve transparente (estaba marcado «proyecto»).'},
   {fecha:'2026-12-03', v:'1.1.99', txt:'Maxi 3/12, medidas de obra: M-04 a M-40 3,36; baño 1,90; M-41 a C-01 5,97. Queda quieto todo lo del norte y se corre el lado sur: M-04 1,645 al norte (x 1,815) con todo lo que cuelga de la punta sur (techo, hastial, galería, dormer, chimenea CH-2, platea, deck); M-40 y M-41 1,70 (x 5,40 y 7,40) con el baño, su puerta y sus muebles. El dormitorio 1 de PB queda de 1,86 (una cama de una plaza, sin mesas de luz). Ventanas al jardín: 7 iguales de 1,30 (VJ1 a VJ7); se abren VJ1, VJ3, VJ4 y VJ6.'},
   {fecha:'2026-12-03', v:'1.1.98', txt:'Maxi 3/12: ventanas al jardín: sólo VJ1, VJ3, VJ4 y VJ7 llevan hoja proyectante; VJ2, VJ5, VJ6 y VJ8 son un paño fijo entero, sin travesaño del medio. Las hojas se arrastran también tomándolas del marco. Cenefa de 1″ × 5″ en las cabezas de los cabios del alero del dormer (CEN-2). Cielorraso de machimbre ½″ × 4″ bajo los tirantes del volado del estudio (CIE-3). PV-11 pasa a ser el muro M-46. Salamandra negro mate con boca redonda de Ø40 a 20 del borde de abajo. Sin el pasamanos de la escalera al entrepiso.'},
   {fecha:'2026-12-03', v:'1.1.97', txt:'Maxi 3/12: cenefa de 1″ × 10″ que tapa las cabezas de los tirantes del volado del estudio (CEN-1), clavada a sus puntas y con vuelta por el costado norte.'},
