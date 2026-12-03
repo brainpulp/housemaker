@@ -26,7 +26,20 @@ export function initVistasUI(){
     el.onclick=e=>{const t=e.target.closest('[data-v],[data-cut],[data-upd],[data-del],[data-save]');if(!t)return;
       if(t.dataset.v!==undefined)fire(t.dataset.v);else if(t.dataset.cut!==undefined){sel.dataset.cur=t.dataset.cut;fire('__cut');}else if(t.dataset.upd!==undefined){sel.dataset.cur=t.dataset.upd;fire('__upd');}
       else if(t.dataset.del!==undefined){sel.dataset.cur=t.dataset.del;fire('__del');}else fire('__save');close&&close();};}
+  /* Maxi 3/12: Escenas en pestañas (una por grupo de #vistasSel), con buscador; las acciones aparecen al pasar por la fila */
+  function renderTabs(el,st,guardar,close){const groups=[...sel.querySelectorAll('optgroup')];if(!groups.length){el.innerHTML='<div class="fye">Sin escenas.</div>';return;}
+    const nom=g=>g.label.replace(/\s*\(.*\)$/,'');if(!st.tab||!groups.some(g=>nom(g)===st.tab))st.tab=nom(groups[0]);const q=(st.q||'').toLowerCase();
+    const g=groups.find(x=>nom(x)===st.tab),ops=[...g.querySelectorAll('option')].filter(o=>!q||o.textContent.toLowerCase().includes(q));
+    const row=o=>`<div class="fyi"><button class="fyb" data-v="${esc(o.value)}" title="${esc(o.textContent)}">${esc(o.textContent)}</button>${o.value.startsWith('__')?'':`<button class="fyx" data-cut="${esc(o.value)}" data-tip="Cortes de «${esc(o.textContent)}»|Abre las seis reglas; lo que muevas queda guardado en esta escena">✂</button><button class="fyx" data-upd="${esc(o.value)}" data-tip="Actualizar «${esc(o.textContent)}»|Toma la cámara, cortes, capas y lo escondido de ahora; conserva el nombre">⟳</button><button class="fyx" data-del="${esc(o.value)}" data-tip="Borrar «${esc(o.textContent)}»">×</button>`}</div>`;
+    el.innerHTML=`<div class="esct">${groups.map(x=>`<button data-tab="${esc(nom(x))}" aria-pressed="${nom(x)===st.tab}">${esc(nom(x))} <small style="color:var(--muted)">${x.querySelectorAll('option').length}</small></button>`).join('')}</div>`
+      +`<input class="escq" type="search" placeholder="Buscar escena…" value="${esc(st.q||'')}"><div class="escl">${ops.length?ops.map(row).join(''):'<div class="fye">Ninguna.</div>'}</div><button class="fyacc" data-save>＋ Guardar esta escena…</button>`;
+    const inp=el.querySelector('.escq');inp.addEventListener('input',()=>{st.q=inp.value;const pos=inp.selectionStart;renderTabs(el,st,guardar,close);const i2=el.querySelector('.escq');i2.focus();try{i2.setSelectionRange(pos,pos);}catch(e){}});
+    ['keydown','pointerdown'].forEach(ev=>inp.addEventListener(ev,e=>e.stopPropagation()));
+    el.onclick=e=>{const tb=e.target.closest('[data-tab]');if(tb){st.tab=tb.dataset.tab;guardar&&guardar();renderTabs(el,st,guardar,close);return;}
+      const t=e.target.closest('[data-v],[data-cut],[data-upd],[data-del],[data-save]');if(!t)return;
+      if(t.dataset.v!==undefined)fire(t.dataset.v);else if(t.dataset.cut!==undefined){sel.dataset.cur=t.dataset.cut;fire('__cut');}else if(t.dataset.upd!==undefined){sel.dataset.cur=t.dataset.upd;fire('__upd');}
+      else if(t.dataset.del!==undefined){sel.dataset.cur=t.dataset.del;fire('__del');}else fire('__save');close&&close();};}
   /* los controles de luz solos, para el panel de Vistas (toolbar.js); si la luz de día todavía no arrancó, reintenta */
   function luzInto(el,n=0){const h=luzHtml(true);if(!h){if(n<40)setTimeout(()=>luzInto(el,n+1),250);return;}el.innerHTML=h;luzBind(el);}
-  return {renderInto,renderGrupos,luzInto,grupos:true};
+  return {renderInto,renderGrupos,renderTabs,luzInto,grupos:true};
 }
