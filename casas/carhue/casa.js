@@ -348,7 +348,7 @@ function build(p){
           el muro; a 90° quedan apiladas en horizontal, la de arriba por encima de la línea de A y la de abajo debajo, caras de adentro enfrentadas.
           Contrapeso fijo: el centro de gravedad de las dos hojas sube siempre la mitad de lo que sube B, así que un contrapeso igual al peso de UNA hoja
           las equilibra en cualquier ángulo. Va repartido en dos (uno por jamba) y con aparejo 2:1 (la mitad de recorrido, el doble de peso): cada uno pesa una hoja. */
-        const V7=a.id==='V-07'/* Maxi 3/12: las hojas de V-07 en 2″×4″ de canto (38 × 89) con las esquinas a rebajo simple, pieza por pieza */,DP=V7?8.9:T26?12.5:6,f=V7?3.8:5,/* Maxi 28/10: en la plegable, tablones de 2″×5″ de canto (antes 2″×6″) */sO=3,ov=5,X0=ax+a.d-ov,X1=ax+a.d+a.w+ov,zT=s1+ov+zoff,zB=(s0>0?s0-ov:s0+1.5)+zoff,L=zT-zB,ell=L/2;
+        const V7=a.id==='V-07'/* Maxi 3/12: las hojas de V-07 en 2″×4″ de canto (38 × 89) con las esquinas a rebajo simple, pieza por pieza */,DP=V7?8.9:T26?11.4:6,f=V7||T26?3.8:5,/* Maxi 3/12: P-05 y P-06 en 2″ × 5″ de verdad (38 × 114), no tablones de 5 × 12,5 *//* Maxi 28/10: en la plegable, tablones de 2″×5″ de canto (antes 2″×6″) */sO=3,ov=5,X0=ax+a.d-(V7?0:ov)/* Maxi 3/12: «V-07 está metida en la pared del sur»: el vano arranca al ras de M-06, que sale 0,525 del muro; de ese lado la hoja no pisa el vano y no hay cajón */,X1=ax+a.d+a.w+ov,zT=s1+ov+zoff,zB=(s0>0?s0-ov:s0+1.5)+zoff,L=zT-zB,ell=L/2;
         const W=(x,h,t)=>new THREE.Vector3(x,zT-t,yW+out*h);
         const bl=(x0,x1,h0,h1,t0,t1,M)=>{const P=[[x0,h0,t0],[x1,h0,t0],[x1,h0,t1],[x0,h0,t1],[x0,h1,t0],[x1,h1,t0],[x1,h1,t1],[x0,h1,t1]].map(([x,h,t])=>{const v=new THREE.Vector3(x,h,t);if(M)v.applyMatrix4(M);return W(v.x,v.y,v.z);});return box8(P);};
         const RXl=(q,h,tt)=>new THREE.Matrix4().makeTranslation(0,h,tt).multiply(new THREE.Matrix4().makeRotationX(q)).multiply(new THREE.Matrix4().makeTranslation(0,-h,-tt));
@@ -357,7 +357,7 @@ function build(p){
         const gl=(t0,t1,M)=>bl(X0+f,X1-f,(h0+h1)/2-.3,(h0+h1)/2+.3,t0+f,t1-f,M);
         /* pesos: madera ~0,65 g/cm³, vidrio 6 mm 2,5 g/cm³, plomo 11,3 g/cm³ */
         const Wd=X1-X0,mH=(2*f*DP*ell+2*f*DP*(Wd-2*f))*.65/1000+(Wd-2*f)*(ell-2*f)*.6*2.5/1000,cwL=Math.ceil(mH*1000/11.3/64);
-        const sec=V7?'eucalipto 2″ × 4″ de canto (38 × 89)':T26?'tablones de 2″×5″ de canto (5 de frente, 12,5 de fondo)':'roble 5 × 6';
+        const sec=V7?'eucalipto 2″ × 4″ de canto (38 × 89)':T26?'2″ × 5″ de canto (38 × 114)':'roble 5 × 6';
         /* V-07: cada hoja en cuatro piezas con su código: travesaños pasantes con rebaje de 19 × 38 en las puntas, montantes con corte recto */
         const V7P=(c,t0,t1,M)=>[[`V07-${c}-TA`,'travesaño de arriba',[bl(X0,X1,h0,h1,t0,t0+f/2,M),bl(X0+f,X1-f,h0,h1,t0+f/2,t0+f,M)],Wd,'Pasante; rebaje de 19 × 38 en las dos puntas, del lado del vidrio'],
           [`V07-${c}-TB`,'travesaño de abajo',[bl(X0,X1,h0,h1,t1-f/2,t1,M),bl(X0+f,X1-f,h0,h1,t1-f,t1-f/2,M)],Wd,'Pasante; rebaje de 19 × 38 en las dos puntas, del lado del vidrio'],
@@ -371,16 +371,16 @@ function build(p){
         Pt(a.id+'v2',`${a.id} · vidrio de abajo`,'glass',[gl(ell,L,ML)],{fn:'Vidrio de la hoja de abajo.'},{group:'Aberturas',tags:[m.nivel,'aberturas',a.id],opt:{noEdges:true}});
         /* fijo: listón de las bisagras de arriba y cajones de las jambas (10 × 10, de arriba a abajo) con el contrapeso adentro */
         const BW=10,HB=sO+DP;/* Maxi 28/10, sección resuelta: (1) contramarco de 3 (= sO) pegado al muro alrededor del vano, de la cara del cajón al borde del vano: llena el escalón de 3 entre muro y hoja, la hoja cierra contra él (pisa 5 = ov) y no queda piedra a la vista entre el marco del vano y el cajón; arriba es además el listón de las bisagras. (2) cajones de 10 de ancho y de fondo sO+DP: su cara queda en el mismo plano que la cara de afuera de las hojas, a 1 de su canto (luz de paso) */
-        const cj=[bl(X0-BW-1,X1+BW+1,0,sO,-14,ov),bl(X0-1,X0+ov,0,sO,ov,L),bl(X1-ov,X1+1,0,sO,ov,L)];for(const xc of [X0-BW-1,X1+1])cj.push(bl(xc,xc+BW,sO,HB,-14,L),bl(xc,xc+BW,0,sO,ov,L));
+        const XCS=V7?[X1+1]:[X0-BW-1,X1+1];const cj=[bl(V7?X0:X0-BW-1,X1+BW+1,0,sO,-14,ov),...(V7?[]:[bl(X0-1,X0+ov,0,sO,ov,L)]),bl(X1-ov,X1+1,0,sO,ov,L)];for(const xc of XCS)cj.push(bl(xc,xc+BW,sO,HB,-14,L),bl(xc,xc+BW,0,sO,ov,L));
         Pt(a.id+'c',`${a.id} · cajones de contrapeso`,'roble',cj,{fn:`Contramarco de 3 alrededor del vano (la hoja cierra contra él y arriba lleva las bisagras) y dos cajones de 10 de ancho, con la cara al ras de la de las hojas, a los lados del vano: adentro corren las rueditas de B y cuelga el contrapeso. La ranura del lado de la hoja deja pasar el eje de las rueditas.`},{group:'Aberturas',tags:[m.nivel,'aberturas',a.id]});
         const tB=2*ell*Math.cos(q),tc=4+(L-tB)/2,cw=[];
-        for(const xc of [X0-BW-1,X1+1]){cw.push(bl(xc+1,xc+BW-1,1,BW-1,tc,tc+cwL));cw.push(rod(W(xc+BW/2,BW/2,-8).toArray(),W(xc+BW/2,BW/2,tc).toArray(),.25,6));
+        for(const xc of XCS){cw.push(bl(xc+1,xc+BW-1,1,BW-1,tc,tc+(V7?2:1)*cwL));cw.push(rod(W(xc+BW/2,BW/2,-8).toArray(),W(xc+BW/2,BW/2,tc).toArray(),.25,6));
           cw.push(new THREE.CylinderGeometry(3.5,3.5,1.5,16).rotateZ(Math.PI/2).translate(...W(xc+BW/2,BW/2,-8).toArray()));}
         Pt(a.id+'p',`${a.id} · contrapesos (adentro de los cajones)`,'acero',cw,{fn:`Contrapeso fijo de plomo, uno por jamba, con aparejo 2:1: el cable sale de la ruedita de B, sube a la roldana de arriba del cajón, baja a la roldana del contrapeso y vuelve arriba. Cada uno pesa lo que una hoja (~${Math.round(mH)} kg): las hojas quedan equilibradas en cualquier ángulo.`,sec:`plomo 8 × 8 × ${cwL}`,med:`~${Math.round(mH)} kg c/u · recorre ${f1(L/200)} m`},{group:'Aberturas',tags:[m.nivel,'aberturas',a.id]});
         const nh=Math.max(2,Math.round(Wd/70)),hxs=[...Array(nh)].map((_,k)=>X0+15+(Wd-30-10)*(nh===1?.5:k/(nh-1)));
         const hk=[],hk2=[];for(const xh of hxs){hk.push(bl(xh,xh+10,sO-.25,sO,-6,0),bl(xh,xh+10,sO,sO+.25,0,6,MU),bl(xh,xh+10,sO-.6,sO+.6,-.6,.6));
           hk.push(bl(xh,xh+10,sO,sO+.25,ell-6,ell,MU),bl(xh,xh+10,sO-.6,sO+.6,ell-.6,ell+.6,MU));hk2.push(bl(xh,xh+10,sO,sO+.25,ell,ell+6,ML));}
-        for(const [xw,xe] of [[X0-BW/2-1,X0],[X1,X1+BW/2+1]]){hk2.push(bl(Math.min(xw,xe),Math.max(xw,xe),sO-.6,sO+.6,L-6.6,L-5.4,ML));const c=new THREE.Vector3(0,sO,L-6).applyMatrix4(ML);hk2.push(new THREE.CylinderGeometry(2.5,2.5,1.5,16).rotateZ(Math.PI/2).translate(...W(xw<X0?X0-BW/2-1:X1+BW/2+1,c.y,c.z).toArray()));}
+        for(const [xw,xe] of (V7?[[X1,X1+BW/2+1]]:[[X0-BW/2-1,X0],[X1,X1+BW/2+1]])){hk2.push(bl(Math.min(xw,xe),Math.max(xw,xe),sO-.6,sO+.6,L-6.6,L-5.4,ML));const c=new THREE.Vector3(0,sO,L-6).applyMatrix4(ML);hk2.push(new THREE.CylinderGeometry(2.5,2.5,1.5,16).rotateZ(Math.PI/2).translate(...W(xw<X0?X0-BW/2-1:X1+BW/2+1,c.y,c.z).toArray()));}
         Pt(a.id+'k',`${a.id} · bisagras`,'acero',hk,{fn:'Bisagras de arriba (fijas al listón) y del medio, todas con el nudo en la arista de adentro.'},{group:'Aberturas',tags:[m.nivel,'aberturas',a.id]});
         Pt(a.id+'k2',`${a.id} · bisagras y rueditas (hoja de abajo)`,'acero',hk2,{fn:'Mitad de abajo de las bisagras del medio y ejes con rueditas en las esquinas de abajo, que corren dentro de los cajones.'},{group:'Aberturas',tags:[m.nivel,'aberturas',a.id]});
         const Aw=W(0,sO,0),Jw=W(0,sO,ell);HINGE[a.id]={y:Aw.z,z:Aw.y,s:-out,max:90,parts:[a.id+'h',a.id,a.id+'k',...V7A],ang:angD,fold:{parts:[a.id+'h2',a.id+'v2',a.id+'k2',...V7B],y:Jw.z,z:Jw.y}};}

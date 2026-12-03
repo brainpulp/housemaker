@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.103', fecha:'2026-12-03',
+  nombre:'Carhué', version: '1.1.104', fecha:'2026-12-03',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-03', v:'1.1.104', txt:'Maxi 3/12: hojas plegables de P-05 y P-06 en 2″ × 5″ de canto de verdad (38 × 114; antes 5 × 12,5). V-07 plegable ya no se mete en M-06: del lado sur la hoja arranca al ras del vano y no lleva cajón; un solo cajón al norte con todo el contrapeso.'},
   {fecha:'2026-12-03', v:'1.1.103', txt:'Maxi 3/12: frente al jardín, opción 2 (columna 1 casi nada, 3 y 4 de 0,73 y 0,70, 5 de 0,155, 6 a 8 de 0,20). V-07 plegable: hojas de eucalipto 2″ × 4″ de canto con las esquinas a rebajo simple, pieza por pieza (V07-A/B-TA, TB, MI, MD). Muebles del baño del entrepiso y del dormitorio principal: corregido el corrimiento doble del 3/12.'},
   {fecha:'2026-12-03', v:'1.1.102', txt:'Motor (Maxi 3/12): barra reordenada. A la izquierda sólo herramientas de trabajo (navegar, caminar, seleccionar y filtros, mover, estirar, medir, marcar, cortes, muebles, luces, personas, deshacer). Arriba, junto a Planta / 3D: Escenas (pestañas fijas / ambientes / guardadas, buscador, acciones al pasar), Cámara y luz, Capas, Variantes y Análisis (térmica, estructura). Navegar o Esc cierran también el modo muebles: el mueble deja de moverse.'},
   {fecha:'2026-12-03', v:'1.1.101', txt:'Maxi 3/12, opción A del frente al jardín: 7 ventanas de 1,30 con columnas de 0,12 entre ventanas, tres de 0,49 (junto a la piedra, en M-40 y en M-41) y 0,35 junto a la galería. Mosquiteros VJ1-MQ, VJ3-MQ, VJ4-MQ y VJ6-MQ en las ventanas que se abren: bastidor de eucalipto 25 × 25 con tela, colgado arriba del contramarco de adentro, que se levanta hacia adentro (se arrastra) para abrir la hoja.'},
