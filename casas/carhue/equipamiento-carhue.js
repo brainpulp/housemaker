@@ -162,6 +162,8 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
   for(const k of ['mue','luz','cal'])for(const [a,fn] of Object.entries(SUR165)){MUT[k]=MUT[k]||{};(MUT[k][a]=MUT[k][a]||[]).push(['sur165',fn]);}
   /* Maxi 6/11: con el dormer al ras ya no hay alero a +3,18 en y 7,32 (y se saca el murito): los dos reflectores del frente bajan al muro de la planta baja */
   (MUT.luz.exterior=MUT.luz.exterior||[]).push(['reflectoresMuro',items=>{for(const m of items)if(m.t==='reflector'&&(Math.abs(m.x-22)<4||Math.abs(m.x-972)<4)&&Math.abs(m.y-732)<4){m.y=712;m.p={...(m.p||{}),z:240};}}]);
+  /* Maxi 3/12: los dos reflectores del frente, uno en cada punta de la cenefa CEN-2 (alero del dormer al jardín, de x 1,645 a 13,405, cara de afuera en y 7,425, a +4,62…4,75) */
+  (MUT.luz.exterior=MUT.luz.exterior||[]).push(['reflCenefa',items=>{for(const m of items)if(m.t==='reflector'&&Math.abs(m.y-712)<4){if(Math.abs(m.x-22)<4){m.x=176;m.y=745;m.r=20;}else if(Math.abs(m.x-972)<4){m.x=1329;m.y=745;m.r=-20;}else continue;m.p={...(m.p||{}),z:468,tilt:30};}}]);
   /* luces y calefacción de partida por ambiente */
   function escLuces(a,I){
   const R90=90;
