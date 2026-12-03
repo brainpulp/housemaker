@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.100', fecha:'2026-12-03',
+  nombre:'Carhué', version: '1.1.101', fecha:'2026-12-03',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-03', v:'1.1.101', txt:'Maxi 3/12, opción A del frente al jardín: 7 ventanas de 1,30 con columnas de 0,12 entre ventanas, tres de 0,49 (junto a la piedra, en M-40 y en M-41) y 0,35 junto a la galería. Mosquiteros VJ1-MQ, VJ3-MQ, VJ4-MQ y VJ6-MQ en las ventanas que se abren: bastidor de eucalipto 25 × 25 con tela, colgado arriba del contramarco de adentro, que se levanta hacia adentro (se arrastra) para abrir la hoja.'},
   {fecha:'2026-12-03', v:'1.1.100', txt:'M-46 (donde estaba PV-11): muro de ladrillo revestido en piedra, como M-07; ya no se ve transparente (estaba marcado «proyecto»).'},
   {fecha:'2026-12-03', v:'1.1.99', txt:'Maxi 3/12, medidas de obra: M-04 a M-40 3,36; baño 1,90; M-41 a C-01 5,97. Queda quieto todo lo del norte y se corre el lado sur: M-04 1,645 al norte (x 1,815) con todo lo que cuelga de la punta sur (techo, hastial, galería, dormer, chimenea CH-2, platea, deck); M-40 y M-41 1,70 (x 5,40 y 7,40) con el baño, su puerta y sus muebles. El dormitorio 1 de PB queda de 1,86 (una cama de una plaza, sin mesas de luz). Ventanas al jardín: 7 iguales de 1,30 (VJ1 a VJ7); se abren VJ1, VJ3, VJ4 y VJ6.'},
   {fecha:'2026-12-03', v:'1.1.98', txt:'Maxi 3/12: ventanas al jardín: sólo VJ1, VJ3, VJ4 y VJ7 llevan hoja proyectante; VJ2, VJ5, VJ6 y VJ8 son un paño fijo entero, sin travesaño del medio. Las hojas se arrastran también tomándolas del marco. Cenefa de 1″ × 5″ en las cabezas de los cabios del alero del dormer (CEN-2). Cielorraso de machimbre ½″ × 4″ bajo los tirantes del volado del estudio (CIE-3). PV-11 pasa a ser el muro M-46. Salamandra negro mate con boca redonda de Ø40 a 20 del borde de abajo. Sin el pasamanos de la escalera al entrepiso.'},
