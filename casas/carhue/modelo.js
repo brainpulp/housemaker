@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.95', fecha:'2026-12-02',
+  nombre:'Carhué', version: '1.1.96', fecha:'2026-12-03',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -288,6 +288,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-03', v:'1.1.96', txt:'Maxi 3/12: ventanas al jardín del entrepiso, opción A: 8 ventanas iguales de 1,40 (VJ1 a VJ8; el dormitorio principal pasa de 2 a 3). Las columnas absorben la diferencia: 0,12 entre ventanas, 0,155 en el estudio y 0,545 a cada lado del baño, donde llegan sus paredes; en las columnas anchas, un parante doble a cada lado del vano. Cocina: bajo la mesada hay un escalón existente de 12; las cajoneras apoyan ahí, sin zócalo ni patas, y bajan de 0,77 a 0,75 de alto (la tapa sigue a 0,90).'},
   {fecha:'2026-12-02', v:'1.1.95', txt:'Maxi 2/12: ventanas al jardín del entrepiso con secciones reales (marcos de 2″ × 5″ = 38 × 114, hojas de 2″ × 4″ = 38 × 89) y cada pieza por separado, con el código del despiece (VJ1 a VJ7: CAB, UMB, PI, PD, TM, HTA, HTB, HMI, HMD, CV, LT, LFE, LFI): tocándola se ve su largo y su trabajo. En Variantes de diseño, «Ventanas al jardín del entrepiso: despiece» tiene la explicación del armado pieza por pieza. Cama del dormitorio secundario: el mismo modelo gris que las otras, para colchón de 1,40. Baño del entrepiso: frente a la puerta P-35, vestidor abierto de 0,35 de fondo para ropa doblada; enfrente, sin toallero, el placard pasa a 2,20 como el vestidor. Las etiquetas de los muebles ya no se van con un movimiento mínimo del puntero (motor).'},
   {fecha:'2026-12-02', v:'1.1.94', txt:'Maxi 2/12: el tacho, al abrirse, corría al ras de la península y podía rozar las perillas del horno: el panel ciego junto a la península pasa de 0,705 a 0,755 (5 cm de rebaje) y los 5 cm salen de las tres cajoneras (0,95 → 0,93); bacha, lavavajillas y tacho no cambian porque tienen medida fija. La bacha se corre 5 cm. Su medida (0,80 × 0,50) es supuesta: falta medirla.'},
   {fecha:'2026-12-02', v:'1.1.93', txt:'Maxi 2/12: el lavavajillas se abre al tocarlo (la puerta baja 85° sobre el canto de abajo; adentro, cuba y canastos). Vuelve el estante de roble de 0,30 sobre las ventanas, ahora de la punta del living hasta la boca bajo el altillo (3,48); de ahí hacia la pared de la arcada, donde no hay ventanas, dos alacenas de 0,88 × 0,35 × 0,75 con puertas que se abren hacia arriba con pistones. La tira LED de la mesada queda sólo bajo el estante.'},

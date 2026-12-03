@@ -269,7 +269,7 @@ export function catalogoMuebles(THREE){
   /* ---------- cocina ---------- */
   mesada:{n:'Bajo mesada con zócalo rehundido',cat:'cocina',p:{L:240,D:62,H:90,fr:'madOsc',top:'granito',filas:3,mod:76,band:0},/* Maxi 4/11: tres cajones por columna; «puertas»: módulos con dos puertas batientes (p. ej. bajo la bacha).
     Maxi 6/11: «mod» = ancho de módulo buscado (los módulos salen iguales, redondeando la cantidad); «band» = ancho de un bandejero en la punta +x («bandLado:-1» lo pasa a la punta −x); los índices de «puertas» cuentan al bandejero */
-    g:p=>{const zf=p.D/2-2,zb=-p.D/2,filas=p.filas??3,pu=p.puertas||[],y0=10,y1=p.H-3;
+    g:p=>{const zf=p.D/2-2,zb=-p.D/2,filas=p.filas??3,pu=p.puertas||[],y0=p.esc??10,y1=p.H-3;/* Maxi 3/12 (Carhué): «esc» = alto de un escalón existente bajo el mueble: la caja apoya ahí, sin zócalo */
       const band=p.band||0,cie=p.ciego||0,resto=p.L-band-cie,n=Math.max(1,Math.round(resto/(p.mod||76)));let mods=p.mods&&p.mods.length?p.mods.map(w=>w*resto/p.mods.reduce((t,v)=>t+v,0))/* Maxi 13/11: «mods» = anchos de cada módulo de −x a +x (sin el ciego ni el bandejero); se escalan para llenar el resto */:Array(n).fill(resto/n),iB=-1,iC=-1;if(band>0){if((p.bandLado||1)<0){mods.unshift(band);iB=0;}else{mods.push(band);iB=n;}}
       /* Maxi 9/11: «ciego» = cm de una punta tapados por la otra mesada de la L (con 4 de suplemento): panel fijo sin cajones; ciegoLado −1 = punta −x */
       if(cie>0){if((p.ciegoLado||1)<0){mods.unshift(cie);iC=0;if(iB>=0)iB++;}else{mods.push(cie);iC=mods.length-1;}}
@@ -277,7 +277,7 @@ export function catalogoMuebles(THREE){
       const tm=p.tapaMas||0,tl=(p.tapaLado||1)<0?-1:1,tapa=tapaHuecos(p.L+tm,p.tapaD?p.tapaD-1:p.D,p.H,p.huecos,p.top);if(tm||p.tapaD)for(const t of tapa)t[0].translate(tl*tm/2,0,p.tapaD?-.5:0);
       /* Maxi 11/11 (Carhué): «zocalo» = alto del zócalo plegado de la misma chapa, contra la pared (la mesada de hierro no lleva salpicadero aparte) */
       if(p.zocalo)tapa.push([B(-(p.L+tm)/2+tl*tm/2,(p.L+tm)/2+tl*tm/2,p.H,p.H+p.zocalo,-p.D/2,-p.D/2+.5),p.top]);
-      const g=[[B(-p.L/2,p.L/2,0,10,zb,p.D/2-8),'negro'],...carcasa(-p.L/2,p.L/2,y0,y1,zb,zf,p.fr,mods,{caja:p.caja}),...tapa];
+      const g=[p.esc?[B(-p.L/2,p.L/2,0,p.esc,zb,p.D/2-8),'cemento']:[B(-p.L/2,p.L/2,0,10,zb,p.D/2-8),'negro'],...carcasa(-p.L/2,p.L/2,y0,y1,zb,zf,p.fr,mods,{caja:p.caja}),...tapa];
       /* Maxi 25/11 (Arcos): «ledZocalo» = luz de noche: perfil de aluminio con difusor pegado bajo el piso del mueble, en el vuelo de 6 cm delante del zócalo rehundido, que alumbra el piso (lo prende un sensor de movimiento) */
       if(p.ledZocalo)g.push([B(-p.L/2+2,p.L/2-2,y0-.8,y0,zf-4.4,zf-1.8),'aluminio'],[B(-p.L/2+2.2,p.L/2-2.2,y0-.9,y0-.7,zf-4,zf-2.2),'ledCalido']);
       for(let i=0;i<mods.length;i++){const [xl,xr,xa,xb]=modX(-p.L/2,p.L/2,mods,i);

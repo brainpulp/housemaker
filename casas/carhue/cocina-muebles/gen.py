@@ -3,12 +3,12 @@
 import json, math, html, os
 
 # ---------- medidas del modelo (cm) ----------
-H_CAJ = 77.0      # alto de la caja de la mesada (de 10 a 87)
-ZOC = 10.0        # zócalo
+H_CAJ = 75.0      # alto de la caja de la mesada (de 12 a 87). Maxi 3/12: abajo hay un escalón existente de 12: sin zócalo ni patas
+ZOC = 12.0        # escalón existente
 D_CAJ = 60.0      # fondo de la caja (sin frente)
 MODS = [46.0, 80.0, 60.0, 93.0, 93.0, 93.0]   # columnas, desde el rincón hacia la pared de la arcada (Maxi 2/12: lavavajillas de 60, mesada hasta la arcada)
 SUP = 9.0         # suplemento de rincón (Maxi 2/12: 5 cm más, para que el tacho abra sin rozar las perillas del horno)
-ROWS = [36.19, 25.41, 15.40]  # paso de filas: abajo, medio, arriba (47 / 33 / 20 %)
+ROWS = [35.25, 24.75, 15.0]  # paso de filas: abajo, medio, arriba (47 / 33 / 20 % de 75)
 BACHA_IDX = 1     # la columna de 80 va bajo la bacha farm
 PUERTA_IDX = 0    # Maxi 25/11: la columna 1 (46) es el tacho extraíble (antes puerta con estante)
 LAVA_IDX = 2      # Maxi 2/12: la columna 3 (60) es el hueco del lavavajillas integrable: sólo el panel de frente
@@ -99,7 +99,6 @@ add('Estante', 'Estante sobre las ventanas', 1, 3480, 300, 30, ROBLE, '', 'de la
 
 # ---------- zócalo ----------
 L_MES = sum(MODS) + SUP
-add('Zócalo', 'Zócalo de la mesada (en 2 tramos)', 2, mm(L_MES / 2), 100, 18, NEG, '1 largo', 'rehundido 8 cm; va con clips a las patas')
 if not HORNO: add('Zócalo', 'Zócalo de la península', 1, mm(P_W), 100, 18, NEG, '1 largo', 'rehundido 8 cm')
 
 # ---------- frentes: tablas empalmadas (Maxi 20/11: la madera la pone Maxi, tablas de 20–25 cm de ancho como mucho) ----------
@@ -124,8 +123,7 @@ herr = [
     ('Bisagras cazoleta para puerta rebatible hacia arriba', 4, 'u', '2 por alacena'),
     ('Varillas roscadas para ménsulas ocultas del estante', 6, 'u', 'cada ~60 cm, embutidas en la pared'),
     ('Lavavajillas integrable de 60 (panelable)', 1, 'u', 'no es de carpintería; precio a cotizar'),
-    ('Patas regulables de 10 cm para zócalo', 4 * (len(MODS) - 1 + (0 if HORNO else 1)), 'u', '4 por cajonera (el lavavajillas trae las suyas)'),
-    ('Clips de zócalo', 12, 'u', ''),
+    ('Calces plásticos para nivelar las cajoneras sobre el escalón', 20, 'u', 'Maxi 3/12: las cajoneras apoyan directo en el escalón existente de 12, sin patas ni zócalo'),
     ('Tornillos de unión / minifix para cajoneras', 1, 'juego', 'a criterio del carpintero'),
 ]
 

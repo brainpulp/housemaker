@@ -22,7 +22,7 @@ export function initEquipamiento(visor,stage,D){
   /* ---------- materiales ---------- */
   const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.7,metalness:o.m??0,...(o.x||{})});
   const MAT={roble:M('#b98a5a'),blanco:M('#ece9e2',{r:.5}),verde:M('#5f7a5a',{r:.6}),grafito:M('#3b3e40',{r:.55}),granito:M('#2f2f30',{r:.3}),
-    piedra:M('#d9d4cb',{r:.35}),acero:M('#c9cdd1',{r:.3,m:.7}),negro:M('#161718',{r:.25}),rojo:M('#b3342b',{r:.4}),tela:M('#8a8f96',{r:.95}),
+    piedra:M('#d9d4cb',{r:.35}),cemento:M('#b5b2ab',{r:.9}),acero:M('#c9cdd1',{r:.3,m:.7}),negro:M('#161718',{r:.25}),rojo:M('#b3342b',{r:.4}),tela:M('#8a8f96',{r:.95}),
     vidrioN:M('#101214',{r:.08,m:.2}),junta:M('#2a2622',{r:.9}),madOsc:M('#6e4a2e'),sabana:M('#efece6',{r:.95}),lino:M('#c9c1b3',{r:.95}),petroleo:M('#3e5a63',{r:.95}),mostaza:M('#b88a3a',{r:.95}),alfombra:M('#b9ad98',{r:1}),almohada:M('#f6f3ee',{r:.95}),loza:M('#f4f3f0',{r:.25}),espejo:M('#dfe6ea',{r:.04,m:1}),vidrio:M('#d8e6ea',{r:.05,x:{transparent:true,opacity:.28,depthWrite:false}}),grifo:M('#c9cdd1',{r:.15,m:1}),llama:M('#ff7a1a',{x:{emissive:new THREE.Color('#ff5a00'),emissiveIntensity:2.5}}),radiante:M('#e2462b',{x:{transparent:true,opacity:.18,depthWrite:false}}),
     /* referencias de Maxi (14/10, carpeta «muebles para housemaker»): madera rústica y oscura, lino, yute, pizarra, negro mate, luz cálida baja */
     madRust:M('#8a6142',{r:.85}),madClara:M('#c79f72',{r:.7}),pizarra:M('#2c2f31',{r:.75}),yute:M('#b39a6c',{r:1}),ledCalido:M('#f3d9a8',{x:{emissive:new THREE.Color('#ffb85a'),emissiveIntensity:1.2}})};

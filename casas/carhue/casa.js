@@ -64,7 +64,7 @@ const VCG=(cs)=>cs.slice(0,-1).map((c,i)=>[c+(i?6:0),cs[i+1]-6]);
 /* Maxi 22/11 («falta el volado que unifica la fachada que da al jardín… las ventanas coplanares»): el entrepiso del estudio vuela 0,70 sobre la fachada retranqueada M-07
    y el frente del dormer sigue derecho en y 6,90, en el mismo plano que el del dormitorio: un solo dormer de x 0 a 13,405, sin el escalón ni su lateral.
    Los montantes caen sobre los tabiques y sobre la corrediza M-43 (10,27); C-13 se corre a la punta norte del frente nuevo, sobre un tirante de borde */
-const DORM_CG=[{...DORM_C[0],xr:1340.5,alero:50,local:'dormitorio secundario, baño, dormitorio principal y estudio (corrido hasta la galería; el estudio en volado: Maxi 22/11)',ventanas:VCG([35,188,370,570,798.5,1027,1180.75,1334.5]),postes:[],madera:true,cols:[{id:'C-12',x:[35,39.5],y:[683,687.5],z0:H_EP,sec:'caño de 45 × 45 mm',nombre:'Columna del dormer, punta sur'},{id:'C-13',x:[1334.5,1338.5],y:[678,690],z0:H_EP-2,sec:'caño de 120 × 40 mm, canto hacia el este',nombre:'Columna del dormer, punta norte (sobre el tirante de borde del volado)'}]}].map(d=>({...d,xa:d.xl+7.5,xb:d.xr-7.5}));
+const DORM_CG=[{...DORM_C[0],xr:1340.5,alero:50,local:'dormitorio secundario, baño, dormitorio principal y estudio (corrido hasta la galería; el estudio en volado: Maxi 22/11)',ventanas:[[35,175],[187,327],[381.5,521.5],[576,716],[728.5,868.5],[881,1021],[1033,1173],[1188.5,1328.5]],/* Maxi 3/12 (opción A): 8 ventanas iguales de 1,40; las columnas absorben la diferencia: 0,12 entre ventanas, 0,155 en el estudio y 0,545 a cada lado del baño, donde llegan M-40 y M-41 */postes:[],madera:true,cols:[{id:'C-12',x:[35,39.5],y:[683,687.5],z0:H_EP,sec:'caño de 45 × 45 mm',nombre:'Columna del dormer, punta sur'},{id:'C-13',x:[1334.5,1338.5],y:[678,690],z0:H_EP-2,sec:'caño de 120 × 40 mm, canto hacia el este',nombre:'Columna del dormer, punta norte (sobre el tirante de borde del volado)'}]}].map(d=>({...d,xa:d.xl+7.5,xb:d.xr-7.5}));
 const DORM_J_=p=>p.dormers==='cg'?DORM_CG:DORM_CC(p)?DORM_C:DORM_J2;
 /* Maxi 28/10: con el dormer corrido, las paredes que quedan debajo (M-04 y los tabiques del entrepiso) suben hasta los cabios del dormer, no hasta la línea del techo viejo. Devuelve la cara de abajo de los cabios (DU) o null */
 const DORM_CU=(p,x,y)=>DORM_CC(p)&&DORM_J_(p).some(d=>x>=d.xl-1&&x<=d.xr+1&&y>=352&&y<=(d.yf??690)+5)?502-(y-352)*Math.tan(4*Math.PI/180)-15:null;
@@ -708,7 +708,7 @@ function build(p){
          solera alta 2″×5″ acostada corrida bajo el 2″×6″ parado que Maxi ya puso bajo los cabios (la viga del frente). Donde caen las paredes del baño no van parantes; en las puntas, las columnas */
       const vf=[];
       if(d.integrada){es.push(box(fx0,xb+7.5,Z0,Z0+5,YF-7,YF+5),box(fx0,xb+7.5,SA,VB,YF-7,YF+5));vf.push(box(fx0,xb+7.5,VB,VT,YF,YF+5));
-        for(let i=0;i+1<W2.length;i++){const g0=W2[i][1],g1=W2[i+1][0],xc=(g0+g1)/2;if(g1-g0>14||(d.postes||[]).some(m=>Math.abs(m-xc)<8))continue;es.push(box(g0+1,xc,Z0+5,SA,YF-7,YF+5),box(xc,g1-1,Z0+5,SA,YF-7,YF+5));}}
+        for(let i=0;i+1<W2.length;i++){const g0=W2[i][1],g1=W2[i+1][0],xc=(g0+g1)/2;if((d.postes||[]).some(m=>Math.abs(m-xc)<8))continue;if(g1-g0>14){/* Maxi 3/12: columna ancha: un parante doble a cada lado del vano y la pared (o un relleno) en el medio */es.push(box(g0+1,g0+11,Z0+5,SA,YF-7,YF+5),box(g1-11,g1-1,Z0+5,SA,YF-7,YF+5));if(g1-g0>30)es.push(box(g0+11,g1-11,Z0+5,SA,YF+3,YF+5));continue;}es.push(box(g0+1,xc,Z0+5,SA,YF-7,YF+5),box(xc,g1-1,Z0+5,SA,YF-7,YF+5));}}
       else{es.push(box(fx0,xb+7.5,Z0,Z0+5,YF-7,YF+5),box(fx0,xb+7.5,DU(YF)-10,DU(YF),YF-7,YF+5));for(const [xw0,xw1] of W2)es.push(box(xw0-5,xw1+5,zw1,zw1+15,YF-7,YF+5));}
       for(const xp of d.postes||[])es.push(box(xp-5,xp+5,H_EP,rb(357),352,362));/* postes bajo el cabezal largo, sobre los tabiques */
       for(const c of d.cols||[]){const ct=d.integrada?SA:DU(YF)-10;Pt(c.id,`${c.id} · ${c.nombre}`,'acero',[box(c.x[0],c.x[1],c.z0,ct,c.y[0],c.y[1])],{fn:'Puesta en obra (Maxi 13/11). Sostiene la punta del frente del dormer, bajo la solera alta.',sec:c.sec,med:`alto ${f1((ct-c.z0)/100)} m`},{group:'Estructura',tags:['estructura','dormers']});}
@@ -1187,19 +1187,19 @@ const ESC_CTX=/^(ESC1-\w+|C-01|M-07|L-27|TIR-1|L-07)$/,ESC_FALTA=/^ESC1-(T2|T1|T
 const VJ4=/^(VJ4-\w+|DM-Cp4[kd]?)$/,VJ_CTX=/^(VJ\d-\w+|DM-Cp\d[kdt]?|DM-Cv|DM-Ce|DM-Ccm|DM-Cw|DM-C)$/;
 const EXPLICA_VJ={ventJ:{titulo:'Ventanas al jardín: despiece y armado',
   pasos:[
-    {titulo:'Las 7 ventanas',solo:VJ_CTX,resaltar:/^VJ\d-(CAB|UMB|PI|PD|TM)$/,cam:[684,430,1080],mira:[684,340,690],dur:8,
-      texto:'Siete ventanas en el frente del dormer, VJ1 (junto a la piedra) a VJ7 (la galería). Cada una: marco de 2″ × 5″ (38 × 114), paño fijo abajo y hoja proyectante de 2″ × 4″ (38 × 89) arriba. Cada pieza tiene su código (por ejemplo VJ4-CAB): tocándola en el 3D se ve su largo y su trabajo, igual que en el despiece del documento.'},
-    {titulo:'1 · Marco: umbral y parantes',solo:VJ4,ocultar:/^(VJ4-(CAB|TM|H\w+|CV|LT|LF\w)|DM-Cp4[kd]?)$/,armar:[/^VJ4-UMB$/,/^VJ4-PD$/,/^VJ4-PI$/],cam:[684,370,330],mira:[684,325,690],dur:9,
-      texto:'VJ4-UMB, umbral de 2.165, pasante, con un rebaje de 19 × 38 en cada punta por la cara de arriba. VJ4-PD y VJ4-PI, parantes de 1.666 con corte recto: apoyan en el fondo del rebaje y traban contra el hombro. 3 tornillos 5 × 70 por esquina desde abajo del umbral.'},
-    {titulo:'2 · Cabezal y travesaño del medio',solo:VJ4,ocultar:/^(VJ4-(H\w+|CV|LT|LF\w)|DM-Cp4[kd]?)$/,armar:[/^VJ4-CAB$/,/^VJ4-TM$/],cam:[684,370,330],mira:[684,325,690],dur:9,
-      texto:'VJ4-CAB, cabezal de 2.165 con los rebajes por la cara de abajo y 3 tornillos por esquina desde arriba. VJ4-TM, travesaño del medio de 2.089, a tope entre parantes con su eje a 760 del piso del vano.'},
-    {titulo:'3 · Paño fijo',solo:VJ4,ocultar:/^(VJ4-(H\w+|CV|LT)|DM-Cp4[kd]?)$/,armar:[/^VJ4-LFE$/,/^VJ4-LFI$/],cam:[684,370,330],mira:[684,325,690],dur:8,
-      texto:'VJ4-LFE: listones de 20 × 20 del lado de afuera, encolados y clavados (2 de 2.089 y 2 de 663). El vidrio 3+3 apoya en silicona. VJ4-LFI: contravidrios de adentro, iguales, clavados sin cola.'},
-    {titulo:'4 · Hoja',solo:VJ4,ocultar:/^(VJ4-(CV|LT)|DM-Cp4[kd]?)$/,armar:[/^VJ4-HTB$/,/^VJ4-HMD$/,/^VJ4-HMI$/,/^VJ4-HTA$/],cam:[684,370,330],mira:[684,325,690],dur:10,
-      texto:'Hoja de 2.083 × 881. VJ4-HTA y VJ4-HTB: travesaños de 2.083, pasantes, con rebaje de 19 × 38 en cada punta; el de abajo con goterón. VJ4-HMI y VJ4-HMD: montantes de 843, corte recto. 3 tornillos 5 × 70 por esquina desde la cara de afuera de los travesaños.'},
-    {titulo:'5 · Tope, vidrio y herrajes',solo:VJ4,armar:[/^VJ4-LT$/,/^VJ4-CV$/,/^DM-Cp4k$/,/^DM-Cp4d$/],cam:[684,370,330],mira:[684,325,690],dur:10,
+    {titulo:'Las 7 ventanas',solo:VJ_CTX,resaltar:/^VJ\d-(CAB|UMB|PI|PD|TM)$/,cam:[646,430,1080],mira:[646,340,690],dur:8,
+      texto:'Ocho ventanas iguales de 1,40 en el frente del dormer (Maxi 3/12), VJ1 (junto a la piedra) a VJ8 (la galería). Cada una: marco de 2″ × 5″ (38 × 114), paño fijo abajo y hoja proyectante de 2″ × 4″ (38 × 89) arriba. Cada pieza tiene su código (por ejemplo VJ4-CAB): tocándola en el 3D se ve su largo y su trabajo, igual que en el despiece del documento.'},
+    {titulo:'1 · Marco: umbral y parantes',solo:VJ4,ocultar:/^(VJ4-(CAB|TM|H\w+|CV|LT|LF\w)|DM-Cp4[kd]?)$/,armar:[/^VJ4-UMB$/,/^VJ4-PD$/,/^VJ4-PI$/],cam:[646,370,330],mira:[646,325,690],dur:9,
+      texto:'VJ4-UMB, umbral de 1.400, pasante, con un rebaje de 19 × 38 en cada punta por la cara de arriba. VJ4-PD y VJ4-PI, parantes de 1.666 con corte recto: apoyan en el fondo del rebaje y traban contra el hombro. 3 tornillos 5 × 70 por esquina desde abajo del umbral.'},
+    {titulo:'2 · Cabezal y travesaño del medio',solo:VJ4,ocultar:/^(VJ4-(H\w+|CV|LT|LF\w)|DM-Cp4[kd]?)$/,armar:[/^VJ4-CAB$/,/^VJ4-TM$/],cam:[646,370,330],mira:[646,325,690],dur:9,
+      texto:'VJ4-CAB, cabezal de 1.400 con los rebajes por la cara de abajo y 3 tornillos por esquina desde arriba. VJ4-TM, travesaño del medio de 1.324, a tope entre parantes con su eje a 760 del piso del vano.'},
+    {titulo:'3 · Paño fijo',solo:VJ4,ocultar:/^(VJ4-(H\w+|CV|LT)|DM-Cp4[kd]?)$/,armar:[/^VJ4-LFE$/,/^VJ4-LFI$/],cam:[646,370,330],mira:[646,325,690],dur:8,
+      texto:'VJ4-LFE: listones de 20 × 20 del lado de afuera, encolados y clavados (2 de 1.324 y 2 de 663). El vidrio 3+3 apoya en silicona. VJ4-LFI: contravidrios de adentro, iguales, clavados sin cola.'},
+    {titulo:'4 · Hoja',solo:VJ4,ocultar:/^(VJ4-(CV|LT)|DM-Cp4[kd]?)$/,armar:[/^VJ4-HTB$/,/^VJ4-HMD$/,/^VJ4-HMI$/,/^VJ4-HTA$/],cam:[646,370,330],mira:[646,325,690],dur:10,
+      texto:'Hoja de 1.318 × 881. VJ4-HTA y VJ4-HTB: travesaños de 1.318, pasantes, con rebaje de 19 × 38 en cada punta; el de abajo con goterón. VJ4-HMI y VJ4-HMD: montantes de 843, corte recto. 3 tornillos 5 × 70 por esquina desde la cara de afuera de los travesaños.'},
+    {titulo:'5 · Tope, vidrio y herrajes',solo:VJ4,armar:[/^VJ4-LT$/,/^VJ4-CV$/,/^DM-Cp4k$/,/^DM-Cp4d$/],cam:[646,370,330],mira:[646,325,690],dur:10,
       texto:'VJ4-LT: listones de tope de 20 × 20 detrás de la hoja (los dos costados y abajo; arriba va la bisagra), con burlete. Vidrio 3+3 de la hoja con sus contravidrios VJ4-CV. Bisagra piano en la cara de afuera, 2 pistones a gas y la cremona.'},
-    {titulo:'Terminada',solo:VJ_CTX,cam:[684,380,1000],mira:[684,350,690],dur:8,
+    {titulo:'Terminada',solo:VJ_CTX,cam:[646,380,1000],mira:[646,350,690],dur:8,
       texto:'Las medidas salen del modelo. Antes de cortar, medí cada vano en la obra y recalculá con las fórmulas del despiece.'}]}};
 const EXPLICA={...EXPLICA_VJ,escEP:{titulo:'Armado de la escalera al entrepiso',params:{escTipo:'obra'},
   pasos:[
@@ -1222,7 +1222,7 @@ const EXPLICA={...EXPLICA_VJ,escEP:{titulo:'Armado de la escalera al entrepiso',
     {titulo:'Terminada',solo:ESC_CTX,cam:[1700,170,860],mira:[1420,90,600],dur:9,
       texto:'Primer escalón a 15 del piso terminado (el alisado sube 3), y desde ahí 18 · 18 · 17 · 17 y 9 alzadas de 18. Con 8 huellas arriba llega a +2,47, y Maxi midió el entrepiso a +2,67 sobre el piso de PB actual (25/11): falta una alzada de ~19 en algún lado.'}]}};
 /* zonas con variantes de diseño: la tarjeta aparece al elegir una de sus piezas */
-const ZONAS=[{id:'vjDesp',nombre:'Ventanas al jardín del entrepiso: despiece',sub:'7 ventanas · VJ1 a VJ7',piezas:/^(VJ\d-\w+|DM-Cp\d[kd]?|DM-Cv)$/,params:[],explica:'ventJ',explicaTxt:'Ver el despiece y el armado, pieza por pieza',vista:{p:[684,420,1000],t:[684,350,690]}},
+const ZONAS=[{id:'vjDesp',nombre:'Ventanas al jardín del entrepiso: despiece',sub:'8 ventanas de 1,40 · VJ1 a VJ8',piezas:/^(VJ\d-\w+|DM-Cp\d[kd]?|DM-Cv)$/,params:[],explica:'ventJ',explicaTxt:'Ver el despiece y el armado, pieza por pieza',vista:{p:[684,420,1000],t:[684,350,690]}},
   {id:'esc-alt',nombre:'Escalera al altillo',piezas:/^(ESC-(A|D|E|S|B2|B3)[a-z]?|PAS-1|P-34)$/,params:['escAlt','escB3G','escB3n','escB2k'],info:'escInfo',
   label:Object.fromEntries((params.find(q=>q.id==='escAlt').options)),vista:{p:[1850,330,330],t:[2230,170,-230]}},
   {id:'esc-ep',nombre:'Escalera al entrepiso',piezas:/^(ESC1-[TZPBVLHK]\w*|ESC-(ZE\d|TE|Z\d|E\d|P\d|V\d|C\d|T\d|H\d|B\d|L\d))$/,params:['escTipo','escN','escAlto','escGiro','escDy'],info:'escInfo1',explica:'escEP',explicaTxt:'Ver cómo se arma',label:Object.fromEntries((params.find(q=>q.id==='escTipo').options)),vista:{p:[1950,520,1000],t:[1400,120,560]}},

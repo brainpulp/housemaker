@@ -77,26 +77,26 @@ def alzado_mesada():
     s.append(rect(66, Y(100), XE - 66 + 4, 10, 'steelL'))  # zócalo plegado contra la pared
     s.append(rect(66, Y(90), XE - 66, 3, 'steel'))     # tapa
     s.append(label((66 + XE) / 2, Y(92.5) + 1.8, 'mesada de hierro negro (no incluida)', 5, 'lbw'))
-    s.append(rect(X0 + 4, Y(10), XE - X0 - 4, 10, 'zoc'))
-    s.append(rect(70, Y(87), SUP, 77, 'frontF'))
+    s.append(rect(66, Y(12), XE - 66, 12, 'paper')); s.append(label((66 + XE) / 2, Y(6) + 1.8, 'escalón existente de 12 (Maxi 3/12)', 4.5, 'lbg'))
+    s.append(rect(70, Y(87), SUP, 75, 'frontF'))
     x = X0
     for i, W in enumerate(MODS):
         if i == 0:
-            s.append(rect(x + .2, Y(87) + .2, W - .4, 77 - .4, 'frontF'))
+            s.append(rect(x + .2, Y(87) + .2, W - .4, 75 - .4, 'frontF'))
             s.append(f'<line class="unero" x1="{x+W/2-8}" y1="{Y(85.6)}" x2="{x+W/2+8}" y2="{Y(85.6)}"/>')
             s.append(label(x + W/2, Y(28), '1', 9, 'num')); s.append(label(x + W/2, Y(60), 'tacho', 5, 'lbg')); s.append(label(x + W/2, Y(53), 'extraíble', 4.5, 'lbg'))
             x += W; continue
         if i == 2:  # Maxi 2/12: panel del lavavajillas integrable
-            s.append(rect(x + .2, Y(87) + .2, W - .4, 77 - .4, 'frontF'))
+            s.append(rect(x + .2, Y(87) + .2, W - .4, 75 - .4, 'frontF'))
             s.append(f'<line class="unero" x1="{x+W/2-8}" y1="{Y(85.6)}" x2="{x+W/2+8}" y2="{Y(85.6)}"/>')
             s.append(label(x + W/2, Y(28), '3', 9, 'num')); s.append(label(x + W/2, Y(60), 'lavavajillas', 5, 'lbg')); s.append(label(x + W/2, Y(53), 'integrable', 4.5, 'lbg'))
             x += W; continue
         if i == 1:
-            rows = [(10, 46.19), (46.19, 65.6)]
+            rows = [(12, 47.25), (47.25, 65.6)]
             s.append('<rect class="sinkF" x="{}" y="{}" width="80" height="24"/>'.format(x, Y(90)))
             s.append(label(x + 40, Y(78) + 2, 'frente de la bacha', 5, 'lbg'))
         else:
-            rows = [(10, 46.19), (46.19, 71.6), (71.6, 87)]
+            rows = [(12, 47.25), (47.25, 72.0), (72.0, 87)]
         for a, b in rows:
             s.append(rect(x + .2, Y(b) + .2, W - .4, b - a - .4, 'frontF'))
             s.append(f'<line class="unero" x1="{x+W/2-8}" y1="{Y(b)+1.6}" x2="{x+W/2+8}" y2="{Y(b)+1.6}"/>')
@@ -106,10 +106,10 @@ def alzado_mesada():
     xs = [X0]
     for W in MODS: xs.append(xs[-1] + W)
     for a, b in zip(xs, xs[1:]): s.append(dim_h(a, b, Y(-8), c(b - a), False))
-    s.append(dim_v(XE + 12, Y(10), Y(0), '10', False)); s.append(dim_v(XE + 12, Y(46.19), Y(10), '36,2', False))
-    s.append(dim_v(XE + 12, Y(71.6), Y(46.19), '25,4', False)); s.append(dim_v(XE + 12, Y(87), Y(71.6), '15,4', False))
+    s.append(dim_v(XE + 12, Y(12), Y(0), '12', False)); s.append(dim_v(XE + 12, Y(47.25), Y(12), '35,3', False))
+    s.append(dim_v(XE + 12, Y(72.0), Y(47.25), '24,8', False)); s.append(dim_v(XE + 12, Y(87), Y(72.0), '15', False))
     s.append(dim_v(XE + 42, Y(87), Y(0), '87', False)); s.append(dim_v(XE + 62, Y(90), Y(0), '90', False))
-    s.append(dim_v(X0 + MODS[0] + 4, Y(65.6), Y(46.19), '19,4', False, 6))
+    s.append(dim_v(X0 + MODS[0] + 4, Y(65.6), Y(47.25), '18,4', False, 6))
     return f'<svg viewBox="35 -6 {XE + 60} 130" role="img" aria-label="Vista de frente de la mesada">{"".join(s)}</svg>'
 
 def alzado_peninsula():
@@ -142,15 +142,14 @@ def corte():
     s.append(rect(-10, Y(100), 10, 100, 'wall'))
     s.append(rect(0, Y(100), .8, 10, 'steelL'))
     s.append(rect(0, Y(90), 63, 3, 'steel'))
-    s.append(rect(0, Y(87), 60, 77, 'box'))
-    s.append(rect(60, Y(87), 2, 77, 'frontF'))
-    s.append(rect(0, Y(10), 54, 10, 'paper')); s.append(rect(52.2, Y(10), 1.8, 10, 'zoc'))
-    for xx in (8, 46): s.append(rect(xx - 1.5, Y(10), 3, 10, 'leg'))
+    s.append(rect(0, Y(87), 60, 75, 'box'))
+    s.append(rect(60, Y(87), 2, 75, 'frontF'))
+    s.append(rect(0, Y(12), 54, 12, 'paper')); s.append(label(27, Y(6) + 1.8, 'escalón existente', 4.5, 'lbg'))
     # caja de cajón de abajo
     s.append(rect(13.5, Y(36), 45, 24, 'drawer'))
     s.append(label(36, Y(24), 'caja 45', 5.5, 'lbg'))
     s.append(dim_h(0, 60, Y(-6), '60', False)); s.append(dim_h(60, 62, Y(-14), '2', False, 5))
-    s.append(dim_v(-16, Y(10), Y(0), '10', True)); s.append(dim_v(-16, Y(87), Y(10), '77', True))
+    s.append(dim_v(-16, Y(12), Y(0), '12', True)); s.append(dim_v(-16, Y(87), Y(12), '75', True))
     s.append(dim_h(54, 62, Y(4) + 1, '8', True, 5))
     s.append(label(74, Y(88.5), 'tapa', 5, 'lbg', 'start'))
     s.append(label(66, Y(50), 'frente 20 mm', 5, 'lbg', 'start'))
@@ -169,7 +168,6 @@ def tabla(grupo):
 grupos = [('Frentes', 'Madera maciza de 20 mm que pone Maxi: tablas cepilladas y encoladas de canto hasta el ancho de cada frente. Juntas de 2 mm entre frentes. Uñero fresado en el canto de arriba, sin tiradores.'),
           ('Cajoneras', 'Cajas del mueble en melamina blanca de 18 mm, una por columna, sobre patas regulables. Fondo de fibroplus de 3 mm.'),
           ('Cajas de cajón', 'Laterales, frente y contrafrente de melamina blanca de 15 mm; piso de fibroplus de 3 mm. El ancho ya descuenta 13 mm por lado para las guías.'),
-          ('Zócalo', 'Melamina negra de 18 mm, 10 cm de alto, rehundido 8 cm del frente.'),
           ('Alacenas', 'Dos alacenas bajo el altillo, donde no hay ventanas (Maxi 2/12): 0,88 × 0,35 × 0,75, de 1,50 a 2,25 del piso, cajas de melamina blanca de 18 con un estante; puerta de madera maciza que se abre hacia arriba con pistones.'),
           ('Estante', 'Estante de madera maciza sobre las ventanas, de la punta del living a la boca bajo el altillo, con ménsulas ocultas.')]
 desp = ''.join(f'<section class="grp"><h3>{E(g)}</h3><p class="mut">{E(t)}</p>{tabla(g)}<button class="copy" data-copy="{E(g)}" type="button">Copiar tabla</button></section>' for g, t in grupos)

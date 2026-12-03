@@ -30,12 +30,12 @@ function mesada(p) {
   const tc = [].concat(p.tacho ?? []); /* Maxi 25/11: módulos de la basura. Carhué: tacho extraíble de frente completo; Arcos («tachoArriba»): cajón arriba + extraíble con tachos */
   mods.forEach((x, i) => { if (x.tipo !== 'caj') return; if (tc.includes(i)) { x.tipo = 'tacho'; return; } if ([].concat(p.lava ?? []).includes(i)) { x.tipo = 'lava'; return; } /* Maxi 2/12 (Carhué): lavavajillas integrable, sin cajones */ if (pu.includes(i)) x.tipo = 'pu'; else if (pu.some(e => e && typeof e === 'object' && e.i === i)) { const q = pu.find(e => e && e.i === i); x.tipo = 'pu'; x.n = q.n || 2; } }); /* Maxi 20/11: {i, n:1} = una sola puerta */
   const caj = mods.filter(x => x.tipo === 'caj'), pus = mods.filter(x => x.tipo === 'pu'), tac = mods.filter(x => x.tipo === 'tacho');
-  const tapaL = L + (p.tapaMas || 0), tapaD = p.tapaD || D + 1, zoc = p.zocalo || 0, frenteH = H - 13;
+  const tapaL = L + (p.tapaMas || 0), tapaD = p.tapaD || D + 1, zoc = p.zocalo || 0, frenteH = H - 3 - (p.esc ?? 10); /* Maxi 3/12: «esc» = escalón existente bajo el mueble (sin zócalo) */
   return {
     t: 'mesada', L, D, H, tapa: { L: tapaL, D: tapaD, zocalo: zoc, m2: m2(tapaL, tapaD + zoc), huecos: (p.huecos || []).map(h => ({ L: h[1], D: h[2] })) },
     columnasCaj: caj.length, anchoCaj: caj.length ? caj[0].w : 0, anchosCaj: caj.map(c => Math.round(c.w * 10) / 10), filas, cajones: caj.length * filas + (p.tachoArriba ? tac.length : 0), tachos: tac.length, lavavajillas: mods.filter(x => x.tipo === 'lava').length, tachoArriba: !!p.tachoArriba, anchoTacho: tac.length ? tac[0].w : 0, cantTachos: tac.length ? (p.tachos || (p.tachoArriba ? 3 : 2)) : 0,
     modPuertas: pus.length, anchoPuerta: pus.length ? pus[0].w / (pus[0].n || 2) : 0, puertas: pus.reduce((a, x) => a + (x.n || 2), 0), frenteH,
-    bandejero: band, ciego: cie, modulos: mods.filter(x => x.tipo !== 'ciego').length, fondoCajon: D - 17, ledZocalo: p.ledZocalo ? L - 4 : 0,
+    bandejero: band, ciego: cie, modulos: mods.filter(x => x.tipo !== 'ciego').length, fondoCajon: D - 17, ledZocalo: p.ledZocalo ? L - 4 : 0, escalon: p.esc || 0, zocaloL: p.esc ? 0 : L,
   };
 }
 function islaMesa(p) {
