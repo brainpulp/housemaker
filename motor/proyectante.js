@@ -61,11 +61,13 @@ export function proyectante(geo,THREE,o){if(o.compas)return proyectanteCompas(ge
   const H=(g)=>g.applyMatrix4(M4);
   const hoja=[],vidrio=[],herraje=[],herrajeF=[],piston=[],tope=[];/* herraje: se mueve con la hoja; herrajeF: fijo al marco */
   /* hoja: esquinas a rebajo simple (Maxi 2/12) */
-  /* Maxi 2/12: esquinas a rebajo simple: travesaños pasantes con un rebaje de f/2 de alto por f de largo en cada punta, en todo el fondo; montantes con corte recto, entre los rebajes */hoja.push(H(bw(x0,x1,hz-f/2,hz,-D,0)),H(bw(x0+f,x1-f,hz-f,hz-f/2,-D,0)),H(bw(x0,x1,zb,zb+f/2,-D,0)),H(bw(x0+f,x1-f,zb+f/2,zb+f,-D,0)),H(bw(x0,x0+f,zb+f/2,hz-f/2,-D,0)),H(bw(x1-f,x1,zb+f/2,hz-f/2,-D,0)));
+  /* Maxi 2/12: esquinas a rebajo simple: travesaños pasantes con un rebaje de f/2 de alto por f de largo en cada punta, en todo el fondo; montantes con corte recto, entre los rebajes *//* Maxi 2/12: cada pieza por separado (para el despiece en 3D): piezas.ta (travesaño de arriba), tb (de abajo), mi y md (montantes), cv (contravidrios) */
+  const piezas={ta:[H(bw(x0,x1,hz-f/2,hz,-D,0)),H(bw(x0+f,x1-f,hz-f,hz-f/2,-D,0))],tb:[H(bw(x0,x1,zb,zb+f/2,-D,0)),H(bw(x0+f,x1-f,zb+f/2,zb+f,-D,0))],mi:[H(bw(x0,x0+f,zb+f/2,hz-f/2,-D,0))],md:[H(bw(x1-f,x1,zb+f/2,hz-f/2,-D,0))],cv:[]};
+  hoja.push(...piezas.ta,...piezas.tb,...piezas.mi,...piezas.md);
   /* vidrio laminado 3+3 en galce de 1,0 × 1,8 desde adentro; contravidrio de 1,2 × 1,8 */
   const wg=o.wg??-D+1.8;/* cara de afuera del vidrio, medida desde la cara de afuera de la hoja */vidrio.push(H(bw(x0+f-1,x1-f+1,zb+f-1,hz-f+1,wg-.64,wg)));
   const cv=[[x0+f,x0+f+1.2,zb+f,hz-f],[x1-f-1.2,x1-f,zb+f,hz-f],[x0+f+1.2,x1-f-1.2,hz-f-1.2,hz-f],[x0+f+1.2,x1-f-1.2,zb+f,zb+f+1.2]];
-  for(const [xa,xb,za,zz] of cv)hoja.push(H(bw(xa,xb,za,zz,-D,wg-.64)));
+  for(const [xa,xb,za,zz] of cv){const g=H(bw(xa,xb,za,zz,-D,wg-.64));hoja.push(g);piezas.cv.push(g);}
   /* bisagra piano inox: ala fija sobre el marco (arriba del eje), ala móvil sobre la hoja, y el nudo */
   herrajeF.push(bw(x0+1,x1-1,hz,hz+3.2,0,.15),rod([x0+1,hz,Y(.3)],[x1-1,hz,Y(.3)],.35,8));herraje.push(H(bw(x0+1,x1-1,hz-3.2,hz,0,.15)));
   /* cierres: dos fallebas de leva en el travesaño de abajo, a un cuarto de cada punta; contracierre en el marco */
@@ -98,7 +100,7 @@ export function proyectante(geo,THREE,o){if(o.compas)return proyectanteCompas(ge
     cierre:cre?`Cremona de aplicar: una manija al centro del travesaño de abajo, por adentro, a ${k1(B/2)} cm de cada punta; mueve una varilla que corre por la cara de adentro del travesaño (guías cada ~${k1((xt[1]-xt[0])/4)} cm) y traba las dos puntas a la vez, a 12 cm de cada canto, en contracierres atornillados al listón de tope de abajo. Largo de la varilla: ${k1(xt[1]-xt[0])} cm. Al trabar, aprieta la hoja contra el burlete.`:`2 fallebas de leva (cierre de presión) en la cara de adentro del travesaño de abajo, a ${k1(B/4)} cm de cada punta, con contracierre en el marco. Cierran contra el burlete.`,
     marco:o.marcoTxt||`Marco de roble con tope de 12 mm por adentro y burlete EPDM tipo D de 9 × 7 mm en todo el perímetro; luz de 3 mm entre hoja y marco. Travesaño de abajo del vano con pendiente de 10° hacia afuera y goterón.`};
   const info=Object.values(spec).join(' ');
-  return {hoja,vidrio,herraje,herrajeF,piston,tope,info,spec,max,kg,Fn,a,r};}
+  return {hoja,piezas,vidrio,herraje,herrajeF,piston,tope,info,spec,max,kg,Fn,a,r};}
 
 /* Hoja proyectante con 2 compases de fricción y 2 pistones (Maxi 01/12: «Compás + pistón»).
    o.x0/x1: cantos de la hoja (vano libre menos o.compas.luz por lado); o.hz: canto de arriba de la hoja cerrada; o.hy: cara de afuera. */

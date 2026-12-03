@@ -69,8 +69,8 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
       A:{nombre:'Matrimonial',items:[I('cama',2230,-662,0,{L:140,D:190}),I('mesaLuz',2132,-737,0,{L:45}),I('mesaLuz',2328,-737,0,{L:45}),I('placard',2072,-680,90,{L:150,D:60})]},
       B:{nombre:'Simple + escritorio',items:[I('cama',2270,-700,-90,{L:90,D:190}),I('escritorio',2075,-680,90,{L:120,D:60}),I('silla',2130,-680,-90)]}};}},
     dormS:{n:'Dormitorio secundario (EP)',nivel:'EP',piso:H_EP,vista:{p:[220,640,980],t:[215,300,360]},esc:()=>{const I=itA('dormS');return {
-      A:{nombre:'Cama a la pared del fondo',items:[I('cama',150,357,90,{L:140,D:190}),I('mesaLuz',58,257,90,{L:40}),I('mesaLuz',58,457,90,{L:40}),I('escritorio',333,600,-90,{L:120,D:60}),I('silla',280,600,90)]},
-      B:{nombre:'Cama mirando al patio',items:[I('cama',215,590,180,{L:140,D:190}),I('mesaLuz',117,665,180,{L:40}),I('mesaLuz',313,665,180,{L:40}),I('comoda',338,250,-90,{L:120,D:50}),I('butaca',100,160,135,{tela:'lino'})]}};}},
+      A:{nombre:'Cama a la pared del fondo',items:[I('camaDoble',162.5,357,90,{L:210,D:215,tam:'plaza'})/* Maxi 2/12: «todas las camas como la gris»: el modelo de la cama doble, para un colchón de 1,40 (L = 240 × 140/160) */,I('mesaLuz',58,232,90,{L:40}),I('mesaLuz',58,482,90,{L:40}),I('escritorio',333,600,-90,{L:120,D:60}),I('silla',280,600,90)]},
+      B:{nombre:'Cama mirando al patio',items:[I('camaDoble',215,577.5,180,{L:210,D:215,tam:'plaza'}),I('mesaLuz',90,665,180,{L:40}),I('mesaLuz',340,665,180,{L:40}),I('comoda',338,250,-90,{L:120,D:50}),I('butaca',100,160,135,{tela:'lino'})]}};}},
     dormP:{n:'Dormitorio principal (EP)',nivel:'EP',piso:H_EP,vista:{p:[800,680,1000],t:[800,300,360]},esc:()=>{const I=itA('dormP');return {
       A:{nombre:'Cama a M-41',items:[I('cama',675,360,90,{L:180,D:200}),I('mesaLuz',600,242,90),I('mesaLuz',600,478,90),I('comoda',900,57,0,{L:140,D:50}),I('butaca',940,580,-135,{tela:'mostaza'})]},
       B:{nombre:'Cama al pasillo',items:[I('cama',800,127,0,{L:180,D:200}),I('mesaLuz',682,50,0),I('mesaLuz',918,50,0),I('escritorio',605,620,90,{L:120,D:60}),I('silla',660,620,-90),I('butaca',960,500,-90,{tela:'lino'})]}};}},
@@ -85,8 +85,8 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
         I('mampara',475,405,90,{L:110,perfil:'no'}),I('mampara',425,460,0,{L:100,perfil:'izq'}),I('baneraEmp',470,568,180,{L:190,D:75})]},
       /* Maxi 16/11: dos puertas (pasillo y dormitorio), todo hacia la ventana, ducha entre paredes 1,90 × 1,20, bidet, semivestidor del lado del pasillo.
          Ojo: las x de fábrica llevan +30 donde la mutación «bano190» (más abajo) las corre −30 al mezclar */
-      D:{nombre:'Dormer corrido: semivestidor, sanitarios, ducha entre paredes y bañera bajo la ventana',items:[I('placard',435,225,90,{L:220,D:60,H:210}),I('placard',535,200,-90,{L:170,D:60,H:210}),
-        I('toallero',561,320,-90),I('vanitoryM',539,410,-90),I('espejo',563,410,-90,{L:80,H:85}),I('bidet',435,375,90),I('inodoroKR',435,455,90),
+      D:{nombre:'Dormer corrido: semivestidor, sanitarios, ducha entre paredes y bañera bajo la ventana',items:[I('vestidor',392.5,225,90,{L:220,D:35,H:210,mal:210,mods:'estantes:73|estantes:74|estantes:73',mad:'roble',car:'roble'})/* Maxi 2/12: frente a la puerta P-35, vestidor abierto para ropa doblada de 0,35 de fondo (lo usual para doblada: 0,35 a 0,40) */,I('placard',535,225,-90,{L:220,D:60,H:210})/* Maxi 2/12: sin el toallero, del mismo largo que el de enfrente */,
+        I('vanitoryM',539,410,-90),I('espejo',563,410,-90,{L:80,H:85}),I('bidet',435,375,90),I('inodoroKR',435,455,90),
         I('mampara',455,489.5,0,{L:100,perfil:'izq'}),I('duchaPiso',500,549.5,0,{L:190,D:120}),I('duchaGrohe',446,549.5,90),I('baneraEmp',470,646,180,{L:190,D:73})]}};}},
     estudio:{n:'Estudio (EP)',nivel:'EP',piso:H_EP,vista:{p:[1750,620,760],t:[1200,330,300]},esc:()=>{const I=itA('estudio');return {
       /* L-27, entre la corrediza M-43 (x 10,27) y el balcón al living (x 14,42); el hueco de la escalera ocupa x 13,18–14,42, y 4,11–6,25. Maxi 14/10: es un escritorio. Pasando x 13,22 el techo del living (T-03) baja a menos de 1 m: el escritorio va antes */
