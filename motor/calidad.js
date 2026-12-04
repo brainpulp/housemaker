@@ -17,7 +17,8 @@ export function initCalidad(visor){
     sel.value=modo;}
   const bar=document.querySelector('#modo-3d .bottombar');const lb=document.createElement('label');lb.title='Calidad de gráficos: bajala si la placa sufre (sombras, follaje, luces de noche, resolución).';
   lb.innerHTML='Gráficos <select><option value="alto">Alto</option><option value="medio">Medio</option><option value="liviano">Liviano</option><option value="minimo">Mínimo</option></select>';const sel=lb.querySelector('select');
-  if(bar)bar.prepend(lb);sel.addEventListener('change',()=>{modo=sel.value;try{localStorage.setItem('carhue-calidad',modo);}catch(e){}aplicar(false);});
+  if(bar)bar.prepend(lb);window.addEventListener('hm-prefs',e=>{if(!e.detail.keys.includes('carhue-calidad'))return;const m=e.detail.v['carhue-calidad'];if(N[m]&&m!==modo){modo=m;sel.value=m;aplicar(false);}});/* Maxi 4/12: prefs.js */
+  sel.addEventListener('change',()=>{modo=sel.value;try{localStorage.setItem('carhue-calidad',modo);}catch(e){}aplicar(false);});
   visor.calidad={get modo(){return modo;},set(m){if(N[m]){modo=m;sel.value=m;aplicar(false);}}};
   setTimeout(()=>aplicar(true),700);
   return visor.calidad;

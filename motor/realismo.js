@@ -51,6 +51,7 @@ export function initRealismo(visor,datos={}){
   function materiales(){const out=[woodMat,stoneMat];scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))if(m&&m.map&&!out.includes(m))out.push(m);});return out;}
   function aplicarTintes(){for(const m of materiales()){const k=texDe(m);if(k&&k!=='pasto'&&m.userData.real!==false&&!m.userData.pint)m.color.set(TIN[k]||'#ffffff');}window.__despertar&&window.__despertar();}
   woodMat.color.set(TIN.pino||'#ffffff');
+  window.addEventListener('hm-prefs',e=>{if(!e.detail.keys.includes(TKEY))return;try{TIN={...TIN0,...JSON.parse(e.detail.v[TKEY]||'{}')};woodMat.color.set(TIN.pino||'#ffffff');aplicarTintes();}catch(x){}});/* Maxi 4/12: prefs.js */
   {const bar=document.querySelector('#modo-3d .bottombar');if(bar){const b=document.createElement('button');b.className='btn mini';b.textContent='tonos';b.title='Tono de las texturas (madera, deck…), en vivo';bar.appendChild(b);
     const pop=document.createElement('div');pop.hidden=true;pop.style.cssText='position:absolute;bottom:34px;right:8px;z-index:9;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);min-width:230px';
     (document.querySelector('#modo-3d .stage')||document.body).appendChild(pop);

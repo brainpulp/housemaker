@@ -1,6 +1,7 @@
 /* ☀ Luz realista (switch abajo a la izquierda): cielo físico (Sky), iluminación por imagen del cielo
    (environment / IBL), sol con sombras más finas y oclusión ambiental (GTAO) en post.
    Apagado vuelve a la luz liviana de siempre. Queda recordado en este navegador. */
+import './prefs.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -66,6 +67,7 @@ export function initLuz(visor){
   let saved=false;try{saved=localStorage.getItem('carhue-luz')==='1';}catch(e){}
   /* esperar a que realismo haya puesto sus luces */
   setTimeout(()=>{if(saved)apply(true);},300);
+  window.addEventListener('hm-prefs',e=>{if(!e.detail.keys.includes('carhue-luz'))return;const v=e.detail.v['carhue-luz']==='1';if(v!==on)setTimeout(()=>apply(v),v?300:0);});/* Maxi 4/12: lo guardado en la base (prefs.js) */
   visor.luzReal=apply;
   /* asoleamiento (noche.js): mueve el sol del cielo físico y rehace la luz del cielo, con freno */
   let envT=null;

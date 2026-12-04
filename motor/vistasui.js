@@ -40,6 +40,7 @@ export function initVistasUI(){
       if(t.dataset.v!==undefined)fire(t.dataset.v);else if(t.dataset.cut!==undefined){sel.dataset.cur=t.dataset.cut;fire('__cut');}else if(t.dataset.upd!==undefined){sel.dataset.cur=t.dataset.upd;fire('__upd');}
       else if(t.dataset.del!==undefined){sel.dataset.cur=t.dataset.del;fire('__del');}else fire('__save');close&&close();};}
   /* los controles de luz solos, para el panel de Vistas (toolbar.js); si la luz de día todavía no arrancó, reintenta */
-  function luzInto(el,n=0){const h=luzHtml(true);if(!h){if(n<40)setTimeout(()=>luzInto(el,n+1),250);return;}el.innerHTML=h;luzBind(el);}
+  const LZEL=new Set();window.addEventListener('hm-prefs',e=>{if(e.detail.keys.includes('carhue-sol'))for(const el of LZEL)luzInto(el);});/* Maxi 4/12: prefs.js */
+  function luzInto(el,n=0){LZEL.add(el);const h=luzHtml(true);if(!h){if(n<40)setTimeout(()=>luzInto(el,n+1),250);return;}el.innerHTML=h;luzBind(el);}
   return {renderInto,renderGrupos,renderTabs,luzInto,grupos:true};
 }

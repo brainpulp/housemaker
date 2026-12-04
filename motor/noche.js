@@ -6,6 +6,7 @@
    spots (SpotLight con apertura y sombra), lámparas (PointLight) y tiras / lineales / plafones (RectAreaLight).
    Unidades: la escena está en cm; un spot de I candelas da I/d² lux con d en m → intensidad = cd·10⁴·EXPO.
    Un «pool» fijo de luces (no recompila shaders) se reparte entre las fuentes que más importan para la cámara. */
+import './prefs.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -156,6 +157,7 @@ export function initNoche(visor,datos=null){
     if(k==='ahora'){S.fecha=hoy();const d=new Date();S.min=d.getHours()*60+d.getMinutes();cambio();}if(k==='21j'){S.fecha=y+'-06-21';cambio();}if(k==='21d'){S.fecha=y+'-12-21';cambio();}if(k==='eq'){S.fecha=y+'-03-20';cambio();}});
   document.getElementById('luzReal')?.addEventListener('change',()=>setTimeout(actualizar,30));
 
+  window.addEventListener('hm-prefs',e=>{if(!e.detail.keys.includes('carhue-sol'))return;try{const o=JSON.parse(e.detail.v['carhue-sol']||'{}');const sp=o.sombras!==S.sombras||o.max!==S.max;Object.assign(S,o);if(pool&&sp)armarPool();repartir();guardarS();actualizar();}catch(x){console.warn('prefs sol',x);}});/* Maxi 4/12: luz persistente (prefs.js) */
   const api={pop,luz(o){if(o==='reset')Object.assign(S,{lSol:1,lCielo:1,lRel:1,lExp:0});else if(o)Object.assign(S,o);guardarS();actualizar();return {lSol:S.lSol,lCielo:S.lCielo,lRel:S.lRel,lExp:S.lExp,min:S.min};},setFuentes(Ls){for(const f of Ls)f.on=enc(f.prog);fuentes=Ls;const n=new Set(Ls.filter(f=>f.on).map(f=>f.id)).size;if(!!n!==!!encendidas||n!==encendidas)actualizar();else dirty=true;},
     set(k,v){if(k==='exp')S.ev=v;else if(k==='luna')S.luna=v;else if(k==='bloom')S.bloom=v;else if(k==='som'){S.sombras=v;if(pool)armarPool();}else if(k==='max'){S.max=v;if(pool)armarPool();}guardarS();actualizar();},
     setMin(min){S.min=min;actualizar();},diaNoche:()=>diaNoche(),
