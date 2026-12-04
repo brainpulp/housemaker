@@ -129,7 +129,7 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
   addEventListener('resize',()=>{if(!cp.hidden)posCp();});requestAnimationFrame(()=>{if(!cp.hidden)posCp();});
   cp.querySelector('.cph').style.cursor='default';
   /* tocar afuera cierra el panel de capas (Maxi 19/10); no cuando está metido en el inspector, ni al tocar su botón */
-  document.addEventListener('pointerdown',e=>{if(cp.hidden||cp.closest('#insp'))return;const t=e.target;if(cp.contains(t)||(t.closest&&t.closest('#topBar [data-tp="capas"]')))return;cp.hidden=true;LS.set('carhue-capas-on',false);sync();},true);
+  document.addEventListener('pointerdown',e=>{if(cp.hidden||cp.closest('#insp')||cp.closest('#escPanel'))return;const t=e.target;if(cp.contains(t)||(t.closest&&t.closest('#topBar [data-tp="capas"]')))return;cp.hidden=true;LS.set('carhue-capas-on',false);sync();},true);
   cp.addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!b)return;if(b.dataset.cp==='x'){cp.hidden=true;LS.set('carhue-capas-on',false);}else{cp.classList.toggle('fold');LS.set('carhue-capas-fold',cp.classList.contains('fold'));}sync();});
 
   /* ---------- variantes: tarjeta en el panel derecho + lista ---------- */
@@ -198,7 +198,7 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
     /* mismo estilo que el desplegable de la barra: copio sus reglas de #tbFly a #trPop */try{const add=[];for(const ss of document.styleSheets){let rs;try{rs=ss.cssRules;}catch(e){continue;}for(const r of rs)if(r.selectorText&&r.selectorText.includes('#tbFly')&&!r.selectorText.startsWith('#tbFly{')&&r.selectorText!=='#tbFly')add.push(r.cssText.replace(/#tbFly/g,'#trPop'));}const s2=document.createElement('style');s2.textContent=add.join('\n');document.head.appendChild(s2);}catch(e){}
     const pop=document.createElement('div');pop.id='trPop';pop.hidden=true;stage.appendChild(pop);let popFor=null;
     const mk=(k,txt,ic)=>{const b=document.createElement('button');b.className='btn trb';b.dataset.tr=k;b.innerHTML=icon(ic,15)+' '+txt;tr.prepend(b);return b;};
-    const bT=mk('tours','Tours','camera'),bV=document.createElement('button');tr.prepend(bT);
+    const bT=mk('tours','Tours','camera'),bV=document.createElement('button');bT.remove();/* Maxi 4/12: los tours van dentro de Escenas (ojo, arriba) */
     const cerrar=()=>{pop.hidden=true;popFor=null;bV.setAttribute('aria-pressed','false');bT.setAttribute('aria-pressed','false');};
     const abrir=(b,fill)=>{if(popFor===b){cerrar();return;}cerrar();pop.innerHTML='';pop.className='fymenu fyvistas';fill(pop);pop.hidden=false;popFor=b;b.setAttribute('aria-pressed','true');
       const s=stage.getBoundingClientRect(),r=b.getBoundingClientRect();pop.style.top=(r.bottom-s.top+6)+'px';pop.style.right=Math.max(6,s.right-r.right)+'px';};
@@ -236,17 +236,21 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
     vp.style.left=(t.right-s.left+8)+'px';vp.style.right='auto';vp.style.position='absolute';vp.style.zIndex=6;const h=vp.offsetHeight||300;vp.style.top=Math.max(8,Math.min(s.height-h-8,r.top-s.top-6))+'px';};
   /* ---------- barra de arriba (Maxi 3/12): Escenas · Cámara y luz · Capas · Variantes · Análisis, junto a Planta / 3D ---------- */
   const tb2=document.createElement('div');tb2.id='topBar';
-  const TOPB=[['escenas','eye','Escenas','Vistas guardadas con su cámara, cortes, capas y lo escondido: fijas, de ambientes y tuyas'],['camara','video','Cámara y luz','Perspectiva o paralela, lente, dibujo y luz'],['capas','capas','Capas','Techos, entrepiso, entorno, muebles, foliage, cotas, mostrar lo escondido, explotar'],['variantes','variantes','Variantes','Zonas con opciones de diseño y sus explicaciones'],['analisis','termometro','Análisis','Térmica y estructura']];
+  const TOPB=[['escenas','eye','Escenas','Vistas guardadas, tours y capas (techos, entrepiso, entorno, muebles, cotas, explotar)'],['camara','video','Cámara y luz','Perspectiva o paralela, lente, dibujo y luz'],['variantes','variantes','Variantes','Zonas con opciones de diseño y sus explicaciones'],['analisis','termometro','Análisis','Térmica y estructura']];
   tb2.innerHTML=TOPB.map(([k,ic,n,d])=>`<button data-tp="${k}" data-tip="${n}|${d}">${icon(ic,15)}<span>${n}</span>${icon('chev',12)}</button>`).join('');stage.appendChild(tb2);
   /* Escenas: panel con pestañas (los grupos de #vistasSel), buscador y filas anchas */
   const ep=document.createElement('div');ep.id='escPanel';ep.hidden=true;stage.appendChild(ep);const EPS=LS.get('hm-esc-tab',{tab:null});
-  const pintarEsc=()=>{if(vistas&&vistas.renderTabs)vistas.renderTabs(ep,EPS,()=>{LS.set('hm-esc-tab',EPS);},()=>setTimeout(pintarEsc,400));if(visor.tours&&!ep.querySelector('.cptours')){const tw=document.createElement('div');tw.className='escTours';tw.innerHTML='<div class="cpg">Tours</div><div class="cpvl cptours"></div>';ep.appendChild(tw);try{visor.tours.appendInto(tw.querySelector('.cptours'),()=>{});}catch(e){}}};
+  /* Maxi 4/12: «tours debe estar dentro de escenas; capas dentro de escenas, y ambas en el toolbar con el ícono del ojo»: arriba del panel, Escenas | Capas */
+  ep.innerHTML='<div class="escSw"><button type="button" data-es="esc">Escenas y tours</button><button type="button" data-es="cap">Capas</button></div><div class="escBody"></div>';const epB=ep.querySelector('.escBody');ep.appendChild(cp);
+  const modoEsc=m=>{EPS.modo=m;LS.set('hm-esc-tab',EPS);ep.querySelectorAll('[data-es]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.es===m)));epB.hidden=m==='cap';cp.hidden=m!=='cap';if(m!=='cap')pintarEsc();};
+  ep.querySelector('.escSw').addEventListener('click',e=>{const b=e.target.closest('[data-es]');if(b)modoEsc(b.dataset.es);});
+  const pintarEsc=()=>{if(vistas&&vistas.renderTabs)vistas.renderTabs(epB,EPS,()=>{LS.set('hm-esc-tab',EPS);},()=>setTimeout(pintarEsc,400));if(visor.tours&&!epB.querySelector('.cptours')){const tw=document.createElement('div');tw.className='escTours';tw.innerHTML='<div class="cpvl cptours"></div>';epB.appendChild(tw);try{visor.tours.appendInto(tw.querySelector('.cptours'),()=>{});}catch(e){}}};
   visor.__pintarVistas=pintarEsc;{const vs=document.getElementById('vistasSel');if(vs)new MutationObserver(()=>{if(!ep.hidden)pintarEsc();}).observe(vs,{childList:true,subtree:true});}
   const bajo=(pn,b)=>{const s=stage.getBoundingClientRect(),r=b.getBoundingClientRect();pn.style.position='absolute';pn.style.zIndex=8;pn.style.left=Math.max(6,Math.min(s.width-(pn.offsetWidth||300)-6,r.left-s.left))+'px';pn.style.right='auto';pn.style.top=(r.bottom-s.top+6)+'px';pn.style.maxHeight=(s.height-(r.bottom-s.top)-16)+'px';pn.style.overflow='auto';};
-  const PNL={escenas:ep,camara:vp,capas:cp};
+  const PNL={escenas:ep,camara:vp};
   const cerrarTop=x=>{for(const [k,pn] of Object.entries(PNL))if(k!==x&&!pn.hidden){pn.hidden=true;if(k==='capas')LS.set('carhue-capas-on',false);}};
   tb2.addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;const k=b.dataset.tp;CAM.set(false);
-    if(PNL[k]){closeFly();cerrarTop(k);const pn=PNL[k];pn.hidden=!pn.hidden;if(k==='capas')LS.set('carhue-capas-on',!pn.hidden);if(!pn.hidden){if(k==='escenas')pintarEsc();bajo(pn,b);requestAnimationFrame(()=>bajo(pn,b));}}
+    if(PNL[k]){closeFly();cerrarTop(k);const pn=PNL[k];pn.hidden=!pn.hidden;if(k==='capas')LS.set('carhue-capas-on',!pn.hidden);if(!pn.hidden){if(k==='escenas')modoEsc(EPS.modo||'esc');bajo(pn,b);requestAnimationFrame(()=>bajo(pn,b));}}
     else{cerrarTop(null);if(flyFor===b){closeFly();}else if(k==='variantes')zonasMenu(b);
       else if(k==='analisis')openFly(b,el=>{el.className='fymenu';const pinta=()=>{el.innerHTML='<div class="fyg">Análisis</div>'+[['termica','termometro','Térmica',()=>!!(visor.termica&&visor.termica.open)],['estructura','viga','Estructura',()=>!!(visor.estructura&&visor.estructura.open)]].filter(([k2])=>visor[k2]).map(([k2,ic,n,on])=>`<button class="fyb fyrow" data-an2="${k2}" aria-pressed="${on()}">${icon(ic,16)}<span>${n}</span></button>`).join('')||'<div class="fye">Esta casa no tiene análisis.</div>';};pinta();
         el.onclick=e2=>{const t2=e2.target.closest('[data-an2]');if(!t2)return;const k2=t2.dataset.an2;visor[k2]&&visor[k2].toggle();closeFly();sync();};});}
@@ -265,10 +269,12 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
 #escPanel .fyi .fyb{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #escPanel .fyx{font-size:16px;padding:4px 7px;visibility:hidden}#escPanel .fyi:hover .fyx{visibility:visible}
 #escPanel .fyacc{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--rule);background:none;padding:9px 12px;font:inherit;font-size:13px;color:var(--accent,#c0461f);cursor:pointer}
+#escPanel .escSw{display:flex;gap:4px;padding:6px 8px 0}#escPanel .escSw button{flex:1;border:1px solid var(--rule);background:none;border-radius:6px;padding:5px 6px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}#escPanel .escSw button[aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--ink)}
+#escPanel #capasPanel{position:static!important;width:auto!important;border:0!important;box-shadow:none!important;background:none!important;margin:0!important}#escPanel #capasPanel>.cph{display:none}#escPanel #capasPanel .cpbody{max-height:none!important}
 #escPanel .escTours{padding:4px 8px 8px;border-top:1px solid var(--rule)}#escPanel .fye{padding:8px 12px;color:var(--muted)}
 #vistasPanel{width:300px!important}#capasPanel{width:260px!important}#vistasPanel .cpseg button,#capasPanel .cpseg button{white-space:nowrap}
 #capasPanel details>summary::before,#vistasPanel details>summary::before{font-size:13px!important;width:14px!important}`;document.head.appendChild(st3);}
-  requestAnimationFrame(ubicarTop);setTimeout(ubicarTop,300);setTimeout(ubicarTop,1500);
+  requestAnimationFrame(ubicarTop);setTimeout(ubicarTop,300);setTimeout(ubicarTop,1500);setInterval(ubicarTop,1000);/* Maxi 4/12: que nunca quede debajo de Planta / 3D */
   /* ---------- clics en la barra ---------- */
   let hold=null;
   bar.addEventListener('pointerdown',e=>{const b=e.target.closest('.tbfly');if(!b)return;hold=setTimeout(()=>{hold='open';subMenu(b,group(b.dataset.k));},350);});
@@ -303,7 +309,7 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
   function sync(){const a=active();
     const g=group(a);if(g&&g.length>1&&cur[g[0]]!==a)setSub(g,a);
     bar.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',PANELS[k]?(k==='capas'?!cp.hidden:k==='vistas'?!vp.hidden:k==='corte'?!!corteActivo():k==='variantes'?!card.hidden:k==='equip'?!!(visor.equip&&visor.equip.open&&visor.equip.capa==='mue'):k==='luces'?!!(visor.equip&&visor.equip.open&&visor.equip.capa==='luz'):k==='termica'?!!(visor.termica&&visor.termica.abierta):k==='estructura'?!!(visor.estructura&&visor.estructura.abierta):k==='personas'?!!(window.__side&&window.__side.isOn('personas')):k==='proy'?!!(visor.esParalela&&visor.esParalela()):k==='filtros'?filtroActual()!=='obj':'false'):String(k===a));});
-    tb2.querySelectorAll('[data-tp]').forEach(b=>{const k=b.dataset.tp;b.setAttribute('aria-pressed',String(k==='escenas'?!ep.hidden:k==='camara'?!vp.hidden:k==='capas'?!cp.hidden:k==='analisis'?!!((visor.termica&&visor.termica.open)||(visor.estructura&&visor.estructura.open)):flyFor===b));});
+    tb2.querySelectorAll('[data-tp]').forEach(b=>{const k=b.dataset.tp;b.setAttribute('aria-pressed',String(k==='escenas'?!ep.hidden:k==='camara'?!vp.hidden:k==='analisis'?!!((visor.termica&&visor.termica.open)||(visor.estructura&&visor.estructura.open)):flyFor===b));});
     st.innerHTML=`<b>${T[a].n}</b> ${HINT[a]||''}`;stage.classList.toggle('conpanel',a!=='nav'&&a!=='caminar');}
   setInterval(sync,400);sync();
 

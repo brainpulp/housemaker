@@ -22,7 +22,7 @@ def dim_v(x, y0, y1, txt, left=True, size=7):
 def rect(x, y, w, h, cls): return f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}"/>'
 def label(x, y, t, size=7, cls='lb', anc='middle'): size=size*FS[0]; return f'<text class="{cls}" x="{x}" y="{y}" font-size="{size}" text-anchor="{anc}">{t}</text>'
 
-MODS = [46.0, 80.0, 60.0, 93.0, 93.0, 93.0]  # Maxi 2/12: lavavajillas de 60 (columna 3), mesada hasta la pared de la arcada
+MODS = [46.0, 60.0, 80.0, 93.0, 93.0, 93.0]  # Maxi 4/12: lavavajillas de 60 (columna 2) y bacha (columna 3), mesada hasta la pared de la arcada
 SUP = 9.0; X0 = 70 + SUP
 
 def planta():
@@ -52,10 +52,10 @@ def planta():
         s.append(rect(x, 0, W, 60, 'box')); s.append(rect(x, 60, W, 2, 'front'))
         s.append(label(x + W/2, 34, f'{i+1}', 9, 'num'))
         x += W
-    xb = X0 + MODS[0]
+    xb = X0 + MODS[0] + MODS[1]
     s.append(f'<rect class="sink" x="{xb}" y="6" width="80" height="50" rx="4"/>')
     s.append(label(xb + 40, 50, 'bacha', 5.5, 'lbg'))
-    s.append(label(X0 + MODS[0] + MODS[1] + 30, 46, 'lavavajillas', 5, 'lbg'))
+    s.append(label(X0 + MODS[0] + 30, 46, 'lavavajillas', 5, 'lbg'))
     s.append('<path class="arrow" d="M 280 66 L 280 78 M 276.5 74 L 280 78 L 283.5 74"/>')
     # cotas
     xs = [X0]
@@ -86,12 +86,12 @@ def alzado_mesada():
             s.append(f'<line class="unero" x1="{x+W/2-8}" y1="{Y(85.6)}" x2="{x+W/2+8}" y2="{Y(85.6)}"/>')
             s.append(label(x + W/2, Y(28), '1', 9, 'num')); s.append(label(x + W/2, Y(60), 'tacho', 5, 'lbg')); s.append(label(x + W/2, Y(53), 'extraíble', 4.5, 'lbg'))
             x += W; continue
-        if i == 2:  # Maxi 2/12: panel del lavavajillas integrable
+        if i == 1:  # Maxi 4/12: panel del lavavajillas integrable
             s.append(rect(x + .2, Y(87) + .2, W - .4, 75 - .4, 'frontF'))
             s.append(f'<line class="unero" x1="{x+W/2-8}" y1="{Y(85.6)}" x2="{x+W/2+8}" y2="{Y(85.6)}"/>')
-            s.append(label(x + W/2, Y(28), '3', 9, 'num')); s.append(label(x + W/2, Y(60), 'lavavajillas', 5, 'lbg')); s.append(label(x + W/2, Y(53), 'integrable', 4.5, 'lbg'))
+            s.append(label(x + W/2, Y(28), '2', 9, 'num')); s.append(label(x + W/2, Y(60), 'lavavajillas', 5, 'lbg')); s.append(label(x + W/2, Y(53), 'integrable', 4.5, 'lbg'))
             x += W; continue
-        if i == 1:
+        if i == 2:
             rows = [(12, 47.25), (47.25, 65.6)]
             s.append('<rect class="sinkF" x="{}" y="{}" width="80" height="24"/>'.format(x, Y(90)))
             s.append(label(x + 40, Y(78) + 2, 'frente de la bacha', 5, 'lbg'))
@@ -109,7 +109,7 @@ def alzado_mesada():
     s.append(dim_v(XE + 12, Y(12), Y(0), '12', False)); s.append(dim_v(XE + 12, Y(47.25), Y(12), '35,3', False))
     s.append(dim_v(XE + 12, Y(72.0), Y(47.25), '24,8', False)); s.append(dim_v(XE + 12, Y(87), Y(72.0), '15', False))
     s.append(dim_v(XE + 42, Y(87), Y(0), '87', False)); s.append(dim_v(XE + 62, Y(90), Y(0), '90', False))
-    s.append(dim_v(X0 + MODS[0] + 4, Y(65.6), Y(47.25), '18,4', False, 6))
+    s.append(dim_v(X0 + MODS[0] + MODS[1] + 4, Y(65.6), Y(47.25), '18,4', False, 6))
     return f'<svg viewBox="35 -6 {XE + 60} 130" role="img" aria-label="Vista de frente de la mesada">{"".join(s)}</svg>'
 
 def alzado_peninsula():

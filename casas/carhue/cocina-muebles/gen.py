@@ -6,12 +6,12 @@ import json, math, html, os
 H_CAJ = 75.0      # alto de la caja de la mesada (de 12 a 87). Maxi 3/12: abajo hay un escalón existente de 12: sin zócalo ni patas
 ZOC = 12.0        # escalón existente
 D_CAJ = 60.0      # fondo de la caja (sin frente)
-MODS = [46.0, 80.0, 60.0, 93.0, 93.0, 93.0]   # columnas, desde el rincón hacia la pared de la arcada (Maxi 2/12: lavavajillas de 60, mesada hasta la arcada)
+MODS = [46.0, 60.0, 80.0, 93.0, 93.0, 93.0]   # columnas, desde el rincón hacia la pared de la arcada (Maxi 2/12: lavavajillas de 60, mesada hasta la arcada)
 SUP = 9.0         # suplemento de rincón (Maxi 2/12: 5 cm más, para que el tacho abra sin rozar las perillas del horno)
 ROWS = [35.25, 24.75, 15.0]  # paso de filas: abajo, medio, arriba (47 / 33 / 20 % de 75)
-BACHA_IDX = 1     # la columna de 80 va bajo la bacha farm
+BACHA_IDX = 2     # la columna de 80 va bajo la bacha farm
 PUERTA_IDX = 0    # Maxi 25/11: la columna 1 (46) es el tacho extraíble (antes puerta con estante)
-LAVA_IDX = 2      # Maxi 2/12: la columna 3 (60) es el hueco del lavavajillas integrable: sólo el panel de frente
+LAVA_IDX = 1      # Maxi 4/12: la columna 2 (60) es el hueco del lavavajillas integrable: sólo el panel de frente
 # península
 P_W, P_H, P_D = 90.0, 76.0, 64.0   # módulo de cajones (de 10 a 86)
 P_FALSO = 14.0
