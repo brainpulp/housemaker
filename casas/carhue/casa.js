@@ -142,7 +142,7 @@ const params=[
   {id:'equip',label:'Equipamiento (escenarios)',type:'check',value:true,quick:true,group:'Ver'},
   {id:'escB2k',label:'B2 escalones arriba',type:'select',value:'7',quick:true,showIf:P=>P.escAlt==='B2',group:'Ver',options:[['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7']],help:'Cuántas alzadas baja el puentecito respecto de la puerta.'},
   {id:'escAlt',label:'Escalera al altillo',type:'select',value:'S'/* Maxi 9/11: el caracol es la variante por defecto */,quick:true,group:'Ver',options:[['0','Altillo: sin escalera'],['A','Altillo A · paso alternado'],['D','Altillo D · de barco 60°'],['E','Altillo E · recta 40°'],['B2','Altillo B2 · recta contra M-22 + puentecito más bajo'],['B3','Altillo B3 · como B2, más empinada y puentecito más largo'],['S','Altillo S · caracol bajo la cumbrera']],help:'Escaleras al altillo por la puerta P-34. Todas salen derecho bajo la cumbrera: es la única franja con altura libre.'},
-  {id:'ventJ',label:'Ventanas al jardín (P-05, P-06)',type:'select',value:'proy',quick:true,group:'Ver',options:[['proy','Proyectante (una hoja)'],['pleg','Plegable tipo garage (dos hojas)'],['barn','Corrediza de vidrio tipo granero'],['bat','Dos hojas de abrir hacia afuera'],['corr','Corrediza de madera, como las de arriba']]},
+  {id:'ventJ',label:'Ventanas al jardín (P-05, P-06)',type:'select',value:'proy',quick:true,group:'Ver',options:[['proy','Proyectante (una hoja)'],['pleg','Plegable tipo garage (dos hojas)'],['barn','Corrediza de vidrio tipo granero'],['bat','Dos hojas de abrir hacia afuera'],['corr','Corrediza de madera, como las de arriba'],['basc','Basculante de una hoja (vano a 2,35)']]},
   {id:'p26',label:'Puerta del baño piletero',type:'select',value:'m24',/* Maxi 7/11: la que mira al sur, desde la cocina, es la que usa */quick:true,group:'Ver',options:[['m26','P-26 en M-26 (desde la cocina norte)'],['m24','P-26 en M-24, lado este (desde la cocina)']]},
   {id:'pv56',label:'Paños PV-05 y PV-06',type:'select',value:'corr',quick:true,group:'Ver',options:[['corr','PV-05 y PV-06 corredizas (dos rieles)'],['pleg','PV-05 y PV-06 plegadiza de dos paños, eje vertical']]},
   {id:'vjN',label:'Ventanas al jardín del entrepiso',type:'select',value:'7',quick:true,group:'Ver',options:[['7','7 ventanas de 1,30'],['4','4 ventanas: corredizas de madera']],help:'Maxi 3/12: opción de 4 aberturas (dormitorio secundario, baño, dormitorio principal y estudio), las grandes corredizas de madera'},
@@ -165,6 +165,8 @@ const params=[
 
 function build(p){
   /* Maxi 15/10: opción de diseño para la puerta del baño piletero P-26: en M-26 (desde la cocina norte, como está) o en el tramo este de M-24 (desde la cocina, frente al baño) */
+  /* Maxi 6/12: con la basculante el vano de P-05 y P-06 sube a 2,35 (abierta, la hoja queda arriba y hay que poder pasar) */
+  for(const a of M.ABERTURAS)if(a.id==='P-05'||a.id==='P-06'){if(a._h0==null)a._h0=a.h;a.h=p.ventJ==='basc'?235:a._h0;}
   {const a=M.ABERTURAS.find(o=>o.id==='P-26');if(a){if(!a._orig)a._orig={muro:a.muro,d:a.d,w:a.w};Object.assign(a,p.p26==='m24'?{muro:'M-24',d:94.5,w:78,_var:'m24'}/* Maxi 26/11: en la realidad hay 0,80 entre la cara de M-26 (y −3,475) y la puerta; ahí va la heladera */:{...a._orig,_var:''});}}
   const parts=[];const Pt=(id,name,cat,geos,info,ex={})=>{const al=N.alias(id);parts.push({id,name:al?`${id} · ${al}`:name,alias:al,cat,geos:[].concat(geos),info:{...info,fn:(N.nota(id)?`<b>Tu nota:</b> ${N.nota(id)}<br>`:'')+(info.fn||'')},...ex});};
   const ex=d=>({group:d.nivel?NIV[d.nivel]:undefined,opt:{op:d.estado==='proyecto'?.35:d.estado==='demoler'?.45:undefined}});
@@ -340,6 +342,46 @@ function build(p){
         for(const [q,nm,g,Lq,op] of piezas){const pid=`${id}-${q}`;HPART[pid]=id;pz.push(pid);Pt(pid,`${pid} · ${nm}, ${nom} (${a.id})`,'euc',g,{fn:`Corrediza de ${a.id}: ${nom} de ${mmV(hw)} × ${mmV(Hh)} mm. Eucalipto 2″ × 4″ cepillado acostado (89 a la vista, 38 de fondo). Largo ${mmV(Lq)} mm. ${op}. Arrastrala para abrirla.`,sec:'eucalipto 2″ × 4″ acostado (89 × 38)',med:`${mmV(Lq)} mm`},TT);}
         HPART[id+'v']=id;pz.push(id+'v');Pt(id+'v',`${id} · vidrio de la ${nom} (${a.id})`,'glass',[box(X+S-1,x1-S+1,sb0+S-1,sb1-S+1,(y0+y1)/2-.32,(y0+y1)/2+.32)],{fn:`Laminado 3+3 de ${mmV(hw-2*S+2)} × ${mmV(Hh-2*S+2)} mm (va hasta el piso: obligatorio), en galce de 10 con contravidrio del lado de adentro.`},{...TT,opt:{noEdges:true}});
         HINGE[id]={vec:v=>new THREE.Vector3(dir*v/100*trav,0,0),max:100,parts:pz,ang:Math.max(0,Math.min(100,LUZ[id]||0)),horizDrag:-dir};}
+      continue;}
+    if(horiz&&(a.id==='P-05'||a.id==='P-06')&&p.ventJ==='basc'){/* Maxi 6/12: basculante de una hoja, con el mecanismo de su croquis (portón basculante):
+        a cada lado, un perfil U de hierro en la jamba; la hoja lleva una rueda que corre dentro del U, a X/2 + 10 desde su borde de arriba (X = alto de la hoja),
+        y un brazo articulado de X/4 + 10 entre agujeros, del pivote fijo en la punta de arriba de la jamba a la hoja, a X/4 + 10 desde arriba.
+        Al abrir, la rueda sube por el U, el borde de arriba entra (nunca más alto que cerrada) y el de abajo sale y sube; abierta queda horizontal.
+        Un resorte por lado, dentro del U, tira de la rueda hacia arriba y equilibra la hoja. Marco de eucalipto 2″ × 5″ como la corrediza; hoja de eucalipto 2″ × 4″ acostado con laminado 3+3. */
+      const PF=a.id.replace('-',''),VQ=3.8,VR=1.9,S=8.9,E=3.8,mmV=v=>Math.round(v*10).toLocaleString('es-AR'),cmV=v=>(Math.round(v)/100).toFixed(2).replace('.',','),out=a.afuera||1,yo=ay+out*m.e/2,mr0=out>0?yo-11.4:yo,mr1=out>0?yo:yo+11.4;
+      const xw0=ax+a.d,xw1=xw0+a.w,zw0=s0+zoff,zw1=s1+zoff,TT={group:'Aberturas',tags:[m.nivel,'aberturas',a.id]};
+      const P=(c,nm,mat,g,info)=>Pt(`${PF}-${c}`,`${PF}-${c} · ${nm} (${a.id})`,mat,g,info,TT);
+      const mf=`Marco de la basculante de ${a.id}. Eucalipto 2″ × 5″ cepillado (38 × 114), de canto, al ras de la cara de afuera del muro.`;
+      P('CAB','cabezal','euc',[box(xw0,xw1,zw1-VQ,zw1,mr0,mr1)],{fn:`${mf} Largo ${mmV(xw1-xw0)} mm, pasante.`,sec:'eucalipto 2″ × 5″ (38 × 114)',med:`${mmV(xw1-xw0)} mm`});
+      P('UMB','umbral','euc',[box(xw0,xw1,zw0,zw0+VR,mr0,mr1)],{fn:`${mf} Umbral de 19 de alto, pasante, ${mmV(xw1-xw0)} mm, con pendiente hacia afuera.`,sec:'eucalipto 1″ × 5″ (19 × 114)',med:`${mmV(xw1-xw0)} mm`});
+      P('PI','parante izquierdo','euc',[box(xw1-VQ,xw1,zw0+VR,zw1-VQ,mr0,mr1)],{fn:`${mf} Largo ${mmV(zw1-zw0-VQ-VR)} mm.`,sec:'eucalipto 2″ × 5″ (38 × 114)',med:`${mmV(zw1-zw0-VQ-VR)} mm`});
+      P('PD','parante derecho','euc',[box(xw0,xw0+VQ,zw0+VR,zw1-VQ,mr0,mr1)],{fn:`${mf} Largo ${mmV(zw1-zw0-VQ-VR)} mm.`,sec:'eucalipto 2″ × 5″ (38 × 114)',med:`${mmV(zw1-zw0-VQ-VR)} mm`});
+      const UW=2.5,UD=5,GA=1.5,yL=(mr0+mr1)/2,j0=xw0+VQ,j1=xw1-VQ,L0=j0+UW+GA,L1=j1-UW-GA,Bz=zw0+VR+.5,Tz=zw1-VQ-.5,X=Tz-Bz,r=X/2+10,aB=X/4+10,Hp=Tz,zr0=Tz-r;
+      /* rueda: sube por el U; ángulo de la hoja th (0 cerrada, 90° abierta) */
+      const zr=th=>{const d=r-aB,ay2=d*Math.sin(th);return Hp-d*Math.cos(th)-Math.sqrt(aB*aB-ay2*ay2);};
+      const TH=v=>Math.max(0,Math.min(90,v))*Math.PI/180;
+      const FH=v=>{const th=TH(v);return new THREE.Matrix4().makeTranslation(0,zr(th),yL).multiply(new THREE.Matrix4().makeRotationX(-out*th)).multiply(new THREE.Matrix4().makeTranslation(0,-zr0,-yL));};
+      const FB=v=>{const th=TH(v),d=r-aB,Ah=zr(th)+d*Math.cos(th),phi=Math.atan2(out*d*Math.sin(th),Hp-Ah);return new THREE.Matrix4().makeTranslation(0,Hp,yL).multiply(new THREE.Matrix4().makeRotationX(phi)).multiply(new THREE.Matrix4().makeTranslation(0,-Hp,-yL));};
+      const AN=Hp-6,FR=v=>new THREE.Matrix4().makeTranslation(0,AN,yL).multiply(new THREE.Matrix4().makeScale(1,(AN-zr(TH(v)))/(AN-zr0),1)).multiply(new THREE.Matrix4().makeTranslation(0,-AN,-yL));
+      const id=`${PF}-BA`,ang=Math.max(0,Math.min(90,LUZ[id]||0)),pz=[],pzB=[],pzR=[],at=(gs,F)=>{const M0=F(ang);gs.forEach(g=>g.applyMatrix4(M0));return gs;};
+      /* perfiles U (fijos) */
+      P('U','perfiles U de las jambas','acero',[box(j0,j0+UW,Bz-.5,Tz,yL-UD/2,yL-UD/2+.4),box(j0,j0+UW,Bz-.5,Tz,yL+UD/2-.4,yL+UD/2),box(j0,j0+.4,Bz-.5,Tz,yL-UD/2,yL+UD/2),box(j1-UW,j1,Bz-.5,Tz,yL-UD/2,yL-UD/2+.4),box(j1-UW,j1,Bz-.5,Tz,yL+UD/2-.4,yL+UD/2),box(j1-.4,j1,Bz-.5,Tz,yL-UD/2,yL+UD/2)],
+        {fn:`Perfil U de hierro de 50 × 25 × 3 mm atornillado a cada parante del marco, abierto hacia la hoja, de ${mmV(Tz-Bz+.5)} mm. Adentro corre la rueda de la hoja. Con el pivote del brazo soldado arriba.`,sec:'hierro U 50 × 25 × 3',med:`${mmV(Tz-Bz+.5)} mm, 2 piezas`});
+      const y0=yL-E/2,y1=yL+E/2;
+      const piezas=[['TA','travesaño de arriba',[box(L0,L1,Tz-S,Tz,y0,y1)],L1-L0,'Pasante; rebaje de 19 × 89 en las dos puntas'],['TB','travesaño de abajo',[box(L0,L1,Bz,Bz+S,y0,y1)],L1-L0,'Pasante; rebaje de 19 × 89 en las dos puntas; tirador de los dos lados'],
+        ['MI','montante izquierdo',[box(L1-S,L1,Bz+S,Tz-S,y0,y1)],X-2*S,`Corte recto, entre los travesaños; lleva el eje de la rueda a ${mmV(r)} del borde de arriba y el perno del brazo a ${mmV(aB)}`],['MD','montante derecho',[box(L0,L0+S,Bz+S,Tz-S,y0,y1)],X-2*S,`Corte recto, entre los travesaños; lleva el eje de la rueda a ${mmV(r)} del borde de arriba y el perno del brazo a ${mmV(aB)}`]];
+      for(const [q,nm,g,Lq,op] of piezas){const pid=`${id}-${q}`;HPART[pid]=id;pz.push(pid);Pt(pid,`${pid} · ${nm} de la hoja basculante (${a.id})`,'euc',at(g,FH),{fn:`Basculante de ${a.id}: hoja de una pieza de ${mmV(L1-L0)} × ${mmV(X)} mm. Eucalipto 2″ × 4″ cepillado acostado (89 a la vista, 38 de fondo). Largo ${mmV(Lq)} mm. ${op}. Arrastrala para abrirla.`,sec:'eucalipto 2″ × 4″ acostado (89 × 38)',med:`${mmV(Lq)} mm`},TT);}
+      HPART[id+'v']=id;pz.push(id+'v');Pt(id+'v',`${id} · vidrio de la hoja basculante (${a.id})`,'glass',at([box(L0+S-1,L1-S+1,Bz+S-1,Tz-S+1,yL-.32,yL+.32)],FH),{fn:`Laminado 3+3 de ${mmV(L1-L0-2*S+2)} × ${mmV(X-2*S+2)} mm, en galce de 10 con contravidrio del lado de adentro.`},{...TT,opt:{noEdges:true}});
+      /* ruedas y pernos (van con la hoja) */
+      const hk=[];for(const [xe,dx] of [[L0,-1],[L1,1]]){const xu=dx<0?j0+UW/2:j1-UW/2;hk.push(rod([xe,zr0,yL],[xu,zr0,yL],.6,8),rod([xu-.6,zr0,yL],[xu+.6,zr0,yL],1.9,12),rod([xe,Hp-aB,yL],[xe+dx*1.2,Hp-aB,yL],.5,8));}
+      HPART[id+'k']=id;pz.push(id+'k');Pt(id+'k',`${id} · ruedas y pernos de la hoja (${a.id})`,'acero',at(hk,FH),{fn:`A cada lado: rueda (rulemán) de Ø38 en un eje de Ø12 atornillado al montante, a ${mmV(r)} mm del borde de arriba de la hoja (X/2 + 10 cm), que corre dentro del perfil U; y perno de Ø10 para el brazo, a ${mmV(aB)} mm (X/4 + 10 cm).`},TT);
+      /* brazos articulados */
+      const br=[];for(const xb of [L0-.9,L1+.4])br.push(box(xb,xb+.5,Hp-aB-1.6,Hp+1.6,yL-1.6,yL+1.6));
+      HPART[id+'b']=id;pzB.push(id+'b');Pt(id+'b',`${id} · brazos articulados (${a.id})`,'acero',at(br,FB),{fn:`Brazo de planchuela de hierro 32 × 5 mm, uno por lado, ${mmV(aB)} mm entre agujeros (X/4 + 10 cm): del pivote soldado arriba del perfil U al perno de la hoja.`,sec:'planchuela 32 × 5',med:`${mmV(aB)} mm entre agujeros, 2 piezas`},TT);
+      /* resortes dentro del U */
+      const rs=[];for(const xu of [j0+UW/2,j1-UW/2])rs.push(rod([xu,zr0,yL],[xu,AN,yL],.9,8));
+      HPART[id+'r']=id;pzR.push(id+'r');Pt(id+'r',`${id} · resortes (${a.id})`,'acero',at(rs,FR),{fn:'Resorte de tracción, uno por lado, dentro del perfil U: colgado arriba y enganchado al eje de la rueda; tira de la hoja hacia arriba y la equilibra. El herrero lo calcula con el peso real de la hoja.'},TT);
+      HINGE[id]={mat:v=>FH(v),max:90,parts:pz,ang,extra:[{parts:pzB,mat:FB},{parts:pzR,mat:FR}],info:`abierta a ${cmV(zr(Math.PI/2)-VR/2-zw0)} del piso`};
       continue;}
     const balcon=['P-03','P-05','P-06'].includes(a.id);const g=[...frame(a.d,a.d+a.w,s0,s1,5)];
     if((a.tipo==='ventana'||balcon)&&!a.abre){g.push(pane(a.d+5,a.d+a.w-5,s0+(a.tipo==='ventana'?5:0),s1-5));if(a.w>150&&!a.panos)g.push(pane(a.d+a.w/2-2,a.d+a.w/2+2,s0,s1));
@@ -1203,19 +1245,19 @@ ED.onChange(()=>{visor.rebuild();applyClips();});
   const busy=()=>document.querySelector('#edPanel:not([hidden]),#senPanel:not([hidden]),#medPanel:not([hidden]),#marcasPanel:not([hidden])');
   view.addEventListener('pointerdown',e=>{if(e.button!==0||busy())return;
     const r=visor.renderer.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,visor.camera);
-    const ms=[];for(const q of visor.parts)if((/^LU-\d+(m|m2|w|w2|v2|k|k2)?$/.test(q.id)||/^(P-05|P-06|V-07|VE-\d|VG-\d)(h|d|h2|v2|k|k2)?$/.test(q.id)||/^P-03[hvk]$/.test(q.id)||/^DM-C2?p\d+(h|d|k)?$/.test(q.id)||/^VJ\d-(HTA|HTB|HMI|HMD|CV|MQm?|H[EI]-(TA|TB|MI|MD)|H[EI]v)$/.test(q.id)||/^V07-[AB]-(TA|TB|MI|MD)$/.test(q.id)||/^P0[56]-H[EI](-(TA|TB|MI|MD)|v)$/.test(q.id))&&q.grp.visible!==false)q.grp.traverse(o=>{if(o.isMesh)ms.push(o);});
+    const ms=[];for(const q of visor.parts)if((/^LU-\d+(m|m2|w|w2|v2|k|k2)?$/.test(q.id)||/^(P-05|P-06|V-07|VE-\d|VG-\d)(h|d|h2|v2|k|k2)?$/.test(q.id)||/^P-03[hvk]$/.test(q.id)||/^DM-C2?p\d+(h|d|k)?$/.test(q.id)||/^VJ\d-(HTA|HTB|HMI|HMD|CV|MQm?|H[EI]-(TA|TB|MI|MD)|H[EI]v)$/.test(q.id)||/^V07-[AB]-(TA|TB|MI|MD)$/.test(q.id)||/^P0[56]-H[EI](-(TA|TB|MI|MD)|v)$/.test(q.id)||/^P0[56]-BA(-(TA|TB|MI|MD)|[vkbr])$/.test(q.id))&&q.grp.visible!==false)q.grp.traverse(o=>{if(o.isMesh)ms.push(o);});
     const h=ray.intersectObjects(ms,false)[0];if(!h)return;const id=HPART[h.object.userData.id]||h.object.userData.id.replace(/[a-z]\d?$/,'');const H=HINGE[id];if(!H)return;
     if(visor.candado&&visor.candado.bloqueada(id)){visor.candado.mostrar(id,h.point);return;}
     e.stopPropagation();view.setPointerCapture(e.pointerId);visor.controls.enabled=false;
-    const grps=visor.parts.filter(p=>H.parts.includes(p.id)).map(p=>p.grp);const grps2=H.fold?visor.parts.filter(p=>H.fold.parts.includes(p.id)).map(p=>p.grp):[];grps2.forEach(g=>{g.userData.m0=g.matrix.clone();g.matrixAutoUpdate=false;});const dm=visor.parts.filter(p=>p.id===H.dm).map(p=>p.grp);dm.forEach(g=>g.visible=false);
+    const grps=visor.parts.filter(p=>H.parts.includes(p.id)).map(p=>p.grp);const ext=(H.extra||[]).map(x=>({mat:x.mat,grps:visor.parts.filter(p=>x.parts.includes(p.id)).map(p=>p.grp)}));ext.forEach(x=>x.grps.forEach(g=>{g.userData.m0=g.matrix.clone();g.matrixAutoUpdate=false;}));const grps2=H.fold?visor.parts.filter(p=>H.fold.parts.includes(p.id)).map(p=>p.grp):[];grps2.forEach(g=>{g.userData.m0=g.matrix.clone();g.matrixAutoUpdate=false;});const dm=visor.parts.filter(p=>p.id===H.dm).map(p=>p.grp);dm.forEach(g=>g.visible=false);
     grps.forEach(g=>{g.userData.m0=g.matrix.clone();g.matrixAutoUpdate=false;});
     /* Maxi 3/12 «no me deja moverlas»: en las corredizas el sentido del arrastre sale de la pantalla (adentro o afuera, da igual): se arrastra hacia donde corre la hoja */
     let hd=H.horizDrag;if(H.vec&&H.horizDrag){const a1=h.point.clone().project(visor.camera),b1=h.point.clone().add(H.vec(100).sub(H.vec(0))).project(visor.camera);const sx=Math.sign(b1.x-a1.x);if(sx)hd=sx;}
-    dr={id,H,hd,y0:e.clientY,x0:e.clientX,a0:H.ang,a:H.ang,grps,grps2,pid:h.object.userData.id,p0:h.point.clone(),moved:false};},true);
+    dr={id,H,hd,ext,y0:e.clientY,x0:e.clientX,a0:H.ang,a:H.ang,grps,grps2,pid:h.object.userData.id,p0:h.point.clone(),moved:false};},true);
   view.addEventListener('pointermove',e=>{if(!dr)return;e.stopPropagation();if(!dr.moved){if(Math.hypot(e.clientX-dr.x0,e.clientY-dr.y0)<4)return;dr.moved=true;visor.candado&&visor.candado.mostrar(dr.id,dr.p0);}const a=Math.max(dr.H.min??0,Math.min(dr.H.max,dr.a0+(dr.H.axisY?(e.clientX-dr.x0)*0.5:dr.H.horizDrag?(e.clientX-dr.x0)*0.4*(dr.hd||dr.H.horizDrag):(dr.y0-e.clientY)*0.6)));dr.a=Math.round(a);
     if(dr.H.vec){const d=dr.H.vec(dr.a).sub(dr.H.vec(dr.H.ang)),M=new T.Matrix4().makeTranslation(d.x,d.y,d.z);for(const g of dr.grps){g.matrix.copy(M).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}const st=document.getElementById('stTool');if(st)st.innerHTML=`<b>${dr.id}</b> abierta ${dr.a}%`;return;}
     if(dr.H.axisY){const d=(dr.a-dr.H.ang)*Math.PI/180,M=new T.Matrix4().makeTranslation(dr.H.x,0,dr.H.y).multiply(new T.Matrix4().makeRotationY(d)).multiply(new T.Matrix4().makeTranslation(-dr.H.x,0,-dr.H.y));for(const g of dr.grps){g.matrix.copy(M).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}const st=document.getElementById('stTool');if(st)st.innerHTML=`<b>${dr.id}</b> girada ${dr.a}°`;return;}
-    if(dr.H.mat){const M=dr.H.mat(dr.a).multiply(dr.H.mat(dr.H.ang).invert());for(const g of dr.grps){g.matrix.copy(M).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}const st=document.getElementById('stTool');if(st)st.innerHTML=`<b>${dr.id}</b> abierta ${dr.a}°`;return;}
+    if(dr.H.mat){const M=dr.H.mat(dr.a).multiply(dr.H.mat(dr.H.ang).invert());for(const g of dr.grps){g.matrix.copy(M).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}for(const x of dr.ext||[]){const M2=x.mat(dr.a).multiply(x.mat(dr.H.ang).invert());for(const g of x.grps){g.matrix.copy(M2).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}}const st=document.getElementById('stTool');if(st)st.innerHTML=`<b>${dr.id}</b> abierta ${dr.a}°`;return;}
     const d=(dr.a-dr.H.ang)*Math.PI/180*dr.H.s,M=new T.Matrix4().makeTranslation(0,dr.H.z,dr.H.y).multiply(new T.Matrix4().makeRotationX(d)).multiply(new T.Matrix4().makeTranslation(0,-dr.H.z,-dr.H.y));
     for(const g of dr.grps){g.matrix.copy(M).multiply(g.userData.m0);g.matrixWorldNeedsUpdate=true;}
     if(dr.H.fold&&dr.grps2.length){/* hoja de abajo: L(a)·L(a0)⁻¹, con L(a)=T(U(a)·Pm−Pm)·Rx(+a) alrededor de la bisagra del medio */
