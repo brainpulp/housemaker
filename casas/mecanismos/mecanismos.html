@@ -1,0 +1,242 @@
+<meta charset="utf-8">
+<title>Mecanismos de portón</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Banco de prueba de mecanismos para las puertas ventana al jardín (Maxi 6/12): cada variante en corte, con sus nodos en sliders.
+   Misma familia visual que el laboratorio y el catálogo. Todo en cm; se muestra en metros. */
+:root{--bg:#f1efea;--panel:#fbfaf7;--ink:#24272a;--muted:#77736b;--rule:#d9d4c9;--acc:#b5532c;--soft:#e9e5dd;--bad:#c23b2a;--ok:#2f6b4f;
+  --hoja:#8b5a2b;--hoja2:#c9a46a;--brazo:#2a6fdb;--guia:#6a5acd;--rueda:#c23b2a;--muro:#d6d0c4;--muro2:#bdb5a6;--piston:#b5532c;
+  --f-body:"IBM Plex Sans",system-ui,sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1b1c;--panel:#222426;--ink:#e8e5de;--muted:#9b978e;--rule:#393b3d;--acc:#e07a4f;--soft:#2b2d2f;--bad:#ef6a55;--ok:#7fc9a3;
+  --hoja:#d9a066;--hoja2:#8a6a42;--brazo:#6aa5ff;--guia:#a89cff;--rueda:#ef6a55;--muro:#3a3631;--muro2:#58524a;--piston:#e07a4f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1b1c;--panel:#222426;--ink:#e8e5de;--muted:#9b978e;--rule:#393b3d;--acc:#e07a4f;--soft:#2b2d2f;--bad:#ef6a55;--ok:#7fc9a3;
+  --hoja:#d9a066;--hoja2:#8a6a42;--brazo:#6aa5ff;--guia:#a89cff;--rueda:#ef6a55;--muro:#3a3631;--muro2:#58524a;--piston:#e07a4f;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 var(--f-body);margin:0;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+h1{font-size:20px;font-weight:600;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:75ch}
+.glob{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:flex-end;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;margin-bottom:12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.glob .peso{font:12px var(--f-mono);color:var(--muted)}
+.glob .abr{display:flex;align-items:center;gap:8px;min-width:260px;flex:1}
+.glob .abr input{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;min-width:0;display:flex;flex-direction:column}
+.card h2{font-size:15px;font-weight:600;margin:0}
+.card .hd{padding:8px 10px 4px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--rule)}
+.card .hd p{margin:0;color:var(--muted);font-size:12px}
+.card svg{display:block;width:100%;height:auto;background:var(--bg)}
+.res{padding:6px 10px;font:12px var(--f-mono);display:grid;grid-template-columns:1fr 1fr;gap:1px 12px;border-top:1px solid var(--rule)}
+.res .w{grid-column:1/-1}.res b{font-weight:500}.res .bad{color:var(--bad)}.res .ok{color:var(--ok)}
+.ctl{padding:6px 10px 10px;display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--rule)}
+.ctl h3{font:600 10.5px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:6px 0 2px}
+.sl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.7fr) 58px;align-items:center;gap:6px;font-size:12px}
+.sl span{min-width:0}.sl input{width:100%}.sl output{font:12px var(--f-mono);text-align:right}
+.fila{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+button.b{font:12px var(--f-mono);background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 8px;cursor:pointer}
+button.b:hover{border-color:var(--ink)}button.b:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label.n{display:flex;flex-direction:column;font-size:11px;color:var(--muted);gap:1px}
+label.n input{width:76px;font:12px var(--f-mono);padding:2px 4px;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:3px}
+.chart{padding:0 10px 6px}.chart svg{background:none}
+.leg{font:11px var(--f-mono);color:var(--muted);padding:0 10px 4px}
+footer{margin-top:16px;color:var(--muted);font-size:12px;max-width:80ch}
+</style>
+
+<header>
+  <h1>Mecanismos de portón</h1>
+  <p>Banco de prueba para las puertas ventana A y B al jardín: cada variante en corte, con la hoja, el vano y el muro en escala. Los nodos de la hoja se miden desde su borde de arriba; los del vano, desde la cara de adentro del muro (hacia afuera +) y desde el piso. El largo de cada brazo sale de la hoja cerrada. Todo en cm.</p>
+</header>
+
+<section class="glob" aria-label="Datos comunes">
+  <label class="n">Vano alto<input type="number" id="gHv" value="204" step="1"></label>
+  <label class="n">Muro espesor<input type="number" id="gE" value="37" step="1"></label>
+  <label class="n">Techo adentro<input type="number" id="gHc" value="262" step="1"></label>
+  <label class="n">Hoja alto<input type="number" id="gX" value="196" step="1"></label>
+  <label class="n">Hoja ancho<input type="number" id="gW" value="172" step="1"></label>
+  <label class="n">Hoja espesor<input type="number" id="gT" value="3.8" step=".1"></label>
+  <label class="n">Madera kg/m³<input type="number" id="gRho" value="650" step="10"></label>
+  <label class="n">Vidrio kg/m²<input type="number" id="gGl" value="15.5" step=".5"></label>
+  <span class="peso" id="peso"></span>
+  <div class="abr"><button class="b" id="play" aria-label="Animar">▶</button><span>Apertura</span><input type="range" id="gAng" min="0" max="90" step="0.5" value="45"><output id="gAngV" style="font:12px var(--f-mono);width:40px">45°</output></div>
+</section>
+
+<div class="grid" id="grid"></div>
+
+<footer>Cómo se resuelve: para cada ángulo de la hoja (0° cerrada, 90° horizontal) se buscan las dos coordenadas de su borde de arriba que cumplen las dos condiciones del mecanismo (rueda en su guía, brazo de largo fijo, bisagra). Si en algún ángulo no hay solución, el mecanismo se traba ahí y se avisa. Choque: la hoja (con su espesor) entra en el dintel, en el piso o en el techo. Bastidor de 2″ × 6″ (140 × 38) para el peso.</footer>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const fm=v=>(v/100).toFixed(2).replace('.',',');
+const G=()=>({Hv:+$('gHv').value,E:+$('gE').value,Hc:+$('gHc').value,X:+$('gX').value,W:+$('gW').value,T:+$('gT').value,rho:+$('gRho').value,gl:+$('gGl').value});
+function peso(g){const b=14,t=3.8,Lw=(2*g.W+2*(g.X-2*b))/100,V=Lw*b/100*t/100,Ag=Math.max(0,(g.W-2*b+2)/100*(g.X-2*b+2)/100);const kg=V*g.rho+Ag*g.gl+4;return {kg,mad:V*g.rho,vid:Ag*g.gl};}
+
+/* punto de la hoja: s = distancia desde el borde de arriba, n = corrimiento hacia adentro (cerrada) */
+const P=(T,th,s,n)=>[T[0]+s*Math.sin(th)-n*Math.cos(th),T[1]-s*Math.cos(th)-n*Math.sin(th)];
+function resid(T,th,cons){return cons.map(c=>{const p=P(T,th,c.p[0],c.p[1]);return c.t==='V'?p[0]-c.y:c.t==='H'?p[1]-c.z:Math.hypot(p[0]-c.G[0],p[1]-c.G[1])-c.L;});}
+function resolver(cons,T0){
+  for(const c of cons)if(c.t==='L'){const p=P(T0,0,c.p[0],c.p[1]);c.L=Math.hypot(p[0]-c.G[0],p[1]-c.G[1]);}
+  let T=T0.slice();const poses=[];
+  for(let k=0;k<=180;k++){const th=k*Math.PI/360;let ok=false;
+    for(let it=0;it<40;it++){const r=resid(T,th,cons);if(Math.max(Math.abs(r[0]),Math.abs(r[1]))<1e-7){ok=true;break;}
+      const h=1e-5,J=[0,1].map(i=>{const T2=T.slice();T2[i]+=h;const r2=resid(T2,th,cons);return [(r2[0]-r[0])/h,(r2[1]-r[1])/h];});
+      const a=J[0][0],b=J[1][0],c=J[0][1],d=J[1][1],det=a*d-b*c;if(Math.abs(det)<1e-12)break;
+      const d0=(d*r[0]-b*r[1])/det,d1=(-c*r[0]+a*r[1])/det;T=[T[0]-d0,T[1]-d1];}
+    if(!ok){const r=resid(T,th,cons);ok=Math.max(Math.abs(r[0]),Math.abs(r[1]))<1e-3;}
+    if(!ok||(poses.length&&Math.hypot(T[0]-poses[poses.length-1].T[0],T[1]-poses[poses.length-1].T[1])>15))return {poses,traba:k/2};
+    poses.push({th,T:T.slice()});}
+  return {poses,traba:null};}
+
+/* ---------- variantes ---------- */
+const V=[
+ {id:'bra',tit:'1 · Basculante de rueda y brazo (tu croquis)',
+  txt:'Rueda en un perfil U vertical en la jamba; brazo del pivote fijo a la hoja. Fórmula del croquis: rueda a X/2 + 10, brazo de X/4 + 10.',
+  tipo:'guia',
+  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,g.E/2],['r','Rueda: desde arriba de la hoja',10,g.X-10,.5,g.X/2+10],['a','Brazo: perno desde arriba de la hoja',5,g.X-10,.5,g.X/4+10],
+    ['py','Pivote: corrimiento desde el plano',-40,40,.5,0],['pz','Pivote: altura sobre la hoja cerrada',-80,80,.5,0]],
+  extra:[['Fórmula del croquis',(g,v)=>{v.r=g.X/2+10;v.a=g.X/4+10;v.pz=0;v.py=0;}]]},
+ {id:'ele',tit:'2 · Pivote más alto que la hoja (foto del taller)',
+  txt:'El mismo mecanismo con la guía y el pivote en la cara de adentro, el pivote δ por encima de la hoja: abierta queda pegada al dintel.',
+  tipo:'guia',
+  P:g=>{const r=.6*g.X,a=.22*g.X,d=((r-a)**2+1-a*a)/(2*a-2);return [['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,-3],['r','Rueda: desde arriba de la hoja',10,g.X-10,.5,r],['a','Brazo: perno desde arriba de la hoja',5,g.X-10,.5,a],
+    ['py','Pivote: corrimiento desde el plano',-40,40,.5,0],['pz','Pivote: altura sobre la hoja cerrada',-80,120,.5,+d.toFixed(1)]].map(q=>(q[5]=+(+q[5]).toFixed(1),q));},
+  extra:[['δ para no perder altura',(g,v)=>{const a=v.a,r=v.r;if(r>2*a){v.pz=+(((r-a)**2+1-a*a)/(2*a-2)).toFixed(1);v.py=0;}}]]},
+ {id:'can',tit:'3 · Canopy (riel horizontal arriba + brazo con pivote en la jamba)',
+  txt:'Las ruedas de arriba de la hoja corren en un riel horizontal hacia adentro; un brazo de la jamba a la hoja la hace bascular. Abierta queda como alero, parte afuera.',
+  tipo:'riel',
+  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,8],['st','Rueda del riel: desde arriba de la hoja',0,40,.5,0],['zt','Riel: altura (sobre la hoja cerrada)',-30,40,.5,0],
+    ['a','Brazo: perno desde arriba de la hoja',10,g.X,.5,170],['py','Pivote: corrimiento desde el plano',-80,40,.5,-6],['pz','Pivote: altura desde el piso',10,240,.5,120]]},
+ {id:'ret',tit:'4 · Retráctil (riel largo hacia adentro)',
+  txt:'Igual que el canopy pero con el brazo enganchado cerca del borde de abajo: la hoja entra entera y queda horizontal adentro, bajo el techo.',
+  tipo:'riel',
+  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,8],['st','Rueda del riel: desde arriba de la hoja',0,40,.5,0],['zt','Riel: altura (sobre la hoja cerrada)',-30,40,.5,0],
+    ['a','Brazo: perno desde arriba de la hoja',10,g.X,.5,195],['py','Pivote: corrimiento desde el plano',-80,40,.5,-6],['pz','Pivote: altura desde el piso',10,240,.5,105]]},
+ {id:'cua',tit:'5 · Cuatro barras cruzadas (sin guías)',
+  txt:'Sólo dos brazos, cada uno de un pivote fijo en la pared de adentro a un perno de la hoja; sin rueda ni riel. Los brazos se cruzan en X al abrir.',
+  tipo:'barras',
+  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,4],['s1','Brazo 1: perno desde arriba de la hoja',0,g.X,.5,28],['y1','Brazo 1: pivote, corrimiento (− adentro)',-120,20,.5,-2],['z1','Brazo 1: pivote, altura',0,260,.5,230],
+    ['s2','Brazo 2: perno desde arriba de la hoja',0,g.X,.5,140],['y2','Brazo 2: pivote, corrimiento (− adentro)',-120,20,.5,-10],['z2','Brazo 2: pivote, altura',0,260,.5,150],['n','Pernos: corrimiento hacia adentro de la hoja',0,12,.5,3],['rin','Abierta: cuánto entra (para el ajuste)',20,g.X,.5,80]],
+  extra:[['Ajustar pivotes: abierta pegada al dintel',(g,v)=>{const Tl=g.Hv-2,To=[v.yp-v.rin,g.Hv-g.T/2-.5];
+    for(const [s,yk,zk] of [[v.s1,'y1','z1'],[v.s2,'y2','z2']]){const A=P([v.yp,Tl],0,s,v.n),B=P(To,Math.PI/2,s,v.n),mx=(A[0]+B[0])/2,mz=(A[1]+B[1])/2,dx=B[0]-A[0],dz=B[1]-A[1];if(Math.abs(dx)<1e-6)continue;const t=(v[zk]-mz)/dx;v[yk]=+(mx-dz*t).toFixed(1);}}]]},
+ {id:'pis',tit:'6 · Bisagra arriba y pistones a gas',
+  txt:'La hoja cuelga de bisagras en el dintel y abre hacia afuera hasta horizontal; dos pistones, uno por lado, de la jamba a la hoja. Calcula los newton de cada pistón con el peso de arriba.',
+  tipo:'pist',
+  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,g.E-4],['jz','Pistón: abajo de la bisagra (en la jamba)',30,190,.5,110],['jy','Pistón: corrimiento del punto fijo',-20,20,.5,0],
+    ['q','Pistón: en la hoja, desde la bisagra',10,150,.5,40],['c','Pistón: corrimiento en la hoja (adentro +)',0,10,.5,2],['prog','Progresión del pistón (×)',1,1.6,.05,1.3],['marg','Margen para sostenerse abierta (%)',0,40,1,10],['nP','Pistones',1,4,1,2]]}];
+
+const LS=k=>{try{return JSON.parse(localStorage.getItem('hm-mec-'+k)||'null');}catch(e){return null;}};
+const SS=(k,v)=>{try{localStorage.setItem('hm-mec-'+k,JSON.stringify(v));}catch(e){}};
+for(const v of V){const d=Object.fromEntries(v.P(G()).map(p=>[p[0],p[5]]));v.val={...d,...(LS(v.id)||{})};}
+
+function config(v,g){const p=v.val,Tl=g.Hv-2,T0=[p.yp,Tl];
+  if(v.tipo==='guia')return {T0,cons:[{t:'V',p:[p.r,0],y:p.yp},{t:'L',p:[p.a,0],G:[p.yp+p.py,Tl+p.pz]}],piv:[[p.yp+p.py,Tl+p.pz]],guia:{y:p.yp,s:p.r}};
+  if(v.tipo==='riel')return {T0,cons:[{t:'H',p:[p.st,0],z:Tl+p.zt},{t:'L',p:[p.a,g.T/2+1],G:[p.yp+p.py,p.pz]}],piv:[[p.yp+p.py,p.pz]],riel:{z:Tl+p.zt,s:p.st}};
+  if(v.tipo==='barras')return {T0,cons:[{t:'L',p:[p.s1,p.n],G:[p.y1,p.z1]},{t:'L',p:[p.s2,p.n],G:[p.y2,p.z2]}],piv:[[p.y1,p.z1],[p.y2,p.z2]]};
+  return {T0,cons:[{t:'V',p:[0,0],y:p.yp},{t:'H',p:[0,0],z:Tl}],piv:[[p.yp,Tl]]};}
+
+function analizar(v,g){const C=config(v,g),R=resolver(C.cons,C.T0),ps=R.poses;let choque=null;const th2=g.T/2;
+  for(const {th,T} of ps){for(let i=0;i<=40&&!choque;i++){const s=g.X*i/40;for(const n of [-th2,th2]){const [y,z]=P(T,th,s,n);
+      if(y>=0&&y<=g.E&&z>g.Hv+.01){choque=`toca el dintel a ${(th*180/Math.PI).toFixed(0)}°`;break;}
+      if(z<-.5){choque=`toca el piso a ${(th*180/Math.PI).toFixed(0)}°`;break;}
+      if(y<0&&z>g.Hc){choque=`toca el techo a ${(th*180/Math.PI).toFixed(0)}°`;break;}}}if(choque)break;}
+  const out={C,R,choque};if(!ps.length)return out;
+  const fin=ps[ps.length-1],pts=[0,g.X].map(s=>P(fin.T,fin.th,s,0));
+  out.zAbierta=Math.min(...[0,g.X/2,g.X].flatMap(s=>[-th2,th2].map(n=>P(fin.T,fin.th,s,n)[1])));
+  out.yIn=Math.min(...pts.map(p=>p[0]));out.yOut=Math.max(...pts.map(p=>p[0]));
+  out.zMax=Math.max(...ps.map(q=>Math.max(P(q.T,q.th,0,0)[1],P(q.T,q.th,g.X,0)[1])));
+  const cg=q=>P(q.T,q.th,g.X/2,0)[1];out.dCG=cg(fin)-cg(ps[0]);
+  if(C.guia||C.riel){const s=(C.guia||C.riel).s;const zs=ps.map(q=>P(q.T,q.th,s,0));out.rec=C.guia?[Math.min(...zs.map(p=>p[1])),Math.max(...zs.map(p=>p[1]))]:[Math.min(...zs.map(p=>p[0])),Math.max(...zs.map(p=>p[0]))];}
+  out.brazos=C.cons.filter(c=>c.t==='L').map(c=>c.L);
+  if(v.tipo==='pist')out.pist=pistones(v,g,ps);
+  return out;}
+
+/* pistones: torque de la hoja vs torque de los pistones (fuerza que sube con la compresión) */
+function pistones(v,g,ps){const p=v.val,m=peso(g).kg,Wn=m*9.81,d=g.X/2,Tl=g.Hv-2,J=[p.yp+p.jy,Tl-p.jz];
+  const geo=q=>{const Q=P(q.T,q.th,p.q,p.c),H=[p.yp,Tl],vx=Q[0]-J[0],vz=Q[1]-J[1],L=Math.hypot(vx,vz),ux=vx/L,uz=vz/L;
+    const tau=(Q[0]-H[0])*uz-(Q[1]-H[1])*ux;return {L,tau};};
+  const G0=ps.map(q=>({th:q.th,...geo(q)}));const Ls=G0.map(x=>x.L),Lmin=Math.min(...Ls),Lmax=Math.max(...Ls),st=Lmax-Lmin;
+  const sg=Math.sign(G0[Math.floor(G0.length/2)].tau)||1,F=L=>1+(p.prog-1)*(Lmax-L)/(st||1);
+  const last=G0[G0.length-1],Tg=th=>Wn*d/100*Math.sin(th);
+  const F1=(1+p.marg/100)*Tg(last.th)/(p.nP*F(last.L)*Math.abs(last.tau)/100);
+  const curva=G0.map(x=>({th:x.th,Ts:p.nP*F1*F(x.L)*x.tau*sg/100,Tg:Tg(x.th)}));
+  const neto=curva.map(c=>(c.Ts-c.Tg)/(g.X/100));
+  return {F1,Lmin,Lmax,st,curva,netoMax:Math.max(...neto),netoMin:Math.min(...neto),cierra:curva[0].Ts<=0,m};}
+
+/* ---------- dibujo ---------- */
+const VB={x0:-235,x1:245,z0:-12,z1:285};
+const sx=y=>y,sz=z=>VB.z1-z+VB.z0;
+function svgSec(v,g,A,ang){const W_=VB.x1-VB.x0,H_=VB.z1-VB.z0,Tl=g.Hv-2;let s=`<svg viewBox="${VB.x0} ${VB.z0} ${W_} ${H_}" role="img" aria-label="Corte de ${v.tit}">`;
+  s+=`<rect x="0" y="${sz(g.Hc)}" width="${g.E}" height="${g.Hc-g.Hv}" fill="var(--muro)" stroke="var(--muro2)"/>`;
+  s+=`<line x1="${VB.x0}" x2="${VB.x1}" y1="${sz(0)}" y2="${sz(0)}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  s+=`<line x1="${VB.x0}" x2="0" y1="${sz(g.Hc)}" y2="${sz(g.Hc)}" stroke="var(--muro2)" stroke-dasharray="4 3"/>`;
+  s+=`<text x="${VB.x0+4}" y="${sz(g.Hc)+10}" font-size="9" fill="var(--muted)" font-family="IBM Plex Mono">techo ${fm(g.Hc)}</text>`;
+  s+=`<text x="${VB.x0+4}" y="${VB.z0+12}" font-size="11" fill="var(--muted)" font-weight="600">ADENTRO</text><text x="${VB.x1-4}" y="${VB.z0+12}" font-size="11" fill="var(--muted)" font-weight="600" text-anchor="end">AFUERA</text>`;
+  s+=`<text x="${g.E+3}" y="${sz(g.Hv)-3}" font-size="9" fill="var(--muted)" font-family="IBM Plex Mono">dintel ${fm(g.Hv)}</text>`;
+  const ps=A.R.poses;if(!ps.length)return s+'</svg>';
+  /* recorrido de los bordes */
+  const tr=k=>ps.map((q,i)=>{const p=P(q.T,q.th,k,0);return (i?'L':'M')+sx(p[0]).toFixed(1)+' '+sz(p[1]).toFixed(1);}).join('');
+  s+=`<path d="${tr(0)}" fill="none" stroke="var(--muted)" stroke-dasharray="2 3" stroke-width=".8"/><path d="${tr(g.X)}" fill="none" stroke="var(--muted)" stroke-dasharray="2 3" stroke-width=".8"/>`;
+  /* guía o riel */
+  if(A.C.guia&&A.rec)s+=`<rect x="${A.C.guia.y-1.5}" y="${sz(Math.max(A.rec[1],A.C.piv[0][1])+3)}" width="3" height="${Math.max(A.rec[1],A.C.piv[0][1])-A.rec[0]+6}" fill="none" stroke="var(--guia)" stroke-width="1.2"/>`;
+  if(A.C.riel&&A.rec)s+=`<rect x="${A.rec[0]-3}" y="${sz(A.C.riel.z)-1.5}" width="${A.rec[1]-A.rec[0]+6}" height="3" fill="none" stroke="var(--guia)" stroke-width="1.2"/>`;
+  const draw=(q,ghost)=>{const a=P(q.T,q.th,0,0),b=P(q.T,q.th,g.X,0);let o=`<line x1="${sx(a[0])}" y1="${sz(a[1])}" x2="${sx(b[0])}" y2="${sz(b[1])}" stroke="${ghost?'var(--hoja2)':'var(--hoja)'}" stroke-width="${ghost?1.5:g.T}" stroke-linecap="butt" opacity="${ghost?.55:1}"/>`;
+    if(ghost)return o;
+    for(const c of A.C.cons){const p=P(q.T,q.th,c.p[0],c.p[1]);if(c.t==='L')o+=`<line x1="${sx(c.G[0])}" y1="${sz(c.G[1])}" x2="${sx(p[0])}" y2="${sz(p[1])}" stroke="var(--brazo)" stroke-width="2.4"/><circle cx="${sx(p[0])}" cy="${sz(p[1])}" r="2.4" fill="var(--panel)" stroke="var(--brazo)" stroke-width="1.2"/>`;
+      else o+=`<circle cx="${sx(p[0])}" cy="${sz(p[1])}" r="3.2" fill="var(--rueda)"/>`;}
+    if(A.pist){const p=v.val,J=[p.yp+p.jy,Tl-p.jz],Q=P(q.T,q.th,p.q,p.c);const L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,cu=A.pist.Lmin*.55;
+      o+=`<line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(J[0]+ux*cu)}" y2="${sz(J[1]+uz*cu)}" stroke="var(--piston)" stroke-width="4"/><line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(Q[0])}" y2="${sz(Q[1])}" stroke="var(--piston)" stroke-width="1.4"/><circle cx="${sx(J[0])}" cy="${sz(J[1])}" r="2.4" fill="var(--piston)"/><circle cx="${sx(Q[0])}" cy="${sz(Q[1])}" r="2.4" fill="var(--piston)"/>`;}
+    for(const G0 of A.C.piv)o+=`<circle cx="${sx(G0[0])}" cy="${sz(G0[1])}" r="3.4" fill="var(--brazo)"/>`;
+    return o;};
+  s+=draw(ps[0],true);if(!A.R.traba&&ps.length)s+=draw(ps[ps.length-1],true);
+  const k=Math.min(ps.length-1,Math.round(ang*2));s+=draw(ps[k],false);
+  if(A.R.traba!=null&&ang>A.R.traba)s+=`<text x="0" y="${sz(140)}" font-size="13" fill="var(--bad)" text-anchor="middle" font-weight="600">se traba a ${A.R.traba.toFixed(0)}°</text>`;
+  return s+'</svg>';}
+
+function chartPist(A){const c=A.pist.curva,mx=Math.max(...c.map(x=>Math.max(x.Ts,x.Tg)),1),mn=Math.min(0,...c.map(x=>x.Ts));const W_=440,H_=120,X=th=>20+th/(Math.PI/2)*(W_-30),Y=t=>H_-14-(t-mn)/(mx-mn)*(H_-24);
+  const pl=k=>c.map((x,i)=>(i?'L':'M')+X(x.th).toFixed(1)+' '+Y(x[k]).toFixed(1)).join('');
+  return `<svg viewBox="0 0 ${W_} ${H_}" role="img" aria-label="Momento de los pistones y del peso según la apertura"><line x1="20" x2="${W_-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--rule)"/><path d="${pl('Tg')}" fill="none" stroke="var(--hoja)" stroke-width="2"/><path d="${pl('Ts')}" fill="none" stroke="var(--piston)" stroke-width="2" stroke-dasharray="5 3"/>
+    <text x="20" y="10" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">N·m — peso (lleno) · pistones (cortado)</text><text x="20" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">0°</text><text x="${W_-12}" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono" text-anchor="end">90°</text></svg>`;}
+
+/* ---------- tarjetas ---------- */
+const grid=$('grid'),cards={};
+function armar(){grid.innerHTML='';const g=G();
+  for(const v of V){const el=document.createElement('article');el.className='card';el.innerHTML=`<div class="hd"><h2>${v.tit}</h2><p>${v.txt}</p></div><div class="sv"></div><div class="res"></div><div class="chart"></div><div class="ctl"><h3>Nodos</h3></div>`;
+    const ctl=el.querySelector('.ctl');
+    for(const [k,lab,mn,mx,st] of v.P(g)){const r=document.createElement('label');r.className='sl';r.innerHTML=`<span>${lab}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${v.val[k]}" data-k="${k}"><output>${+(+v.val[k]).toFixed(1)}</output>`;ctl.appendChild(r);}
+    const fila=document.createElement('div');fila.className='fila';fila.innerHTML=`<button class="b" data-a="def">Valores de partida</button>${(v.extra||[]).map((e,i)=>`<button class="b" data-a="x${i}">${e[0]}</button>`).join('')}<button class="b" data-a="cp">Copiar valores</button>`;ctl.appendChild(fila);
+    ctl.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;v.val[k]=+e.target.value;e.target.nextElementSibling.textContent=+(+e.target.value).toFixed(1);SS(v.id,v.val);calc(v);});
+    fila.addEventListener('click',async e=>{const a=e.target.dataset.a;if(!a)return;const g2=G();
+      if(a==='def'){v.val=Object.fromEntries(v.P(g2).map(p=>[p[0],p[5]]));}
+      else if(a==='cp'){const t=`${v.tit}\n`+Object.entries(v.val).map(([k,x])=>`${k}=${x}`).join(' ')+`\n${el.querySelector('.res').innerText}`;try{await navigator.clipboard.writeText(t);e.target.textContent='Copiado';setTimeout(()=>e.target.textContent='Copiar valores',1200);}catch(x){e.target.textContent='No se pudo copiar';}return;}
+      else if(a[0]==='x'){v.extra[+a.slice(1)][1](g2,v.val);}
+      SS(v.id,v.val);for(const inp of ctl.querySelectorAll('input[data-k]')){inp.value=v.val[inp.dataset.k];inp.nextElementSibling.textContent=+(+v.val[inp.dataset.k]).toFixed(1);}calc(v);});
+    grid.appendChild(el);cards[v.id]=el;calc(v);}}
+function calc(v){const g=G();v.A=analizar(v,g);pintar(v);}
+function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=+$('gAng').value;el.querySelector('.sv').innerHTML=svgSec(v,g,A,ang);
+  const R=el.querySelector('.res');let h='';
+  if(A.R.traba!=null)h+=`<span class="w bad">Se traba a ${A.R.traba.toFixed(0)}°: con estos nodos no llega a abrir.</span>`;
+  if(A.choque)h+=`<span class="w bad">Choque: ${A.choque}.</span>`;
+  if(A.zAbierta!=null&&A.R.traba==null){const pierde=g.Hv-A.zAbierta;h+=`<span>Abierta a <b>${fm(A.zAbierta)}</b></span><span class="${pierde>6?'bad':'ok'}">pierde ${fm(Math.max(0,pierde))}</span>`;
+    h+=`<span>Adentro ${fm(Math.max(0,-A.yIn))}</span><span>Afuera del muro ${fm(Math.max(0,A.yOut-g.E))}</span>`;
+    h+=`<span>Borde más alto ${fm(A.zMax)}</span><span>Centro sube ${fm(A.dCG)}</span>`;}
+  if(A.brazos.length)h+=`<span class="w">Brazo${A.brazos.length>1?'s':''} entre agujeros: ${A.brazos.map(fm).join(' · ')}</span>`;
+  if(A.rec)h+=`<span class="w">${A.C.guia?'Guía: la rueda va de':'Riel: la rueda va de'} ${fm(A.rec[0])} a ${fm(A.rec[1])}${A.C.riel?' (desde la cara de adentro, − es adentro)':' de altura'}</span>`;
+  const pk=peso(g);if(A.zAbierta!=null&&!A.pist&&A.R.traba==null){const Jt=pk.kg*9.81*A.dCG/100;h+=`<span class="w">Para equilibrarla hay que guardar ${Jt.toFixed(0)} J en resortes o contrapesos (${pk.kg.toFixed(0)} kg × ${fm(A.dCG)})${A.rec&&A.C.guia?`; contrapeso en la rueda ≈ ${(pk.kg*A.dCG/(A.rec[1]-A.rec[0])).toFixed(0)} kg en total`:''}.</span>`;}
+  if(A.pist&&A.R.traba==null){const p=A.pist,ok=p.Lmax>=2*p.st+8;
+    h+=`<span class="w"><b>${v.val.nP} pistones de ${Math.ceil(p.F1/10)*10} N cada uno</b> (hoja de ${p.m.toFixed(0)} kg; fuerza nominal con el pistón extendido)</span>`;
+    h+=`<span>Largo ${fm(p.Lmin)} a ${fm(p.Lmax)}</span><span>Carrera ${fm(p.st)}</span>`;
+    h+=`<span class="w ${ok?'ok':'bad'}">${ok?'Entra un pistón comercial (extendido ≥ 2 × carrera + 8)':'No entra un pistón comercial: el extendido tiene que ser ≥ 2 × carrera + 8; alejá los puntos'}</span>`;
+    h+=`<span class="w">${p.cierra?'Cerrada queda trabada sola':'Cerrada, los pistones la empujan a abrir: hace falta pestillo'}; a mitad de camino sobran hasta ${p.netoMax.toFixed(0)} N en el borde de abajo (pistón con freno al final).</span>`;
+    el.querySelector('.chart').innerHTML=chartPist(A);}
+  else el.querySelector('.chart').innerHTML='';
+  R.innerHTML=h;}
+function actPeso(){const p=peso(G());$('peso').textContent=`Hoja: ${p.kg.toFixed(0)} kg (madera ${p.mad.toFixed(0)}, vidrio ${p.vid.toFixed(0)}, herrajes 4)`;}
+document.querySelectorAll('.glob input[type=number]').forEach(i=>i.addEventListener('change',()=>{actPeso();for(const v of V)calc(v);}));
+$('gAng').addEventListener('input',()=>{$('gAngV').textContent=$('gAng').value+'°';for(const v of V)pintar(v);});
+let anim=0,dir=1;$('play').addEventListener('click',()=>{if(anim){cancelAnimationFrame(anim);anim=0;$('play').textContent='▶';return;}$('play').textContent='❚❚';
+  const step=()=>{const s=$('gAng');let a=+s.value+dir*.75;if(a>=90){a=90;dir=-1;}if(a<=0){a=0;dir=1;}s.value=a;s.dispatchEvent(new Event('input'));anim=requestAnimationFrame(step);};anim=requestAnimationFrame(step);});
+actPeso();armar();
+window.__mec={V,analizar,G};
+})();
+</script>
