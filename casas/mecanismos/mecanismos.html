@@ -115,18 +115,22 @@ const V=[
  {id:'cua',tit:'5 · Cuatro barras cruzadas (sin guías)',
   txt:'Sólo dos brazos, cada uno de un pivote fijo en la pared de adentro a un perno de la hoja; sin rueda ni riel. Los brazos se cruzan en X al abrir.',
   tipo:'barras',
-  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,4],['s1','Brazo 1: perno desde arriba de la hoja',0,g.X,.5,28],['y1','Brazo 1: pivote, corrimiento (− adentro)',-120,20,.5,-2],['z1','Brazo 1: pivote, altura',0,260,.5,230],
-    ['s2','Brazo 2: perno desde arriba de la hoja',0,g.X,.5,140],['y2','Brazo 2: pivote, corrimiento (− adentro)',-120,20,.5,-10],['z2','Brazo 2: pivote, altura',0,260,.5,150],['n','Pernos: corrimiento hacia adentro de la hoja',0,12,.5,3],['rin','Abierta: cuánto entra (para el ajuste)',20,g.X,.5,80]],
+  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,4],['s1','Brazo 1: perno desde arriba de la hoja',0,g.X,.5,28],['y1','Brazo 1: pivote, corrimiento (− adentro)',-120,20,.5,-1.6],['z1','Brazo 1: pivote, altura',0,260,.5,230],
+    ['s2','Brazo 2: perno desde arriba de la hoja',0,g.X,.5,140],['y2','Brazo 2: pivote, corrimiento (− adentro)',-120,20,.5,-10.2],['z2','Brazo 2: pivote, altura',0,260,.5,150],['n','Pernos: corrimiento hacia adentro de la hoja',0,12,.5,3],['rin','Abierta: cuánto entra (para el ajuste)',20,g.X,.5,80]],
   extra:[['Ajustar pivotes: abierta pegada al dintel',(g,v)=>{const Tl=g.Hv-2,To=[v.yp-v.rin,g.Hv-g.T/2-.5];
     for(const [s,yk,zk] of [[v.s1,'y1','z1'],[v.s2,'y2','z2']]){const A=P([v.yp,Tl],0,s,v.n),B=P(To,Math.PI/2,s,v.n),mx=(A[0]+B[0])/2,mz=(A[1]+B[1])/2,dx=B[0]-A[0],dz=B[1]-A[1];if(Math.abs(dx)<1e-6)continue;const t=(v[zk]-mz)/dx;v[yk]=+(mx-dz*t).toFixed(1);}}]]},
  {id:'pis',tit:'6 · Bisagra arriba y pistones a gas',
   txt:'La hoja cuelga de bisagras en el dintel y abre hacia afuera hasta horizontal; dos pistones, uno por lado, de la jamba a la hoja. Calcula los newton de cada pistón con el peso de arriba.',
   tipo:'pist',
-  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,g.E-4],['jz','Pistón: abajo de la bisagra (en la jamba)',30,190,.5,110],['jy','Pistón: corrimiento del punto fijo',-20,20,.5,0],
-    ['q','Pistón: en la hoja, desde la bisagra',10,150,.5,40],['c','Pistón: corrimiento en la hoja (adentro +)',0,10,.5,2],['prog','Progresión del pistón (×)',1,1.6,.05,1.3],['marg','Margen para sostenerse abierta (%)',0,40,1,10],['nP','Pistones',1,4,1,2]]}];
+  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,g.E-4]]}];
+/* Maxi 6/12: pistones a gas en todas (baratos, sin contrapesos): punto fijo en la jamba o la pared (y desde la cara de adentro, z desde el piso) y punto en la hoja (desde su borde de arriba).
+   Valores de partida: la mejor ubicación que encontró la búsqueda (botón «Buscar mejor ubicación»), con la hoja de 66 kg. */
+const PDEF={bra:[18.5,11,108,0],ele:[-11,48,70,2],can:[5,72,49,2],ret:[1,88,182,2],cua:[1,80,49,2],pis:[33,92,40,2]};
+for(const v of V){const P0=v.P,d=PDEF[v.id];v.P=g=>[...P0(g),['jy','Pistón fijo: y (− adentro, + hacia afuera)',-15,g.E+5,.5,d[0]],['jz','Pistón fijo: altura',0,265,.5,d[1]],['qs','Pistón en la hoja: desde arriba',0,g.X,.5,d[2]],['qn','Pistón en la hoja: corrimiento (adentro +)',-6,10,.5,d[3]],['nP','Pistones',1,4,1,2],['prog','Progresión del pistón (×)',1,1.6,.05,1.3]];
+  v.extra=[...(v.extra||[]),['Buscar mejor ubicación del pistón',(g,val)=>{const b=buscarPiston(v,g);if(b)Object.assign(val,b);}]];}
 
-const LS=k=>{try{return JSON.parse(localStorage.getItem('hm-mec-'+k)||'null');}catch(e){return null;}};
-const SS=(k,v)=>{try{localStorage.setItem('hm-mec-'+k,JSON.stringify(v));}catch(e){}};
+const LS=k=>{try{return JSON.parse(localStorage.getItem('hm-mec2-'+k)||'null');}catch(e){return null;}};
+const SS=(k,v)=>{try{localStorage.setItem('hm-mec2-'+k,JSON.stringify(v));}catch(e){}};
 for(const v of V){const d=Object.fromEntries(v.P(G()).map(p=>[p[0],p[5]]));v.val={...d,...(LS(v.id)||{})};}
 
 function config(v,g){const p=v.val,Tl=g.Hv-2,T0=[p.yp,Tl];
@@ -148,20 +152,33 @@ function analizar(v,g){const C=config(v,g),R=resolver(C.cons,C.T0),ps=R.poses;le
   const cg=q=>P(q.T,q.th,g.X/2,0)[1];out.dCG=cg(fin)-cg(ps[0]);
   if(C.guia||C.riel){const s=(C.guia||C.riel).s;const zs=ps.map(q=>P(q.T,q.th,s,0));out.rec=C.guia?[Math.min(...zs.map(p=>p[1])),Math.max(...zs.map(p=>p[1]))]:[Math.min(...zs.map(p=>p[0])),Math.max(...zs.map(p=>p[0]))];}
   out.brazos=C.cons.filter(c=>c.t==='L').map(c=>c.L);
-  if(v.tipo==='pist')out.pist=pistones(v,g,ps);
+  if(!R.traba)out.pist=pistones(v,g,ps);
   return out;}
 
-/* pistones: torque de la hoja vs torque de los pistones (fuerza que sube con la compresión) */
-function pistones(v,g,ps){const p=v.val,m=peso(g).kg,Wn=m*9.81,d=g.X/2,Tl=g.Hv-2,J=[p.yp+p.jy,Tl-p.jz];
-  const geo=q=>{const Q=P(q.T,q.th,p.q,p.c),H=[p.yp,Tl],vx=Q[0]-J[0],vz=Q[1]-J[1],L=Math.hypot(vx,vz),ux=vx/L,uz=vz/L;
-    const tau=(Q[0]-H[0])*uz-(Q[1]-H[1])*ux;return {L,tau};};
-  const G0=ps.map(q=>({th:q.th,...geo(q)}));const Ls=G0.map(x=>x.L),Lmin=Math.min(...Ls),Lmax=Math.max(...Ls),st=Lmax-Lmin;
-  const sg=Math.sign(G0[Math.floor(G0.length/2)].tau)||1,F=L=>1+(p.prog-1)*(Lmax-L)/(st||1);
-  const last=G0[G0.length-1],Tg=th=>Wn*d/100*Math.sin(th);
-  const F1=(1+p.marg/100)*Tg(last.th)/(p.nP*F(last.L)*Math.abs(last.tau)/100);
-  const curva=G0.map(x=>({th:x.th,Ts:p.nP*F1*F(x.L)*x.tau*sg/100,Tg:Tg(x.th)}));
-  const neto=curva.map(c=>(c.Ts-c.Tg)/(g.X/100));
-  return {F1,Lmin,Lmax,st,curva,netoMax:Math.max(...neto),netoMin:Math.min(...neto),cierra:curva[0].Ts<=0,m};}
+/* pistones (trabajo virtual): el pistón empuja a lo largo de su eje; con la hoja a θ, F·dL/dθ tiene que igualar m·g·dz/dθ del centro de la hoja.
+   Lo que sobra o falta se expresa como fuerza en el borde de abajo de la hoja. La fuerza del pistón sube con la compresión (progresión).
+   F1 (fuerza nominal, extendido) se elige para que lo que sobra o falta sea lo menor posible y que abierta se sostenga sola. */
+function pistGeo(ps,g,J,qs,qn,paso=1){const idx=[];for(let i=0;i<ps.length;i+=paso)idx.push(i);if(idx[idx.length-1]!==ps.length-1)idx.push(ps.length-1);
+  const th=idx.map(i=>ps[i].th),L=idx.map(i=>{const Q=P(ps[i].T,ps[i].th,qs,qn);return Math.hypot(Q[0]-J[0],Q[1]-J[1]);}),zc=idx.map(i=>P(ps[i].T,ps[i].th,g.X/2,0)[1]),pb=idx.map(i=>P(ps[i].T,ps[i].th,g.X,0));
+  const n=th.length,der=a=>a.map((_,i)=>{const i0=Math.max(0,i-1),i1=Math.min(n-1,i+1);return (a[i1]-a[i0])/(th[i1]-th[i0]);});
+  const dL=der(L),dz=der(zc),db=pb.map((_,i)=>{const i0=Math.max(0,i-1),i1=Math.min(n-1,i+1);return Math.hypot(pb[i1][0]-pb[i0][0],pb[i1][1]-pb[i0][1])/(th[i1]-th[i0]);});
+  return {th,L,dL,dz,db,idx};}
+function pistFuerza(G0,m,nP,prog){const Lmin=Math.min(...G0.L),Lmax=Math.max(...G0.L),st=Lmax-Lmin,Wn=m*9.81,n=G0.th.length;
+  const A=G0.L.map((L,i)=>nP*(1+(prog-1)*(Lmax-L)/(st||1))*G0.dL[i]/Math.max(G0.db[i],1e-6)),B=G0.dz.map((d,i)=>Wn*d/Math.max(G0.db[i],1e-6));
+  let best=null;for(let F=20;F<=3000;F+=10){if(F*A[n-1]-B[n-1]<0)continue;let mx=-1e9,mn=1e9;for(let i=0;i<n;i++){const x=F*A[i]-B[i];if(x>mx)mx=x;if(x<mn)mn=x;}
+    const n0=F*A[0]-B[0],cost=Math.max(mx,-mn)+Math.max(0,n0)*3;if(!best||cost<best.cost)best={cost,F1:F,netoMax:mx,netoMin:mn,neto0:n0};}
+  const crece=G0.dL.slice(Math.floor(n/20)).every(x=>x>0);
+  return {Lmin,Lmax,st,crece,best,A,B};}
+function pistones(v,g,ps){const p=v.val,m=peso(g).kg,J=[p.jy,p.jz],G0=pistGeo(ps,g,J,p.qs,p.qn),R=pistFuerza(G0,m,p.nP,p.prog);
+  const out={m,Lmin:R.Lmin,Lmax:R.Lmax,st:R.st,crece:R.crece,J};if(!R.best||!R.crece)return {...out,sirve:false};
+  const b=R.best;return {...out,sirve:true,F1:b.F1,netoMax:b.netoMax,netoMin:b.netoMin,neto0:b.neto0,curva:G0.th.map((t,i)=>({th:t,Ts:b.F1*R.A[i],Tg:R.B[i]}))};}
+function cruzaDintel(ps,g,J,qs,qn){for(let i=0;i<ps.length;i+=12){const Q=P(ps[i].T,ps[i].th,qs,qn);for(let f=.1;f<.95;f+=.1){const y=J[0]+(Q[0]-J[0])*f,z=J[1]+(Q[1]-J[1])*f;if(y>=0&&y<=g.E&&z>g.Hv)return true;}}return false;}
+function buscarPiston(v,g){const ps=v.A&&v.A.R.poses;if(!ps||v.A.R.traba)return null;const p=v.val,m=peso(g).kg;let best=null;
+  {const G0=pistGeo(ps,g,[p.jy,p.jz],p.qs,p.qn,2),R=pistFuerza(G0,m,p.nP,p.prog);if(R.crece&&R.best&&R.Lmax>=2*R.st+8&&R.Lmax<=160&&!cruzaDintel(ps,g,[p.jy,p.jz],p.qs,p.qn))best={c:R.best.cost,jy:p.jy,jz:p.jz,qs:p.qs,qn:p.qn};}
+  for(let qs=0;qs<=g.X;qs+=7)for(let jy=-11;jy<=g.E;jy+=4)for(let jz=0;jz<=260;jz+=8){const J=[jy,jz],G0=pistGeo(ps,g,J,qs,2,2),R=pistFuerza(G0,m,p.nP,p.prog);
+    if(!R.crece||!R.best||R.st<5||R.Lmax<2*R.st+8||R.Lmin<20||R.Lmax>160)continue;if(cruzaDintel(ps,g,J,qs,2))continue;
+    if(!best||R.best.cost<best.c)best={c:R.best.cost,jy,jz,qs,qn:2};}
+  return best?{jy:best.jy,jz:best.jz,qs:best.qs,qn:best.qn}:null;}
 
 /* ---------- dibujo ---------- */
 const VB={x0:-235,x1:245,z0:-12,z1:285};
@@ -184,7 +201,7 @@ function svgSec(v,g,A,ang){const W_=VB.x1-VB.x0,H_=VB.z1-VB.z0,Tl=g.Hv-2;let s=`
     if(ghost)return o;
     for(const c of A.C.cons){const p=P(q.T,q.th,c.p[0],c.p[1]);if(c.t==='L')o+=`<line x1="${sx(c.G[0])}" y1="${sz(c.G[1])}" x2="${sx(p[0])}" y2="${sz(p[1])}" stroke="var(--brazo)" stroke-width="2.4"/><circle cx="${sx(p[0])}" cy="${sz(p[1])}" r="2.4" fill="var(--panel)" stroke="var(--brazo)" stroke-width="1.2"/>`;
       else o+=`<circle cx="${sx(p[0])}" cy="${sz(p[1])}" r="3.2" fill="var(--rueda)"/>`;}
-    if(A.pist){const p=v.val,J=[p.yp+p.jy,Tl-p.jz],Q=P(q.T,q.th,p.q,p.c);const L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,cu=A.pist.Lmin*.55;
+    if(A.pist){const p=v.val,J=[p.jy,p.jz],Q=P(q.T,q.th,p.qs,p.qn);const L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,cu=A.pist.Lmin*.55;
       o+=`<line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(J[0]+ux*cu)}" y2="${sz(J[1]+uz*cu)}" stroke="var(--piston)" stroke-width="4"/><line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(Q[0])}" y2="${sz(Q[1])}" stroke="var(--piston)" stroke-width="1.4"/><circle cx="${sx(J[0])}" cy="${sz(J[1])}" r="2.4" fill="var(--piston)"/><circle cx="${sx(Q[0])}" cy="${sz(Q[1])}" r="2.4" fill="var(--piston)"/>`;}
     for(const G0 of A.C.piv)o+=`<circle cx="${sx(G0[0])}" cy="${sz(G0[1])}" r="3.4" fill="var(--brazo)"/>`;
     return o;};
@@ -196,7 +213,7 @@ function svgSec(v,g,A,ang){const W_=VB.x1-VB.x0,H_=VB.z1-VB.z0,Tl=g.Hv-2;let s=`
 function chartPist(A){const c=A.pist.curva,mx=Math.max(...c.map(x=>Math.max(x.Ts,x.Tg)),1),mn=Math.min(0,...c.map(x=>x.Ts));const W_=440,H_=120,X=th=>20+th/(Math.PI/2)*(W_-30),Y=t=>H_-14-(t-mn)/(mx-mn)*(H_-24);
   const pl=k=>c.map((x,i)=>(i?'L':'M')+X(x.th).toFixed(1)+' '+Y(x[k]).toFixed(1)).join('');
   return `<svg viewBox="0 0 ${W_} ${H_}" role="img" aria-label="Momento de los pistones y del peso según la apertura"><line x1="20" x2="${W_-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--rule)"/><path d="${pl('Tg')}" fill="none" stroke="var(--hoja)" stroke-width="2"/><path d="${pl('Ts')}" fill="none" stroke="var(--piston)" stroke-width="2" stroke-dasharray="5 3"/>
-    <text x="20" y="10" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">N·m — peso (lleno) · pistones (cortado)</text><text x="20" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">0°</text><text x="${W_-12}" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono" text-anchor="end">90°</text></svg>`;}
+    <text x="20" y="10" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">N en el borde de abajo — peso (lleno) · pistones (cortado)</text><text x="20" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">0°</text><text x="${W_-12}" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono" text-anchor="end">90°</text></svg>`;}
 
 /* ---------- tarjetas ---------- */
 const grid=$('grid'),cards={};
@@ -222,13 +239,15 @@ function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=+$('gAng').value;el.quer
     h+=`<span>Borde más alto ${fm(A.zMax)}</span><span>Centro sube ${fm(A.dCG)}</span>`;}
   if(A.brazos.length)h+=`<span class="w">Brazo${A.brazos.length>1?'s':''} entre agujeros: ${A.brazos.map(fm).join(' · ')}</span>`;
   if(A.rec)h+=`<span class="w">${A.C.guia?'Guía: la rueda va de':'Riel: la rueda va de'} ${fm(A.rec[0])} a ${fm(A.rec[1])}${A.C.riel?' (desde la cara de adentro, − es adentro)':' de altura'}</span>`;
-  const pk=peso(g);if(A.zAbierta!=null&&!A.pist&&A.R.traba==null){const Jt=pk.kg*9.81*A.dCG/100;h+=`<span class="w">Para equilibrarla hay que guardar ${Jt.toFixed(0)} J en resortes o contrapesos (${pk.kg.toFixed(0)} kg × ${fm(A.dCG)})${A.rec&&A.C.guia?`; contrapeso en la rueda ≈ ${(pk.kg*A.dCG/(A.rec[1]-A.rec[0])).toFixed(0)} kg en total`:''}.</span>`;}
-  if(A.pist&&A.R.traba==null){const p=A.pist,ok=p.Lmax>=2*p.st+8;
-    h+=`<span class="w"><b>${v.val.nP} pistones de ${Math.ceil(p.F1/10)*10} N cada uno</b> (hoja de ${p.m.toFixed(0)} kg; fuerza nominal con el pistón extendido)</span>`;
-    h+=`<span>Largo ${fm(p.Lmin)} a ${fm(p.Lmax)}</span><span>Carrera ${fm(p.st)}</span>`;
-    h+=`<span class="w ${ok?'ok':'bad'}">${ok?'Entra un pistón comercial (extendido ≥ 2 × carrera + 8)':'No entra un pistón comercial: el extendido tiene que ser ≥ 2 × carrera + 8; alejá los puntos'}</span>`;
-    h+=`<span class="w">${p.cierra?'Cerrada queda trabada sola':'Cerrada, los pistones la empujan a abrir: hace falta pestillo'}; a mitad de camino sobran hasta ${p.netoMax.toFixed(0)} N en el borde de abajo (pistón con freno al final).</span>`;
-    el.querySelector('.chart').innerHTML=chartPist(A);}
+  const pk=peso(g);if(false){const Jt=pk.kg*9.81*A.dCG/100;h+=`<span class="w">Para equilibrarla hay que guardar ${Jt.toFixed(0)} J en resortes o contrapesos (${pk.kg.toFixed(0)} kg × ${fm(A.dCG)})${A.rec&&A.C.guia?`; contrapeso en la rueda ≈ ${(pk.kg*A.dCG/(A.rec[1]-A.rec[0])).toFixed(0)} kg en total`:''}.</span>`;}
+  if(A.pist&&A.R.traba==null){const p=A.pist,ok=p.Lmax>=2*p.st+8&&p.Lmax<=160,kg=x=>(Math.abs(x)/9.81).toFixed(0);
+    h+=`<span class="w" style="margin-top:4px">Pistón: fijo a ${fm(p.J[1])} de altura${p.J[0]<0?`, ${fm(-p.J[0])} hacia adentro de la cara del muro`:p.J[0]<=g.E?`, en la jamba a ${fm(p.J[0])} de la cara de adentro`:''}; en la hoja a ${fm(v.val.qs)} de su borde de arriba</span>`;
+    if(!p.sirve)h+=`<span class="w bad">Así no sirve: ${p.crece?'no hay fuerza que la sostenga abierta':'el pistón se acorta al abrir (frena en vez de ayudar)'}. Movelo o probá «Buscar mejor ubicación».</span>`;
+    else{h+=`<span class="w"><b>${v.val.nP} pistones de ${p.F1} N cada uno</b> (hoja de ${p.m.toFixed(0)} kg; fuerza nominal con el pistón extendido)</span>`;
+      h+=`<span>Largo ${fm(p.Lmin)} a ${fm(p.Lmax)}</span><span>Carrera ${fm(p.st)}</span>`;
+      h+=`<span class="w ${ok?'ok':'bad'}">${ok?'Entra un pistón comercial (extendido ≥ 2 × carrera + 8, hasta 1,60)':'No entra un pistón comercial (extendido ≥ 2 × carrera + 8 y hasta 1,60): mové los puntos'}</span>`;
+      h+=`<span class="w">${p.neto0<=0?'Cerrada queda quieta':'Cerrada, los pistones la empujan a abrir: hace falta pestillo'}. En el borde de abajo: ${p.netoMin<-1?`en el peor punto hay que empujar ${p.netoMin.toFixed(0).replace('-','')} N (${kg(p.netoMin)} kg)`:'nunca hay que empujar'}${p.netoMax>1?`; en el peor punto sube sola con ${p.netoMax.toFixed(0)} N (${kg(p.netoMax)} kg)`:''}.</span>`;}
+    if(p.sirve)el.querySelector('.chart').innerHTML=chartPist(A);else el.querySelector('.chart').innerHTML='';}
   else el.querySelector('.chart').innerHTML='';
   R.innerHTML=h;}
 function actPeso(){const p=peso(G());$('peso').textContent=`Hoja: ${p.kg.toFixed(0)} kg (madera ${p.mad.toFixed(0)}, vidrio ${p.vid.toFixed(0)}, herrajes 4)`;}
