@@ -119,12 +119,12 @@ const V=[
  {id:'can',tit:'3 · Canopy (riel horizontal arriba + brazo con pivote en la jamba)',
   txt:'Las ruedas de arriba de la hoja corren en un riel horizontal hacia adentro; un brazo de la jamba a la hoja la hace bascular. Abierta queda como alero, parte afuera.',
   tipo:'riel',
-  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,8],['st','Rueda del riel: desde arriba de la hoja',0,40,.5,0],['zt','Riel: altura (sobre la hoja cerrada)',-30,40,.5,0],
+  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,8],['st','Rueda del riel: desde arriba de la hoja',0,40,.5,0],
     ['a','Brazo: perno desde arriba de la hoja',10,g.X,.5,170],['py','Pivote: corrimiento desde el plano',-80,40,.5,-6],['pz','Pivote: altura desde el piso',10,240,.5,120]]},
  {id:'ret',tit:'4 · Retráctil (riel largo hacia adentro)',
   txt:'Igual que el canopy pero con el brazo enganchado cerca del borde de abajo: la hoja entra entera y queda horizontal adentro, bajo el techo.',
   tipo:'riel',
-  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,8],['st','Rueda del riel: desde arriba de la hoja',0,40,.5,0],['zt','Riel: altura (sobre la hoja cerrada)',-30,40,.5,0],
+  P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,8],['st','Rueda del riel: desde arriba de la hoja',0,40,.5,0],
     ['a','Brazo: perno desde arriba de la hoja',10,g.X,.5,195],['py','Pivote: corrimiento desde el plano',-80,40,.5,-6],['pz','Pivote: altura desde el piso',10,240,.5,105]]},
  {id:'cua',tit:'5 · Cuatro barras cruzadas (sin guías)',
   txt:'Sólo dos brazos, cada uno de un pivote fijo en la pared de adentro a un perno de la hoja; sin rueda ni riel. Los brazos se cruzan en X al abrir.',
@@ -154,13 +154,13 @@ const SS=(k,v)=>{try{localStorage.setItem('hm-mec4-'+k,JSON.stringify(v));}catch
 /* Óptimos recalculados el 7/12 con los chequeos de capas, choques y apoyos, cerrada y abierta con 2 kg de margen, mano ≤ 5 kg y ±5 mm de error de obra en cada medida.
    «no»: no encontré ubicación que cumpla todo; quedan los valores más cercanos. */
 const OPTSIN=(v,k)=>{const o={...OPT[v.id][k]};delete o.no;return o;},OPTDEF=v=>OPT[v.id].res.no&&!OPT[v.id].pist.no?'pist':'res';
-const OPT={"bra":{"res":{"yp":0,"r":73.04,"a":26.7,"py":-3.22,"pz":21.21,"eq":"res","no":true},"cr":null,"pist":{"yp":0,"r":40.06,"a":24.65,"py":-2.99,"pz":24.57,"jy":-9.0,"jz":252.0,"qs":7,"qn":2,"eq":"pist","no":true},"cp":297.9},"ele":{"res":{"yp":-12,"r":63.58,"a":26.2,"py":5.45,"pz":23.28,"eq":"res","no":true},"cr":null,"pist":{"yp":-7.05,"r":62.62,"a":26.2,"py":4.38,"pz":18.67,"jy":-9.0,"jz":252.0,"qs":7,"qn":2,"eq":"pist","no":true},"cp":228.9},"can":{"res":{"yp":3.15,"st":9.76,"zt":-0.86,"a":30,"py":10,"pz":186.56,"eq":"res","no":true},"cr":null,"pist":{"yp":6.57,"st":8.58,"zt":-0.5,"a":38.43,"py":6.23,"pz":193.0,"jy":-9.0,"jz":90.0,"qs":56,"qn":2,"eq":"pist","no":true},"cp":215.5},"ret":{"res":{"yp":5.39,"st":3.49,"zt":-0.6,"a":96.65,"py":-1.9,"pz":176.21,"ry":-1,"rz":234.0,"rs":91,"rn":2,"eq":"res"},"cr":22.0,"pist":{"yp":5.47,"st":0,"zt":-0.76,"a":139.6,"py":10,"pz":161.57,"jy":18.0,"jz":150.0,"qs":140,"qn":2,"eq":"pist","no":true},"cp":123.2},"cua":{"res":{"yp":0.55,"s1":9.82,"y1":-15,"z1":176.08,"s2":196,"y2":-4.64,"z2":182.27,"n":6.55,"eq":"res","no":true},"cr":null,"pist":{"yp":1.68,"s1":9.82,"y1":-14.73,"z1":163.98,"s2":98.65,"y2":-7.05,"z2":180.57,"n":6.52,"jy":33.0,"jz":198.0,"qs":14,"qn":2,"eq":"pist","no":true},"cp":55.4},"pis":{"res":{"yp":25.74,"eq":"res","no":true},"cr":null,"pist":{"yp":2.77,"jy":0.0,"jz":126.0,"qs":28,"qn":2,"eq":"pist","no":true},"cp":209.1}};
+const OPT={"bra":{"res":{"yp":0,"r":73.04,"a":26.7,"py":-3.22,"pz":21.21,"eq":"res","no":true},"cr":null,"pist":{"yp":0,"r":40.06,"a":24.65,"py":-2.99,"pz":24.57,"jy":-9.0,"jz":252.0,"qs":7,"qn":2,"eq":"pist","no":true},"cp":297.9},"ele":{"res":{"yp":-12,"r":63.58,"a":26.2,"py":5.45,"pz":23.28,"eq":"res","no":true},"cr":null,"pist":{"yp":-7.05,"r":62.62,"a":26.2,"py":4.38,"pz":18.67,"jy":-9.0,"jz":252.0,"qs":7,"qn":2,"eq":"pist","no":true},"cp":228.9},"can":{"res":{"yp":17.69,"st":1.79,"a":161.0,"py":-23.37,"pz":166.14,"eq":"res","no":true},"cr":null,"pist":{"yp":35.48,"st":0.75,"a":196,"py":-5.22,"pz":128.88,"jy":30.0,"jz":132.0,"qs":112,"qn":2,"eq":"pist","no":true},"cp":null},"ret":{"res":{"yp":2.31,"st":0,"a":139.61,"py":9.96,"pz":160.67,"eq":"res","no":true},"cr":null,"pist":{"yp":35.48,"st":0.75,"a":196,"py":-5.22,"pz":128.88,"jy":30.0,"jz":132.0,"qs":112,"qn":2,"eq":"pist","no":true},"cp":null},"cua":{"res":{"yp":0.55,"s1":9.82,"y1":-15,"z1":176.08,"s2":196,"y2":-4.64,"z2":182.27,"n":6.55,"eq":"res","no":true},"cr":null,"pist":{"yp":1.68,"s1":9.82,"y1":-14.73,"z1":163.98,"s2":98.65,"y2":-7.05,"z2":180.57,"n":6.52,"jy":33.0,"jz":198.0,"qs":14,"qn":2,"eq":"pist","no":true},"cp":55.4},"pis":{"res":{"yp":25.74,"eq":"res","no":true},"cr":null,"pist":{"yp":2.77,"jy":0.0,"jz":126.0,"qs":28,"qn":2,"eq":"pist","no":true},"cp":209.1}};
 const resGeo=(A,J,L)=>{const r=A.res,C=r.Lmax+5,d=C-L,H=r.Lmax+68.5-r.L0;return {top:[J[0],J[1]-d],anc:[J[0],J[1]-H],H};};
 for(const v of V){const d=Object.fromEntries(v.P(G()).map(p=>[p[0],p[5]]));v.val={...d,...OPTSIN(v,OPTDEF(v)),...(LS(v.id)||{})};}
 
 function config(v,g){const p=v.val,Tl=g.Hv-2,T0=[p.yp,Tl];
   if(v.tipo==='guia')return {T0,cons:[{t:'V',p:[p.r,0],y:p.yp},{t:'L',p:[p.a,0],G:[p.yp+p.py,Tl+p.pz]}],piv:[[p.yp+p.py,Tl+p.pz]],guia:{y:p.yp,s:p.r}};
-  if(v.tipo==='riel')return {T0,cons:[{t:'H',p:[p.st,0],z:Tl+p.zt},{t:'L',p:[p.a,g.T/2+1],G:[p.yp+p.py,p.pz]}],piv:[[p.yp+p.py,p.pz]],riel:{z:Tl+p.zt,s:p.st}};
+  if(v.tipo==='riel')return {T0,cons:[{t:'H',p:[p.st,0],z:Tl-p.st},{t:'L',p:[p.a,g.T/2+1],G:[p.yp+p.py,p.pz]}],piv:[[p.yp+p.py,p.pz]],riel:{z:Tl-p.st,s:p.st}};
   if(v.tipo==='barras')return {T0,cons:[{t:'L',p:[p.s1,p.n],G:[p.y1,p.z1]},{t:'L',p:[p.s2,p.n],G:[p.y2,p.z2]}],piv:[[p.y1,p.z1],[p.y2,p.z2]]};
   return {T0,cons:[{t:'V',p:[0,0],y:p.yp},{t:'H',p:[0,0],z:Tl}],piv:[[p.yp,Tl]]};}
 
@@ -175,6 +175,8 @@ function analizar(v,g){const C=config(v,g),R=resolver(C.cons,C.T0),ps=R.poses;le
       if(y>=0&&y<=g.E&&z>g.Hv+.01){choque=`toca el dintel a ${(th*180/Math.PI).toFixed(0)}°`;break;}
       if(z<-.5){choque=`toca el piso a ${(th*180/Math.PI).toFixed(0)}°`;break;}
       if(y<0&&z>g.Hc){choque=`toca el techo a ${(th*180/Math.PI).toFixed(0)}°`;break;}}}if(choque)break;}
+  /* revisión independiente 7/12: el mecanismo tiene que dejar la hoja cerrada justo en el vano; si sus restricciones no coinciden con la pose cerrada, el cálculo la corre */
+  if(!choque&&ps.length){const d=Math.hypot(ps[0].T[0]-C.T0[0],ps[0].T[1]-C.T0[1]);if(d>.2)choque=`cerrada no queda en el vano (el mecanismo la corre ${d.toFixed(1)} cm)`;}
   const out={C,R,choque};if(!ps.length)return out;
   const fin=ps[ps.length-1],pts=[0,g.X].map(s=>P(fin.T,fin.th,s,0));
   out.zAbierta=Math.min(...[0,g.X/2,g.X].flatMap(s=>[-th2,th2].map(n=>P(fin.T,fin.th,s,n)[1])));
