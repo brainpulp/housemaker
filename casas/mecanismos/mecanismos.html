@@ -67,6 +67,7 @@ footer{margin-top:16px;color:var(--muted);font-size:12px;max-width:80ch}
   <label class="n">Madera kg/m³<input type="number" id="gRho" value="650" step="10"></label>
   <label class="n">Vidrio kg/m²<input type="number" id="gGl" value="15.5" step=".5"></label>
   <label class="n" title="Rozamiento seco de bisagras, ruedas y pernos, medido como fuerza en el borde de abajo de la hoja">Rozamiento N<input type="number" id="gMu" value="15" step="5"></label>
+  <label class="n" title="Maxi 7/12: con pestillo la hoja no tiene que quedarse cerrada sola; abierta igual se tiene que sostener" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gPest" checked style="width:auto">Con pestillo</label>
   <label class="n" title="Freno viscoso (aire, amortiguación de los pistones), medido en el borde de abajo">Amortig. N·s/m<input type="number" id="gC" value="40" step="10"></label>
   <span class="peso" id="peso"></span>
   <div class="abr"><button class="b" id="play" aria-label="Animar">▶</button><span>Apertura</span><input type="range" id="gAng" min="0" max="90" step="0.5" value="45"><output id="gAngV" style="font:12px var(--f-mono);width:40px">45°</output></div>
@@ -167,7 +168,7 @@ function config(v,g){const p=v.val,Tl=g.Hv-2,T0=[p.yp,Tl];
 /* Maxi 7/12 «hay que revisar el mecanismo que usás para la ingeniería»: el herraje ocupa capas a cada lado de la hoja, de la hoja hacia la jamba:
    actuador (pistón: cuerpo de Ø28 mm del 14/28 + holgura; resorte: Ø38 mm + holgura), un brazo por capa (planchuela 32 × 5 con arandelas), y la guía o el riel (U 50 × 25) contra la jamba.
    El ancho de la hoja es el vano menos esas capas, y el peso sale de ese ancho. */
-const CAPA={act_p:6.1,act_r:4.3,brazo:1.5,guia:3,gap:.5},R_ARM=1.6,R_GUIA=2.5,R_RUEDA=1.9,PIN=.6,HOLG=.5,MANO_MAX=49,MARG=20;/* MARG: cerrada tiene que quedar apretada y abierta sostenida con al menos 2 kg de sobra (pistones que pierden fuerza, rozamiento, viento) */
+const CAPA={act_p:6.1,act_r:4.3,brazo:1.5,guia:3,gap:.5},R_ARM=1.6,R_GUIA=2.5,R_RUEDA=1.9,PIN=.6,HOLG=.5,MANO_MAX=49,MARG=20,PEST=()=>{const e=document.getElementById('gPest');return !e||e.checked;};/* MARG: cerrada tiene que quedar apretada y abierta sostenida con al menos 2 kg de sobra (pistones que pierden fuerza, rozamiento, viento) */
 function capas(v){const t=v.tipo,nb=t==='barras'?2:t==='pist'?0:1,gu=(t==='guia'||t==='riel')?CAPA.guia:0;return CAPA.gap+(EQ(v)==='res'?CAPA.act_r:(v.capaP||CAPA.act_p))+nb*CAPA.brazo+gu;}
 function Gv(v){const g=G();return {...g,vano:g.W,W:g.W-2*capas(v)};}
 function analizar(v,g){const C=config(v,g),R=resolver(C.cons,C.T0),ps=R.poses;let choque=null;const th2=g.T/2;
@@ -220,7 +221,7 @@ function verificar(v,g){const A=v.A,ps=A.R.poses,out=[];if(!ps||!ps.length||A.R.
   if(guiaSeg)for(const c of arms)if(dseg(c.G,guiaSeg[0],guiaSeg[1])<R_GUIA+PIN+HOLG&&!(C.guia&&c.G[1]>guiaSeg[1][1]+PIN))out.push('el perno fijo del brazo atraviesa la guía');
   /* actuador */
   const p=v.val,esP=EQ(v)==='pist',act=esP?A.pist:A.res;
-  if(!act||!act.sirve)out.push(`ningún ${esP?'pistón':'resorte'} de catálogo sirve en esta ubicación (cerrada se queda sola y abierta se sostiene${v.sinMargen?'':', con 2 kg de margen'})`);
+  if(!act||!act.sirve)out.push(`ningún ${esP?'pistón':'resorte'} de catálogo sirve en esta ubicación (${PEST()?'':'cerrada se queda sola y '}abierta se sostiene${v.sinMargen?'':', con 2 kg de margen'})`);
   if(act&&act.sirve){const J=esP?[p.jy,p.jz]:[p.ry,p.rz],qs=esP?p.qs:p.rs,qn=esP?p.qn:p.rn,rm=esP?1.4:.3;
     if(!apoyo(g,...J))out.push('el punto fijo del '+(esP?'pistón':'resorte')+' queda en el aire o dentro del muro');
     const pins=q=>[...(rd?[P(q.T,q.th,rd.s,0)]:[]),...arms.map(c=>P(q.T,q.th,c.p[0],c.p[1]))];
@@ -231,7 +232,7 @@ function verificar(v,g){const A=v.A,ps=A.R.poses,out=[];if(!ps||!ps.length||A.R.
       if(!esP){const L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),G2=resGeo(A,J,L);for(const pn of pins(q))if(dseg(pn,G2.top,G2.anc)<1.9+PIN+HOLG)out.push('el resorte colgado choca con un perno de la hoja');}}
     if(guiaSeg&&dseg(J,guiaSeg[0],guiaSeg[1])<R_GUIA+PIN+HOLG)out.push('el perno fijo del '+(esP?'pistón':'resorte')+' atraviesa la guía');
     if(!esP){const anc=J[1]-(act.Lmax+68.5-act.L0);if(anc<3)out.push('el anclaje del resorte queda bajo el piso');for(const c of arms)for(let k=0;k<ps.length;k+=6){const q=ps[k];if(dseg([J[0],anc],c.G,P(q.T,q.th,c.p[0],c.p[1]))<R_ARM+PIN+HOLG){out.push('un brazo pasa por el anclaje del resorte');break;}}}
-    if(act.neto0>0)out.push('cerrada no se queda sola: '+(esP?'los pistones':'los resortes')+' la empujan a abrir (hace falta pestillo)');
+    if(act.neto0>0&&!PEST())out.push('cerrada no se queda sola: '+(esP?'los pistones':'los resortes')+' la empujan a abrir (hace falta pestillo)');
     const nm=Math.max(act.netoMax,-act.netoMin);if(nm>MANO_MAX)out.push(`la mano tiene que hacer hasta ${(nm/9.81).toFixed(0)} kg (tope 5 kg)`);}
   return [...new Set(out)];}
 function pistGeo(ps,g,J,qs,qn,paso=1){const idx=[];for(let i=0;i<ps.length;i+=paso)idx.push(i);if(idx[idx.length-1]!==ps.length-1)idx.push(ps.length-1);
@@ -252,7 +253,7 @@ function pistFuerza(G0,mf,nP,fijo,mg=MARG){const Lmin=Math.min(...G0.L),Lmax=Mat
   const Bf=fam=>{const Wn=mF(fam)*9.81;return G0.dz.map((d,i)=>Wn*d/Math.max(G0.db[i],1e-6));},B=Bf(PIST[PIST.length-1]),crece=G0.dL.slice(Math.max(1,Math.round(n/45))).every(x=>x>0)&&Math.min(...G0.L)>15;let best=null;
   if(crece)for(const fam of PIST){if(fijo&&fijo.fam!==fam.n)continue;const Bq=Bf(fam);for(const S of fam.S){if(fijo&&fijo.S!==S)continue;const Lext=2*S+fam.c;if(S>2*(Lext-S))continue;/* Maxi 6/12: la carrera nunca más del doble del largo comprimido */if(Lext<Lmax-.5||Lext-S>Lmin+.5)continue;
     const A=G0.L.map((L,i)=>nP*(1+(fam.p-1)*(Lext-L)/S)*G0.dL[i]/Math.max(G0.db[i],1e-6));
-    for(let F=fam.F[0];F<=fam.F[1];F+=50){if(fijo&&fijo.F!==F)continue;if(F*A[n-1]-Bq[n-1]<mg||F*A[0]-Bq[0]>-mg||F*A[1]-Bq[1]>-mg)continue;/* criterios duros: se queda cerrada sola y se sostiene abierta */let mx=-1e9,mn=1e9;for(let i=0;i<n;i++){const x=F*A[i]-Bq[i];if(x>mx)mx=x;if(x<mn)mn=x;}
+    for(let F=fam.F[0];F<=fam.F[1];F+=50){if(fijo&&fijo.F!==F)continue;if(F*A[n-1]-Bq[n-1]<mg||(!PEST()&&(F*A[0]-Bq[0]>-mg||F*A[1]-Bq[1]>-mg)))continue;/* criterios duros: se queda cerrada sola y se sostiene abierta */let mx=-1e9,mn=1e9;for(let i=0;i<n;i++){const x=F*A[i]-Bq[i];if(x>mx)mx=x;if(x<mn)mn=x;}
       const n0=F*A[0]-Bq[0],cost=Math.max(mx,-mn);if(!best||cost<best.cost-1e-6)best={cost,F1:F,netoMax:mx,netoMin:mn,neto0:n0,netoFin:F*A[n-1]-Bq[n-1],fam,S,Lext,A,B:Bq};}}}
   return {Lmin,Lmax,st,crece,best,B:best?best.B:B};}
 /* la masa depende del pistón: cada tamaño ocupa su capa y achica la hoja distinto */
@@ -267,7 +268,7 @@ function resFit(G0,m,nR,Jz,fijo,mg=MARG){const n=G0.th.length,Wn=m*9.81,a=G0.dL.
   const sa2=a.reduce((x,y)=>x+y*y,0);
   for(let lb=RES.lb[0];lb<=RES.lb[1];lb+=10){if(fijo&&fijo.lb!==lb)continue;const k=lb*LBN/RES.E;let num=0;for(let i=0;i<n;i++)num+=a[i]*(a[i]*k*G0.L[i]-B[i]);let L0=num/(k*sa2);
     L0=Math.min(L0,Lmin);L0=Math.max(L0,Lmax-RES.E);if(Lmin-L0<0||Lmax-L0>RES.E+.01)continue;if(Jz!=null&&Jz-(Lmax+5+RES.L-L0)<3)continue;/* el anclaje del resorte colgado no puede quedar bajo el piso */
-    const net=a.map((ai,i)=>ai*k*(G0.L[i]-L0)-B[i]),mx=Math.max(...net),mn=Math.min(...net),cost=Math.max(mx,-mn);if(net[0]>-mg||net[1]>-mg||net[n-1]<mg)continue;
+    const net=a.map((ai,i)=>ai*k*(G0.L[i]-L0)-B[i]),mx=Math.max(...net),mn=Math.min(...net),cost=Math.max(mx,-mn);if((!PEST()&&(net[0]>-mg||net[1]>-mg))||net[n-1]<mg)continue;
     if(!best||cost<best.cost)best={cost,lb,k,L0,net,netoMin:mn,netoMax:mx,neto0:net[0],netoFin:net[n-1],Fmin:k*(Lmin-L0),Fmax:k*(Lmax-L0),curva:G0.th.map((t,i)=>({th:t,Ts:a[i]*k*(G0.L[i]-L0),Tg:B[i]}))};}
   return best?{achica,Lmin,Lmax,...best}:{achica,Lmin,Lmax,corto:Lmax-Lmin>RES.E};}
 function resortes(v,g,ps){const p=v.val,m=peso(g).kg,J=[p.ry,p.rz],G0=pistGeo(ps,g,J,p.rs,p.rn),f=resFit(G0,m,p.nR,J[1],v.fijo&&v.fijo.res,v.sinMargen?0:MARG);
@@ -431,7 +432,7 @@ function arrancarDin(){if(dinRAF)return;let t0=performance.now();
     for(const v of V){const D=v.D,S=v.dyn;if(!S||!S.on||!D)continue;alguno=true;const sub=8,dt=dtT/sub;
       for(let k=0;k<sub;k++){const M=interp(D,D.M,S.th),dM=interp(D,D.dM,S.th),vh=Math.max(interp(D,D.vh,S.th),1e-4),Qr=interp(D,D.Qg,S.th)+interp(D,D.Qa,S.th);
         let Fh;if(S.modo==='acomp'){const wt=S.F*Math.PI/180;Fh=(M*(wt-S.w)/.15+.5*dM*S.w*S.w-Qr+cv*vh*vh*S.w+Math.sign(wt||S.w)*mu*vh)/vh;Fh=Math.max(-600,Math.min(600,Fh));}else Fh=S.F;
-        let Q=Qr+Fh*vh-cv*vh*vh*S.w;
+        let Q=Qr+Fh*vh-cv*vh*vh*S.w;if(PEST()&&S.th<=0&&S.w<=0&&Fh<=0){S.w=0;S.Fh=Fh;continue;}/* pestillo: cerrada queda trabada hasta que la mano la abre */
         if(Math.abs(S.w)<1e-3){if(Math.abs(Q)<=mu*vh){S.w=0;S.Fh=Fh;continue;}Q-=Math.sign(Q)*mu*vh;}else Q-=Math.sign(S.w)*mu*vh;
         const acc=(Q-.5*dM*S.w*S.w)/M;S.w+=acc*dt;S.th+=S.w*dt;S.Fh=Fh;
         if(S.th<0){S.th=0;S.w=Math.max(0,S.w);}if(S.th>Math.PI/2){S.th=Math.PI/2;S.w=Math.min(0,S.w);}}
@@ -464,11 +465,12 @@ function pintar(v){if(cards[v.id]&&cards[v.id].hidden){if(v.vista==='3d')cerrar3
       h+=`<span class="w">Cada uno estira de ${fm(est0)} (abierta) a ${fm(est1)} (cerrada), de ${r.Fmin.toFixed(0)} a ${r.Fmax.toFixed(0)} N. Un cable va de la hoja a una roldana en el punto fijo y baja por la pared hasta el resorte; el resorte cuelga hasta su anclaje fijo a ${fm(r.J[1]-(r.Lmax+68.5-r.L0))} del piso${r.J[1]-(r.Lmax+68.5-r.L0)<3?' <b style="color:var(--bad)">(no entra: queda bajo el piso; hay que poner otra roldana y llevarlo horizontal)</b>':''}.</span>`;
       h+=`<span class="w">${r.neto0<=0?'Cerrada queda quieta':'Cerrada, los resortes la empujan a abrir: hace falta pestillo'}. En el borde de abajo: ${r.netoMin<-1?`en el peor punto hay que empujar ${r.netoMin.toFixed(0).replace('-','')} N (${kg(r.netoMin)} kg)`:'nunca hay que empujar'}${r.netoMax>1?`; en el peor punto sube sola con ${r.netoMax.toFixed(0)} N (${kg(r.netoMax)} kg)`:''}.</span>`;}}
   if(A.res&&A.res.sirve&&EQ(v)==='res'&&A.R.traba==null)el.querySelector('.chart').innerHTML=chartPist(A,A.res.curva);
-  if(A.R.traba==null&&A.zAbierta!=null){const pr=verificar(v,g),on=OPT[v.id][EQ(v)].no;if(on)pr.unshift(`con ${EQ(v)==='res'?'resortes':'pistones'} no encontré ninguna ubicación que cumpla todo`);h+=`<span class="w" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:4px"><b>Chequeos</b> (hoja de ${fm(g.W)} de ancho, ${peso(g).kg.toFixed(0)} kg): ${pr.length?`<span class="bad">${pr.join(' · ')}</span>`:'<span class="ok">pasa todos (apoyos, choques entre capas y con el muro, se queda cerrada, se sostiene abierta, mano ≤ 5 kg)</span>'}</span>`;
+  if(A.R.traba==null&&A.zAbierta!=null){const pr=verificar(v,g),on=OPT[v.id][EQ(v)].no;if(on)pr.unshift(`con ${EQ(v)==='res'?'resortes':'pistones'} no encontré ninguna ubicación que cumpla todo`);h+=`<span class="w" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:4px"><b>Chequeos</b> (hoja de ${fm(g.W)} de ancho, ${peso(g).kg.toFixed(0)} kg): ${pr.length?`<span class="bad">${pr.join(' · ')}</span>`:'<span class="ok">pasa todos (apoyos, choques entre capas y con el muro, '+(PEST()?'cerrada con pestillo':'se queda cerrada sola')+', abierta se sostiene con 2 kg de margen, mano ≤ 5 kg)</span>'}</span>`;
     if(v.tol&&v.tol.key===JSON.stringify(v.val))h+=`<span class="w"><b>Error de obra:</b> ${v.tol.msg}</span>`;
     h+=`<span class="w" style="color:var(--muted)">No controla: cargas en pernos y anclajes, rozamiento interno y temperatura de los pistones, y que las libras del resorte sean a estiramiento máximo (sin verificar).</span>`;}
   R.innerHTML=h;}
 function actPeso(){const g=G(),p=peso({...g,W:g.W-2*(CAPA.gap+CAPA.act_p+CAPA.brazo+CAPA.guia)});$('peso').textContent=`Hoja (con guía, un brazo y pistón): ${(g.W-2*(CAPA.gap+CAPA.act_p+CAPA.brazo+CAPA.guia)).toFixed(0)} cm de ancho, ${p.kg.toFixed(0)} kg (madera ${p.mad.toFixed(0)}, vidrio ${p.vid.toFixed(0)}, herrajes 4)`;}
+$('gPest').addEventListener('change',()=>{for(const v of V)calc(v);});
 document.querySelectorAll('.glob input[type=number]').forEach(i=>i.addEventListener('change',()=>{actPeso();for(const v of V)calc(v);}));
 $('gAng').addEventListener('input',()=>{$('gAngV').textContent=$('gAng').value+'°';for(const v of V)pintar(v);});
 let anim=0,dir=1;$('play').addEventListener('click',()=>{if(anim){cancelAnimationFrame(anim);anim=0;$('play').textContent='▶';return;}$('play').textContent='❚❚';
