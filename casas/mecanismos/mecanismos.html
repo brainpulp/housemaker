@@ -6,12 +6,12 @@
 /* Banco de prueba de mecanismos para las puertas ventana al jardín (Maxi 6/12): cada variante en corte, con sus nodos en sliders.
    Misma familia visual que el laboratorio y el catálogo. Todo en cm; se muestra en metros. */
 :root{--bg:#f1efea;--panel:#fbfaf7;--ink:#24272a;--muted:#77736b;--rule:#d9d4c9;--acc:#b5532c;--soft:#e9e5dd;--bad:#c23b2a;--ok:#2f6b4f;
-  --hoja:#8b5a2b;--hoja2:#c9a46a;--brazo:#2a6fdb;--guia:#6a5acd;--rueda:#c23b2a;--muro:#d6d0c4;--muro2:#bdb5a6;--piston:#b5532c;
+  --hoja:#8b5a2b;--hoja2:#c9a46a;--brazo:#2a6fdb;--guia:#6a5acd;--rueda:#c23b2a;--muro:#d6d0c4;--muro2:#bdb5a6;--piston:#b5532c;--resorte:#2f8f5b;
   --f-body:"IBM Plex Sans",system-ui,sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1b1c;--panel:#222426;--ink:#e8e5de;--muted:#9b978e;--rule:#393b3d;--acc:#e07a4f;--soft:#2b2d2f;--bad:#ef6a55;--ok:#7fc9a3;
-  --hoja:#d9a066;--hoja2:#8a6a42;--brazo:#6aa5ff;--guia:#a89cff;--rueda:#ef6a55;--muro:#3a3631;--muro2:#58524a;--piston:#e07a4f;color-scheme:dark}}
+  --hoja:#d9a066;--hoja2:#8a6a42;--brazo:#6aa5ff;--guia:#a89cff;--rueda:#ef6a55;--muro:#3a3631;--muro2:#58524a;--piston:#e07a4f;--resorte:#6fd19a;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1a1b1c;--panel:#222426;--ink:#e8e5de;--muted:#9b978e;--rule:#393b3d;--acc:#e07a4f;--soft:#2b2d2f;--bad:#ef6a55;--ok:#7fc9a3;
-  --hoja:#d9a066;--hoja2:#8a6a42;--brazo:#6aa5ff;--guia:#a89cff;--rueda:#ef6a55;--muro:#3a3631;--muro2:#58524a;--piston:#e07a4f;color-scheme:dark}
+  --hoja:#d9a066;--hoja2:#8a6a42;--brazo:#6aa5ff;--guia:#a89cff;--rueda:#ef6a55;--muro:#3a3631;--muro2:#58524a;--piston:#e07a4f;--resorte:#6fd19a;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:13px/1.45 var(--f-body);margin:0;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
@@ -125,9 +125,12 @@ const V=[
   P:g=>[['yp','Plano de la hoja (cerrada)',-10,g.E+5,.5,g.E-4]]}];
 /* Maxi 6/12: pistones a gas en todas (baratos, sin contrapesos): punto fijo en la jamba o la pared (y desde la cara de adentro, z desde el piso) y punto en la hoja (desde su borde de arriba).
    Valores de partida: la mejor ubicación que encontró la búsqueda (botón «Buscar mejor ubicación»), con la hoja de 66 kg. */
+/* Maxi 6/12 «¿y con resortes?»: resortes de tracción (o cable que pasa por una roldana en el punto fijo y sigue a un resorte a lo largo de la pared). Valores de partida: los de la búsqueda. */
+const RDEF={bra:[18.5,240,108,0],ele:[-3,255,117.6,0],can:[1,156,196,2],ret:[1,144,196,2],cua:[-15,186,147,2],pis:[37,276,35,2]};
 const PDEF={bra:[18.5,11,108,0],ele:[-11,48,70,2],can:[5,72,49,2],ret:[1,88,182,2],cua:[1,80,49,2],pis:[33,92,40,2]};
-for(const v of V){const P0=v.P,d=PDEF[v.id];v.P=g=>[...P0(g),['jy','Pistón fijo: y (− adentro, + hacia afuera)',-15,g.E+5,.5,d[0]],['jz','Pistón fijo: altura',0,265,.5,d[1]],['qs','Pistón en la hoja: desde arriba',0,g.X,.5,d[2]],['qn','Pistón en la hoja: corrimiento (adentro +)',-6,10,.5,d[3]],['nP','Pistones',1,4,1,2],['prog','Progresión del pistón (×)',1,1.6,.05,1.3]];
-  v.extra=[...(v.extra||[]),['Buscar mejor ubicación del pistón',(g,val)=>{const b=buscarPiston(v,g);if(b)Object.assign(val,b);}]];}
+for(const v of V){const P0=v.P,d=PDEF[v.id];v.P=g=>[...P0(g),['jy','Pistón fijo: y (− adentro, + hacia afuera)',-15,g.E+5,.5,d[0]],['jz','Pistón fijo: altura',0,265,.5,d[1]],['qs','Pistón en la hoja: desde arriba',0,g.X,.5,d[2]],['qn','Pistón en la hoja: corrimiento (adentro +)',-6,10,.5,d[3]],['nP','Pistones',1,4,1,2],['prog','Progresión del pistón (×)',1,1.6,.05,1.3],
+    ['ry','Resorte fijo: y (− adentro, + hacia afuera)',-15,g.E+10,.5,RDEF[v.id][0]],['rz','Resorte fijo: altura',0,330,.5,RDEF[v.id][1]],['rs','Resorte en la hoja: desde arriba',0,g.X,.5,RDEF[v.id][2]],['rn','Resorte en la hoja: corrimiento (adentro +)',-6,10,.5,RDEF[v.id][3]],['nR','Resortes',1,4,1,2]];
+  v.extra=[...(v.extra||[]),['Buscar mejor ubicación del pistón',(g,val)=>{const b=buscarPiston(v,g);if(b)Object.assign(val,b);}],['Buscar mejor ubicación del resorte',(g,val)=>{const b=buscarResorte(v,g);if(b)Object.assign(val,b);}]];}
 
 const LS=k=>{try{return JSON.parse(localStorage.getItem('hm-mec2-'+k)||'null');}catch(e){return null;}};
 const SS=(k,v)=>{try{localStorage.setItem('hm-mec2-'+k,JSON.stringify(v));}catch(e){}};
@@ -152,7 +155,7 @@ function analizar(v,g){const C=config(v,g),R=resolver(C.cons,C.T0),ps=R.poses;le
   const cg=q=>P(q.T,q.th,g.X/2,0)[1];out.dCG=cg(fin)-cg(ps[0]);
   if(C.guia||C.riel){const s=(C.guia||C.riel).s;const zs=ps.map(q=>P(q.T,q.th,s,0));out.rec=C.guia?[Math.min(...zs.map(p=>p[1])),Math.max(...zs.map(p=>p[1]))]:[Math.min(...zs.map(p=>p[0])),Math.max(...zs.map(p=>p[0]))];}
   out.brazos=C.cons.filter(c=>c.t==='L').map(c=>c.L);
-  if(!R.traba)out.pist=pistones(v,g,ps);
+  if(!R.traba){out.pist=pistones(v,g,ps);out.res=resortes(v,g,ps);}
   return out;}
 
 /* pistones (trabajo virtual): el pistón empuja a lo largo de su eje; con la hoja a θ, F·dL/dθ tiene que igualar m·g·dz/dθ del centro de la hoja.
@@ -173,6 +176,23 @@ function pistones(v,g,ps){const p=v.val,m=peso(g).kg,J=[p.jy,p.jz],G0=pistGeo(ps
   const out={m,Lmin:R.Lmin,Lmax:R.Lmax,st:R.st,crece:R.crece,J};if(!R.best||!R.crece)return {...out,sirve:false};
   const b=R.best;return {...out,sirve:true,F1:b.F1,netoMax:b.netoMax,netoMin:b.netoMin,neto0:b.neto0,curva:G0.th.map((t,i)=>({th:t,Ts:b.F1*R.A[i],Tg:R.B[i]}))};}
 function cruzaDintel(ps,g,J,qs,qn){for(let i=0;i<ps.length;i+=12){const Q=P(ps[i].T,ps[i].th,qs,qn);for(let f=.1;f<.95;f+=.1){const y=J[0]+(Q[0]-J[0])*f,z=J[1]+(Q[1]-J[1])*f;if(y>=0&&y<=g.E&&z>g.Hv)return true;}}return false;}
+/* resortes: F = k·(L − L0), tiran (L tiene que achicarse al abrir). k y L0 por mínimos cuadrados sobre lo que sobra o falta en el borde de abajo.
+   L0 puede ser chico o negativo: entonces el resorte va con cable y roldana en el punto fijo, a lo largo de la pared (estiramiento = L − L0). */
+const RES_EST=125,RES_F=1500;/* resortes de portón de garage: hasta ~1500 N */
+function resFit(G0,m,nR){const n=G0.th.length,Wn=m*9.81,a=G0.dL.map((d,i)=>nR*(-d)/Math.max(G0.db[i],1e-6)),B=G0.dz.map((d,i)=>Wn*d/Math.max(G0.db[i],1e-6));
+  let s11=0,s12=0,s22=0,t1=0,t2=0;for(let i=0;i<n;i++){const u=a[i]*G0.L[i],w=-a[i];s11+=u*u;s12+=u*w;s22+=w*w;t1+=u*B[i];t2+=w*B[i];}
+  const det=s11*s22-s12*s12;if(Math.abs(det)<1e-9)return null;const k=(t1*s22-t2*s12)/det,c=(s11*t2-s12*t1)/det;if(!(k>0))return null;const L0=c/k;
+  const Lmin=Math.min(...G0.L),Lmax=Math.max(...G0.L),achica=G0.dL.slice(Math.floor(n/20)).every(x=>x<0);
+  const net=a.map((ai,i)=>ai*(k*G0.L[i]-c)-B[i]);return {k,L0,Lmin,Lmax,achica,net,netoMin:Math.min(...net),netoMax:Math.max(...net),neto0:net[0],Fmin:k*(Lmin-L0),Fmax:k*(Lmax-L0),curva:G0.th.map((t,i)=>({th:t,Ts:a[i]*(k*G0.L[i]-c),Tg:B[i]}))};}
+function resortes(v,g,ps){const p=v.val,m=peso(g).kg,J=[p.ry,p.rz],G0=pistGeo(ps,g,J,p.rs,p.rn),f=resFit(G0,m,p.nR);
+  if(!f||!f.achica||f.Lmin<=f.L0+3)return {sirve:false,J,achica:f?f.achica:G0.dL.slice(9).every(x=>x<0)};return {sirve:true,J,...f};}
+function enMuro(g,J){return J[0]>=0&&J[0]<=g.E&&J[1]>g.Hv;}
+function buscarResorte(v,g){const ps=v.A&&v.A.R.poses;if(!ps||v.A.R.traba)return null;const p=v.val,m=peso(g).kg;let best=null;
+  const ok=(f,J,qs,qn)=>f&&f.achica&&f.Lmin>f.L0+3&&f.Lmax-f.L0<=RES_EST&&f.Fmax<=RES_F&&!enMuro(g,J)&&!(J[0]<0&&J[1]>g.Hc-5)&&!cruzaDintel(ps,g,J,qs,qn);
+  {const J=[p.ry,p.rz],f=resFit(pistGeo(ps,g,J,p.rs,p.rn,2),m,p.nR);if(ok(f,J,p.rs,p.rn))best={c:Math.max(f.netoMax,-f.netoMin)+Math.max(0,f.neto0)*3,ry:p.ry,rz:p.rz,rs:p.rs,rn:p.rn};}
+  for(let qs=0;qs<=g.X;qs+=7)for(let jy=-15;jy<=g.E+8;jy+=4)for(let jz=0;jz<=330;jz+=8){const J=[jy,jz];if(enMuro(g,J)||(jy<0&&jz>g.Hc-5))continue;const f=resFit(pistGeo(ps,g,J,qs,2,2),m,p.nR);
+    if(!ok(f,J,qs,2))continue;const c=Math.max(f.netoMax,-f.netoMin)+Math.max(0,f.neto0)*3;if(!best||c<best.c)best={c,ry:jy,rz:jz,rs:qs,rn:2};}
+  return best?{ry:best.ry,rz:best.rz,rs:best.rs,rn:best.rn}:null;}
 function buscarPiston(v,g){const ps=v.A&&v.A.R.poses;if(!ps||v.A.R.traba)return null;const p=v.val,m=peso(g).kg;let best=null;
   {const G0=pistGeo(ps,g,[p.jy,p.jz],p.qs,p.qn,2),R=pistFuerza(G0,m,p.nP,p.prog);if(R.crece&&R.best&&R.Lmax>=2*R.st+8&&R.Lmax<=160&&!cruzaDintel(ps,g,[p.jy,p.jz],p.qs,p.qn))best={c:R.best.cost,jy:p.jy,jz:p.jz,qs:p.qs,qn:p.qn};}
   for(let qs=0;qs<=g.X;qs+=7)for(let jy=-11;jy<=g.E;jy+=4)for(let jz=0;jz<=260;jz+=8){const J=[jy,jz],G0=pistGeo(ps,g,J,qs,2,2),R=pistFuerza(G0,m,p.nP,p.prog);
@@ -203,6 +223,9 @@ function svgSec(v,g,A,ang){const W_=VB.x1-VB.x0,H_=VB.z1-VB.z0,Tl=g.Hv-2;let s=`
       else o+=`<circle cx="${sx(p[0])}" cy="${sz(p[1])}" r="3.2" fill="var(--rueda)"/>`;}
     if(A.pist){const p=v.val,J=[p.jy,p.jz],Q=P(q.T,q.th,p.qs,p.qn);const L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,cu=A.pist.Lmin*.55;
       o+=`<line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(J[0]+ux*cu)}" y2="${sz(J[1]+uz*cu)}" stroke="var(--piston)" stroke-width="4"/><line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(Q[0])}" y2="${sz(Q[1])}" stroke="var(--piston)" stroke-width="1.4"/><circle cx="${sx(J[0])}" cy="${sz(J[1])}" r="2.4" fill="var(--piston)"/><circle cx="${sx(Q[0])}" cy="${sz(Q[1])}" r="2.4" fill="var(--piston)"/>`;}
+    if(A.res){const p=v.val,J=[p.ry,p.rz],Q=P(q.T,q.th,p.rs,p.rn),L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,nx=-uz,nz=ux,N=14;let d=`M${sx(J[0])} ${sz(J[1])}`;
+      for(let i=1;i<N;i++){const t=i/N,w=(i%2?1:-1)*2.2;d+=` L${sx(J[0]+ux*L*t+nx*w).toFixed(1)} ${sz(J[1]+uz*L*t+nz*w).toFixed(1)}`;}d+=` L${sx(Q[0])} ${sz(Q[1])}`;
+      o+=`<path d="${d}" fill="none" stroke="var(--resorte)" stroke-width="1.3"/><rect x="${sx(J[0])-2.2}" y="${sz(J[1])-2.2}" width="4.4" height="4.4" fill="var(--resorte)"/>`;}
     for(const G0 of A.C.piv)o+=`<circle cx="${sx(G0[0])}" cy="${sz(G0[1])}" r="3.4" fill="var(--brazo)"/>`;
     return o;};
   s+=draw(ps[0],true);if(!A.R.traba&&ps.length)s+=draw(ps[ps.length-1],true);
@@ -241,7 +264,7 @@ function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=+$('gAng').value;el.quer
   if(A.rec)h+=`<span class="w">${A.C.guia?'Guía: la rueda va de':'Riel: la rueda va de'} ${fm(A.rec[0])} a ${fm(A.rec[1])}${A.C.riel?' (desde la cara de adentro, − es adentro)':' de altura'}</span>`;
   const pk=peso(g);if(false){const Jt=pk.kg*9.81*A.dCG/100;h+=`<span class="w">Para equilibrarla hay que guardar ${Jt.toFixed(0)} J en resortes o contrapesos (${pk.kg.toFixed(0)} kg × ${fm(A.dCG)})${A.rec&&A.C.guia?`; contrapeso en la rueda ≈ ${(pk.kg*A.dCG/(A.rec[1]-A.rec[0])).toFixed(0)} kg en total`:''}.</span>`;}
   if(A.pist&&A.R.traba==null){const p=A.pist,ok=p.Lmax>=2*p.st+8&&p.Lmax<=160,kg=x=>(Math.abs(x)/9.81).toFixed(0);
-    h+=`<span class="w" style="margin-top:4px">Pistón: fijo a ${fm(p.J[1])} de altura${p.J[0]<0?`, ${fm(-p.J[0])} hacia adentro de la cara del muro`:p.J[0]<=g.E?`, en la jamba a ${fm(p.J[0])} de la cara de adentro`:''}; en la hoja a ${fm(v.val.qs)} de su borde de arriba</span>`;
+    h+=`<span class="w" style="margin-top:4px">Pistón: fijo a ${fm(p.J[1])} de altura${p.J[0]<0?`, ${fm(-p.J[0])} hacia adentro de la cara del muro`:p.J[1]>g.Hv?`, en la cara de afuera del muro, arriba del vano`:p.J[0]<=g.E?`, en la jamba a ${fm(p.J[0])} de la cara de adentro`:''}; en la hoja a ${fm(v.val.qs)} de su borde de arriba</span>`;
     if(!p.sirve)h+=`<span class="w bad">Así no sirve: ${p.crece?'no hay fuerza que la sostenga abierta':'el pistón se acorta al abrir (frena en vez de ayudar)'}. Movelo o probá «Buscar mejor ubicación».</span>`;
     else{h+=`<span class="w"><b>${v.val.nP} pistones de ${p.F1} N cada uno</b> (hoja de ${p.m.toFixed(0)} kg; fuerza nominal con el pistón extendido)</span>`;
       h+=`<span>Largo ${fm(p.Lmin)} a ${fm(p.Lmax)}</span><span>Carrera ${fm(p.st)}</span>`;
@@ -249,6 +272,14 @@ function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=+$('gAng').value;el.quer
       h+=`<span class="w">${p.neto0<=0?'Cerrada queda quieta':'Cerrada, los pistones la empujan a abrir: hace falta pestillo'}. En el borde de abajo: ${p.netoMin<-1?`en el peor punto hay que empujar ${p.netoMin.toFixed(0).replace('-','')} N (${kg(p.netoMin)} kg)`:'nunca hay que empujar'}${p.netoMax>1?`; en el peor punto sube sola con ${p.netoMax.toFixed(0)} N (${kg(p.netoMax)} kg)`:''}.</span>`;}
     if(p.sirve)el.querySelector('.chart').innerHTML=chartPist(A);else el.querySelector('.chart').innerHTML='';}
   else el.querySelector('.chart').innerHTML='';
+  if(A.res&&A.R.traba==null){const r=A.res,kg=x=>(Math.abs(x)/9.81).toFixed(0),J=r.J;
+    h+=`<span class="w" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:4px">Resorte: fijo a ${fm(J[1])} de altura${J[0]<0?`, ${fm(-J[0])} hacia adentro de la cara del muro`:J[1]>g.Hv?`, en la cara de afuera del muro, arriba del vano`:J[0]<=g.E?`, en la jamba a ${fm(J[0])} de la cara de adentro`:`, afuera`}; en la hoja a ${fm(v.val.rs)} de su borde de arriba</span>`;
+    if(!r.sirve)h+=`<span class="w bad">Así no sirve: ${r.achica?'no hay resorte que la equilibre en esa posición':'la distancia se alarga al abrir (el resorte frenaría)'}. Movelo o probá «Buscar mejor ubicación del resorte».</span>`;
+    else if(r.Lmax-r.L0>RES_EST||r.Fmax>RES_F)h+=`<span class="w bad">Para equilibrarla así haría falta ${r.Lmax-r.L0>RES_EST?`un resorte que estire ${fm(r.Lmax-r.L0)} (casi fuerza constante: eso es un contrapeso, no un resorte)`:`${r.Fmax.toFixed(0)} N por resorte`}. No hay resorte práctico en esta variante con estos nodos.</span>`;
+    else{const est0=r.Lmin-r.L0,est1=r.Lmax-r.L0,cable=r.L0<20||est1>r.L0;
+      h+=`<span class="w"><b>${v.val.nR} resortes de ${(r.k/10).toFixed(2).replace('.',',')} N/mm</b> (${(r.k).toFixed(1).replace('.',',')} N por cm), de ${r.Fmin.toFixed(0)} a ${r.Fmax.toFixed(0)} N cada uno</span>`;
+      h+=`<span class="w">Estiramiento de ${fm(est0)} (abierta) a ${fm(est1)} (cerrada)${cable?`: más de lo que estira un resorte de ese largo, así que va con cable por una roldana en el punto fijo y el resorte a lo largo de la pared (resorte de por lo menos ${fm(est1)} de largo libre)`:`; resorte de ${fm(r.L0)} de largo libre entre ganchos`}</span>`;
+      h+=`<span class="w">${r.neto0<=0?'Cerrada queda quieta':'Cerrada, los resortes la empujan a abrir: hace falta pestillo'}. En el borde de abajo: ${r.netoMin<-1?`en el peor punto hay que empujar ${r.netoMin.toFixed(0).replace('-','')} N (${kg(r.netoMin)} kg)`:'nunca hay que empujar'}${r.netoMax>1?`; en el peor punto sube sola con ${r.netoMax.toFixed(0)} N (${kg(r.netoMax)} kg)`:''}.</span>`;}}
   R.innerHTML=h;}
 function actPeso(){const p=peso(G());$('peso').textContent=`Hoja: ${p.kg.toFixed(0)} kg (madera ${p.mad.toFixed(0)}, vidrio ${p.vid.toFixed(0)}, herrajes 4)`;}
 document.querySelectorAll('.glob input[type=number]').forEach(i=>i.addEventListener('change',()=>{actPeso();for(const v of V)calc(v);}));
