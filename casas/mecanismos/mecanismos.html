@@ -51,6 +51,7 @@ label.n input{width:76px;font:12px var(--f-mono);padding:2px 4px;background:var(
 .chart{padding:0 10px 6px}.chart svg{background:none;max-width:520px}
 .leg{font:11px var(--f-mono);color:var(--muted);padding:0 10px 4px}
 footer{margin-top:16px;color:var(--muted);font-size:12px;max-width:80ch}
+.est{margin:0 0 4px;font-size:13px;font-weight:600}.est.ok{color:var(--ok)}.est.bad{color:var(--bad)}
 </style>
 
 <header>
@@ -145,17 +146,19 @@ const RDEF={bra:[17,200,70,2],ele:[-3,256,56,2],can:[1,156,196,2],ret:[1,144,196
 const PDEF={bra:[9,60,77,2],ele:[-11,252,21,2],can:[1,120,140,2],ret:[1,102,182,2],cua:[1,144,7,2],pis:[25,102,14,2]};
 for(const v of V){const P0=v.P,d=PDEF[v.id];v.P=g=>[...P0(g),['jy','Pistón fijo: y (− adentro, + hacia afuera)',-15,g.E+5,.5,d[0]],['jz','Pistón fijo: altura',0,265,.5,d[1]],['qs','Pistón en la hoja: desde arriba',0,g.X,.5,d[2]],['qn','Pistón en la hoja: corrimiento (adentro +)',-6,10,.5,d[3]],['nP','Pistones',1,4,1,2],
     ['ry','Resorte fijo: y (− adentro, + hacia afuera)',-15,g.E+10,.5,RDEF[v.id][0]],['rz','Resorte fijo: altura',0,330,.5,RDEF[v.id][1]],['rs','Resorte en la hoja: desde arriba',0,g.X,.5,RDEF[v.id][2]],['rn','Resorte en la hoja: corrimiento (adentro +)',-6,10,.5,RDEF[v.id][3]],['nR','Resortes',1,4,1,2]];
-  v.extra=[...(v.extra||[]),['Óptimo con resortes',(g,val)=>{Object.assign(val,OPTSIN(v,'res'));verEqLater(v);}],['Óptimo con pistones',(g,val)=>{Object.assign(val,OPTSIN(v,'pist'));verEqLater(v);}],['Buscar mejor ubicación del pistón',(g,val)=>{const b=buscarPiston(v,g);if(b)Object.assign(val,b);}],['Buscar mejor ubicación del resorte',(g,val)=>{const b=buscarResorte(v,g);if(b)Object.assign(val,b);}],['Probar error de obra (±5 mm)',()=>{v.tol={key:JSON.stringify(v.val),msg:tolerancia(v)};}]];}
+  v.extra=[...(v.extra||[]),['Buscar mejor ubicación del pistón',(g,val)=>{const b=buscarPiston(v,g);if(b)Object.assign(val,b);}],['Buscar mejor ubicación del resorte',(g,val)=>{const b=buscarResorte(v,g);if(b)Object.assign(val,b);}],['Probar error de obra (±5 mm)',()=>{v.tol={key:JSON.stringify(v.val),msg:tolerancia(v)};}]];}
 
-const LS=k=>{try{return JSON.parse(localStorage.getItem('hm-mec4-'+k)||'null');}catch(e){return null;}};
-const SS=(k,v)=>{try{localStorage.setItem('hm-mec4-'+k,JSON.stringify(v));}catch(e){}};
+const LS=k=>{try{return JSON.parse(localStorage.getItem('hm-mec5-'+k)||'null');}catch(e){return null;}};
+const SS=(k,v)=>{try{localStorage.setItem('hm-mec5-'+k,JSON.stringify(v));}catch(e){}};
 /* Maxi 6/12 «encontrá vos el punto óptimo de cada variable»: búsqueda (al azar + ajuste fino) de todos los nodos del mecanismo y del actuador, por separado con resortes y con pistones,
    minimizando la fuerza de mano que sobra o falta en el peor punto (borde de abajo), sin choques, sin trabarse y perdiendo como mucho 6 cm de altura (la 1 penaliza la altura perdida).
    cr/cp: esa fuerza en N con la hoja de 66 kg. */
-/* Óptimos recalculados el 7/12 con los chequeos de capas, choques y apoyos, cerrada y abierta con 2 kg de margen, mano ≤ 5 kg y ±5 mm de error de obra en cada medida.
-   «no»: no encontré ubicación que cumpla todo; quedan los valores más cercanos. */
-const OPTSIN=(v,k)=>{const o={...OPT[v.id][k]};delete o.no;return o;},OPTDEF=v=>OPT[v.id].res.no&&!OPT[v.id].pist.no?'pist':'res';
-const OPT={"bra":{"res":{"yp":0,"r":73.04,"a":26.7,"py":-3.22,"pz":21.21,"eq":"res","no":true},"cr":null,"pist":{"yp":0,"r":40.06,"a":24.65,"py":-2.99,"pz":24.57,"jy":-9.0,"jz":252.0,"qs":7,"qn":2,"eq":"pist","no":true},"cp":297.9},"ele":{"res":{"yp":-12,"r":63.58,"a":26.2,"py":5.45,"pz":23.28,"eq":"res","no":true},"cr":null,"pist":{"yp":-7.05,"r":62.62,"a":26.2,"py":4.38,"pz":18.67,"jy":-9.0,"jz":252.0,"qs":7,"qn":2,"eq":"pist","no":true},"cp":228.9},"can":{"res":{"yp":17.69,"st":1.79,"a":161.0,"py":-23.37,"pz":166.14,"eq":"res","no":true},"cr":null,"pist":{"yp":35.48,"st":0.75,"a":196,"py":-5.22,"pz":128.88,"jy":30.0,"jz":132.0,"qs":112,"qn":2,"eq":"pist","no":true},"cp":null},"ret":{"res":{"yp":2.31,"st":0,"a":139.61,"py":9.96,"pz":160.67,"eq":"res","no":true},"cr":null,"pist":{"yp":35.48,"st":0.75,"a":196,"py":-5.22,"pz":128.88,"jy":30.0,"jz":132.0,"qs":112,"qn":2,"eq":"pist","no":true},"cp":null},"cua":{"res":{"yp":0.55,"s1":9.82,"y1":-15,"z1":176.08,"s2":196,"y2":-4.64,"z2":182.27,"n":6.55,"eq":"res","no":true},"cr":null,"pist":{"yp":1.68,"s1":9.82,"y1":-14.73,"z1":163.98,"s2":98.65,"y2":-7.05,"z2":180.57,"n":6.52,"jy":33.0,"jz":198.0,"qs":14,"qn":2,"eq":"pist","no":true},"cp":55.4},"pis":{"res":{"yp":25.74,"eq":"res","no":true},"cr":null,"pist":{"yp":2.77,"jy":0.0,"jz":126.0,"qs":28,"qn":2,"eq":"pist","no":true},"cp":209.1}};
+/* Óptimos recalculados el 7/12 con pestillo: capas, choques y apoyos, abierta se sostiene con 2 kg de margen, mano ≤ 5 kg, abierta pierde ≤ 6 cm de paso
+   y ±5 mm de error de obra en cada medida. «no»: descartada, con el motivo; quedan los valores más cercanos. */
+const OPTSIN=(v,k)=>{const o={...OPT[v.id][k]};delete o.no;return o;},OPTDEF=v=>OPT[v.id].res.no?'pist':'res';
+/* estado de cada variante para el encabezado de su tarjeta */
+const ESTADO=v=>{const r=OPT[v.id].res.no,p=OPT[v.id].pist.no;if(!r||!p)return `<p class="est ok">Sirve ${!p&&!r?'con pistones y con resortes':!p?'con pistones':'con resortes'}${r&&!p?' · con resortes: '+r:''}${p&&!r?' · con pistones: '+p:''}</p>`;return `<p class="est bad">Descartada · con pistones: ${p} · con resortes: ${r}</p>`;};
+const OPT={"bra":{"res":{"yp":0,"r":73.06,"a":26.7,"py":-3.22,"pz":21.21,"eq":"res","no":"ningún resorte de catálogo sirve"},"pist":{"yp":1.03,"r":40,"a":23.18,"py":-5.49,"pz":20.32,"jy":0.0,"jz":138.0,"qs":119,"qn":2,"eq":"pist","no":"abierta pierde 26 cm de paso"}},"ele":{"res":{"yp":-7.05,"r":62.62,"a":26.2,"py":4.38,"pz":18.67,"eq":"res","no":"ningún resorte de catálogo sirve"},"pist":{"yp":-7.29,"r":60,"a":25.57,"py":4.46,"pz":17.04,"jy":-9.0,"jz":252.0,"qs":7,"qn":2,"eq":"pist","no":"la mano tiene que hacer hasta 20 kg"}},"can":{"res":{"yp":9.06,"st":1.36,"a":104.81,"py":-11.61,"pz":162.23,"ry":-3.0,"rz":180.0,"rs":105,"rn":2,"eq":"res","no":"con 5 mm de error de obra el cable roza el eje de la rueda o un perno"},"pist":{"yp":36.19,"st":0.62,"a":193.37,"py":-0.33,"pz":159.74,"jy":15.0,"jz":102.0,"qs":28,"qn":2,"eq":"pist","no":"falla con 5 mm de error de obra (2 casos)"}},"ret":{"res":{"yp":37,"st":0.57,"a":83.67,"py":-24.81,"pz":171.81,"ry":12.0,"rz":186.0,"rs":84,"rn":2,"eq":"res","no":"con 5 mm de error de obra el cable roza el eje de la rueda o un perno"},"pist":{"yp":29.24,"st":1.23,"a":30,"py":-40,"pz":162.36,"jy":9.0,"jz":120.0,"qs":35,"qn":2,"eq":"pist"}},"cua":{"res":{"yp":1.68,"s1":9.82,"y1":-14.73,"z1":163.98,"s2":98.65,"y2":-7.05,"z2":180.57,"n":6.52,"eq":"res","no":"ningún resorte de catálogo sirve"},"pist":{"yp":0.59,"s1":9.82,"y1":-11.32,"z1":186.47,"s2":189.7,"y2":-4.92,"z2":185.89,"n":7.01,"jy":42.0,"jz":198.0,"qs":7,"qn":2,"eq":"pist"}},"pis":{"res":{"yp":2.77,"eq":"res","no":"ningún resorte de catálogo sirve"},"pist":{"yp":31.1,"jy":21.0,"jz":108.0,"qs":14,"qn":2,"eq":"pist","no":"la mano tiene que hacer hasta 6 kg"}}};
 const resGeo=(A,J,L)=>{const r=A.res,C=r.Lmax+5,d=C-L,H=r.Lmax+68.5-r.L0;return {top:[J[0],J[1]-d],anc:[J[0],J[1]-H],H};};
 for(const v of V){const d=Object.fromEntries(v.P(G()).map(p=>[p[0],p[5]]));v.val={...d,...OPTSIN(v,OPTDEF(v)),...(LS(v.id)||{})};}
 
@@ -308,8 +311,10 @@ function svgSec(v,g,A,ang){const W_=VB.x1-VB.x0,H_=VB.z1-VB.z0,Tl=g.Hv-2;let s=`
     if(ghost)return o;
     for(const c of A.C.cons){const p=P(q.T,q.th,c.p[0],c.p[1]);if(c.t==='L')o+=`<line x1="${sx(c.G[0])}" y1="${sz(c.G[1])}" x2="${sx(p[0])}" y2="${sz(p[1])}" stroke="var(--brazo)" stroke-width="2.4"/><circle cx="${sx(p[0])}" cy="${sz(p[1])}" r="2.4" fill="var(--panel)" stroke="var(--brazo)" stroke-width="1.2"/>`;
       else o+=`<circle cx="${sx(p[0])}" cy="${sz(p[1])}" r="3.2" fill="var(--rueda)"/>`;}
-    if(A.pist&&EQ(v)==='pist'){const p=v.val,J=[p.jy,p.jz],Q=P(q.T,q.th,p.qs,p.qn);const L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,cu=Math.min(L,A.pist.sirve?A.pist.Lext-A.pist.S-3:A.pist.Lmin*.55);
-      o+=`<line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(J[0]+ux*cu)}" y2="${sz(J[1]+uz*cu)}" stroke="var(--piston)" stroke-width="4"/><line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(Q[0])}" y2="${sz(Q[1])}" stroke="var(--piston)" stroke-width="1.4"/><circle cx="${sx(J[0])}" cy="${sz(J[1])}" r="2.4" fill="var(--piston)"/><circle cx="${sx(Q[0])}" cy="${sz(Q[1])}" r="2.4" fill="var(--piston)"/>`;}
+    /* sólo se dibuja un pistón real: si no hay uno de catálogo que sirva, no se dibuja nada (antes se inventaba el cuerpo). Fuera de su carrera, en rojo. */
+    if(A.pist&&A.pist.sirve&&EQ(v)==='pist'){const p=v.val,J=[p.jy,p.jz],Q=P(q.T,q.th,p.qs,p.qn);const L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,cu=A.pist.Lext-A.pist.S-3,fuera=L>A.pist.Lext+.5||L<A.pist.Lext-A.pist.S-.5,col=fuera?'var(--bad)':'var(--piston)';
+      if(fuera)o+=`<text x="${sx(J[0])}" y="${sz(J[1])-6}" font-size="11" fill="var(--bad)">pistón fuera de carrera</text>`;
+      o+=`<line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(J[0]+ux*cu)}" y2="${sz(J[1]+uz*cu)}" stroke="${col}" stroke-width="4"/><line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(Q[0])}" y2="${sz(Q[1])}" stroke="${col}" stroke-width="1.4"/><circle cx="${sx(J[0])}" cy="${sz(J[1])}" r="2.4" fill="var(--piston)"/><circle cx="${sx(Q[0])}" cy="${sz(Q[1])}" r="2.4" fill="var(--piston)"/>`;}
     if(A.res&&A.res.sirve&&EQ(v)==='res'){const p=v.val,J=[p.ry,p.rz],Q=P(q.T,q.th,p.rs,p.rn),L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),G2=resGeo(A,J,L),N=16;
       /* cable de la hoja a la roldana, baja por la pared hasta el resorte, y el resorte hasta su anclaje fijo */
       let d=`M${sx(G2.top[0])} ${sz(G2.top[1])}`;for(let i=1;i<N;i++){const t=i/N,w=(i%2?1:-1)*2.4;d+=` L${sx(G2.top[0]+w).toFixed(1)} ${sz(G2.top[1]+(G2.anc[1]-G2.top[1])*t).toFixed(1)}`;}d+=` L${sx(G2.anc[0])} ${sz(G2.anc[1])}`;
@@ -319,6 +324,7 @@ function svgSec(v,g,A,ang){const W_=VB.x1-VB.x0,H_=VB.z1-VB.z0,Tl=g.Hv-2;let s=`
     return o;};
   s+=draw(ps[0],true);if(!A.R.traba&&ps.length)s+=draw(ps[ps.length-1],true);
   const k=Math.min(ps.length-1,Math.round(ang*2));s+=draw(ps[k],false);
+  {const esP=EQ(v)==='pist',act=esP?A.pist:A.res;if(!(act&&act.sirve))s+=`<text x="${sx(-60)}" y="${sz(30)}" font-size="12" fill="var(--bad)" text-anchor="middle">sin ${esP?'pistón':'resorte'}: ningún modelo de catálogo sirve acá</text>`;}
   if(A.R.traba!=null&&ang>A.R.traba)s+=`<text x="0" y="${sz(140)}" font-size="13" fill="var(--bad)" text-anchor="middle" font-weight="600">se traba a ${A.R.traba.toFixed(0)}°</text>`;
   return s+'</svg>';}
 
@@ -330,7 +336,7 @@ function chartPist(A,cv){const c=cv||A.pist.curva,mx=Math.max(...c.map(x=>Math.m
 /* ---------- tarjetas ---------- */
 const grid=$('grid'),cards={};
 function armar(){grid.innerHTML='';const g=G();
-  for(const v of V){const el=document.createElement('article');el.className='card';el.innerHTML=`<div class="hd"><h2>${v.tit}</h2><button class="b" data-vista title="Ver esta variante en 3D (una por vez, para no cargar la máquina)">3D</button><button class="b" data-ocultar title="Esconder esta variante">Esconder</button></div><div class="sv"></div><div class="ctl"></div><div class="abajo"><p class="txt">${v.txt}</p><div class="res"></div><div class="chart"></div></div>`;
+  for(const v of V){const el=document.createElement('article');el.className='card';el.innerHTML=`${ESTADO(v)}<div class="hd"><h2>${v.tit}</h2><button class="b" data-vista title="Ver esta variante en 3D (una por vez, para no cargar la máquina)">3D</button><button class="b" data-ocultar title="Esconder esta variante">Esconder</button></div><div class="sv"></div><div class="ctl"></div><div class="abajo"><p class="txt">${v.txt}</p><div class="res"></div><div class="chart"></div></div>`;
     v.vista=v.vista||'corte';el.querySelector('[data-vista]').addEventListener('click',()=>{if(v.vista==='3d')cerrar3D(v);else{for(const o of V)if(o!==v&&o.vista==='3d')cerrar3D(o);v.vista='3d';cards[v.id].querySelector('[data-vista]').textContent='Corte';pintar(v);}});
     el.querySelector("[data-ocultar]").addEventListener("click",()=>{OC[v.id]=1;SS("ocultas",OC);verVis();});
     const ctl=el.querySelector('.ctl');
@@ -344,7 +350,9 @@ function armar(){grid.innerHTML='';const g=G();
           d.querySelector('[data-d=Fv]').textContent=D.modo==='acomp'?`${D.F}°/s`:`${D.F} N`;}});
       d.querySelector('[data-d=F]').addEventListener('input',e=>{e.stopPropagation();v.dyn.F=+e.target.value;d.querySelector('[data-d=Fv]').textContent=v.dyn.modo==='acomp'?`${v.dyn.F}°/s`:`${v.dyn.F} N`;});}
     {const t=document.createElement('div');t.className='eq';t.innerHTML='<span>Equilibrio:</span><button class="b" data-eq="pist">Con pistones</button><button class="b" data-eq="res">Con resortes</button>';ctl.appendChild(t);
-      t.addEventListener('click',e=>{const q=e.target.dataset.eq;if(!q)return;v.val.eq=q;SS(v.id,v.val);verEq(v,el);calc(v);});}
+      t.addEventListener('click',e=>{const q=e.target.dataset.eq;if(!q)return;/* cada equilibrio tiene su propio óptimo: carga el mecanismo y el actuador juntos (Maxi 7/12) */
+        v.val={...Object.fromEntries(v.P(Gv(v)).map(p=>[p[0],p[5]])),...OPTSIN(v,q)};v.val.eq=q;SS(v.id,v.val);
+        for(const inp of ctl.querySelectorAll('input[data-k]')){inp.value=v.val[inp.dataset.k];inp.nextElementSibling.textContent=+(+v.val[inp.dataset.k]).toFixed(1);}verEq(v,el);calc(v);});}
     for(const [k,lab,mn,mx,st] of v.P(g)){const r=document.createElement('label');r.className='sl';r.dataset.grp=PK.has(k)?'pist':RK.has(k)?'res':'';r.innerHTML=`<span>${lab}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${v.val[k]}" data-k="${k}"><output>${+(+v.val[k]).toFixed(1)}</output>`;ctl.appendChild(r);}
     const fila=document.createElement('div');fila.className='fila';fila.innerHTML=`<button class="b" data-a="def">Valores de partida</button>${(v.extra||[]).map((e,i)=>`<button class="b" data-a="x${i}">${e[0]}</button>`).join('')}<button class="b" data-a="cp">Copiar valores</button>`;ctl.appendChild(fila);
     ctl.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;v.val[k]=+e.target.value;e.target.nextElementSibling.textContent=+(+e.target.value).toFixed(1);SS(v.id,v.val);calc(v);});
@@ -381,6 +389,12 @@ function dibujar3D(v,g,A,ang){const box=cards[v.id].querySelector('.sv');let t=v
   /* capas a cada lado (Maxi 7/12): de la hoja hacia la jamba, holgura, actuador, brazos, guía o riel */
   const half=(g.vano||g.W+2*capas(v))/2,ca=EQ(v)==='res'?CAPA.act_r:(v.capaP||CAPA.act_p),x0=g.W/2+CAPA.gap,nb=A.C.cons.filter(c=>c.t==='L').length,
     xA=x0+ca/2,xB=i=>x0+ca+CAPA.brazo*(i+.5),xG=x0+ca+nb*CAPA.brazo+CAPA.guia/2,LADOS=[-1,1],xs=LADOS.map(s=>s*xG);
+  /* pernos visibles (Ø2 cm) y soportes: todo punto fijo llega a algo firme. En la jamba, el perno entra en la jamba;
+     contra la cara de adentro o de afuera del muro, una planchuela atornillada al muro al costado del vano. */
+  const perno=(xa,xb,pt)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,Math.max(.5,Math.abs(xb-xa)),10),mat(0x3a3a3a));m.rotation.z=Math.PI/2;m.position.set((xa+xb)/2,pt[1],pt[0]);return m;};
+  const soporte=(sg,x,pt)=>{const y=pt[0],z=pt[1],o=[perno(x,sg*half,pt)];
+    if(y<0||y>g.E){const xa=Math.min(x,sg*(half+8)),xb=Math.max(x,sg*(half+8)),ya=y<0?y-1.5:g.E,yb=y<0?0:y+1.5;o.push(caja(xa,xb,z-4,z+4,ya,yb,0x6b6b6b));}
+    return o;};
   if(!t.est){if(t.estG){t.sc.remove(t.estG);liberar(t.estG);}const S=new THREE.Group();t.estG=S;t.sc.add(S);t.est=true;
     S.add(caja(-260,260,-1,0,-260,180,C3.piso));
     S.add(caja(-260,-half,0,g.Hc,0,g.E,C3.muro,.45),caja(half,260,0,g.Hc,0,g.E,C3.muro,.45),caja(-half,half,g.Hv,g.Hc,0,g.E,C3.muro,.6));
@@ -388,7 +402,7 @@ function dibujar3D(v,g,A,ang){const box=cards[v.id].querySelector('.sv');let t=v
     /* guías y rieles */
     if(A.C.guia&&A.rec)for(const x of xs)S.add(caja(x-1.3,x+1.3,A.rec[0]-6,Math.max(A.rec[1],A.C.piv[0][1])+4,A.C.guia.y-2.5,A.C.guia.y+2.5,C3.guia));
     if(A.C.riel&&A.rec)for(const x of xs)S.add(caja(x-1.3,x+1.3,A.C.riel.z-2.5,A.C.riel.z+2.5,A.rec[0]-6,A.rec[1]+6,C3.guia));
-    A.C.cons.filter(c=>c.t==='L').forEach((c,i)=>{for(const sg of LADOS){const m=new THREE.Mesh(new THREE.CylinderGeometry(PIN,PIN,xG-xB(i)+CAPA.guia/2+1,8),mat(0x555555));m.rotation.z=Math.PI/2;m.position.set(sg*(xB(i)+xG+CAPA.guia/2+1)/2,c.G[1],c.G[0]);S.add(m);}});}
+    A.C.cons.filter(c=>c.t==='L').forEach((c,i)=>{for(const sg of LADOS)S.add(...soporte(sg,sg*xB(i),c.G));});}
   const ps=A.R.poses;t.sc.remove(t.din);liberar(t.din);t.din=new THREE.Group();t.sc.add(t.din);
   if(ps.length){const q=ps[Math.min(ps.length-1,Math.round(ang*2))],D=t.din;
     const hoja=new THREE.Group();const b=14,e=g.T,X=g.X,Wh=g.W;
@@ -396,16 +410,16 @@ function dibujar3D(v,g,A,ang){const box=cards[v.id].querySelector('.sv');let t=v
     hoja.position.set(0,q.T[1],q.T[0]);hoja.rotation.x=-q.th;D.add(hoja);
     const w3=(pt,x)=>[x,pt[1],pt[0]];
     for(const sg of LADOS){let ib=0;const xa=sg*xA;for(const c of A.C.cons){const pt=P(q.T,q.th,c.p[0],c.p[1]);
-        if(c.t==='L'){const x=sg*xB(ib++);D.add(barra(w3(c.G,x),w3(pt,x),1.4,C3.brazo));const e=new THREE.Mesh(new THREE.CylinderGeometry(PIN,PIN,Math.abs(x)-Wh/2+.5,8),mat(0x555555));e.rotation.z=Math.PI/2;e.position.set(sg*(Math.abs(x)+Wh/2)/2,pt[1],pt[0]);D.add(e);}
-        if(c.t==='V'||c.t==='H'){const x=sg*xG,m=new THREE.Mesh(new THREE.CylinderGeometry(R_RUEDA,R_RUEDA,2.4,12),mat(C3.rueda));m.rotation.z=Math.PI/2;m.position.set(...w3(pt,x));D.add(m);const e=new THREE.Mesh(new THREE.CylinderGeometry(PIN,PIN,xG-Wh/2,8),mat(0x555555));e.rotation.z=Math.PI/2;e.position.set(sg*(xG+Wh/2)/2,pt[1],pt[0]);D.add(e);}}
+        if(c.t==='L'){const x=sg*xB(ib++);D.add(barra(w3(c.G,x),w3(pt,x),1.4,C3.brazo),perno(sg*(Wh/2-2),x+sg*.8,pt));}
+        if(c.t==='V'||c.t==='H'){const x=sg*xG,m=new THREE.Mesh(new THREE.CylinderGeometry(R_RUEDA,R_RUEDA,2.4,12),mat(C3.rueda));m.rotation.z=Math.PI/2;m.position.set(...w3(pt,x));D.add(m,perno(sg*(Wh/2-2),x,pt));}}
       const p=v.val,x=xa;
       if(EQ(v)==='pist'&&A.pist&&A.pist.sirve){const J=[p.jy,p.jz],Qp=P(q.T,q.th,p.qs,p.qn),L=Math.hypot(Qp[0]-J[0],Qp[1]-J[1]),u=[(Qp[0]-J[0])/L,(Qp[1]-J[1])/L],cu=A.pist.Lext-A.pist.S;
-        const mid=[J[0]+u[0]*Math.min(cu,L),J[1]+u[1]*Math.min(cu,L)];D.add(barra(w3(J,x),w3(mid,x),A.pist.fam.n==='14/28'?1.4:1.1,C3.piston),barra(w3(mid,x),w3(Qp,x),.6,C3.vastago));}
+        const mid=[J[0]+u[0]*Math.min(cu,L),J[1]+u[1]*Math.min(cu,L)];D.add(barra(w3(J,x),w3(mid,x),A.pist.fam.n==='14/28'?1.4:1.1,L>A.pist.Lext+.5||L<A.pist.Lext-A.pist.S-.5?0xd03030:C3.piston),barra(w3(mid,x),w3(Qp,x),.6,C3.vastago),perno(sg*(Wh/2-2),x,Qp),...soporte(sg,x,J));}
       if(EQ(v)==='res'&&A.res&&A.res.sirve){const J=[p.ry,p.rz],Qp=P(q.T,q.th,p.rs,p.rn),L=Math.hypot(Qp[0]-J[0],Qp[1]-J[1]),G2=resGeo(A,J,L);
         D.add(barra(w3(Qp,x),w3(J,x),.25,0x333333),barra(w3(J,x),w3(G2.top,x),.25,0x333333));
         const pts=[],n=40,len=G2.top[1]-G2.anc[1];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2*16;pts.push(new THREE.Vector3(x+Math.cos(a)*1.8,G2.top[1]-i/n*len,J[0]+Math.sin(a)*1.8));}
         D.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,.35,4),mat(C3.resorte)));
-        const pl=new THREE.Mesh(new THREE.TorusGeometry(2.6,.7,5,10),mat(0x555555));pl.position.set(x,J[1],J[0]);pl.rotation.y=Math.PI/2;D.add(pl);
+        const pl=new THREE.Mesh(new THREE.TorusGeometry(2.6,.7,5,10),mat(0x555555));pl.position.set(x,J[1],J[0]);pl.rotation.y=Math.PI/2;D.add(pl,perno(sg*(Wh/2-2),x,Qp),...soporte(sg,x,J),...soporte(sg,x,G2.anc));
         D.add(caja(x-4,x+4,G2.anc[1]-3,G2.anc[1],J[0]-4,J[0]+4,0x333333));}}}
   render3D(t);}
 /* ---------- dinámica (Maxi 6/12: «transformalo en un modelo dinámico, con las fuerzas y las resistencias») ----------
@@ -465,7 +479,7 @@ function pintar(v){if(cards[v.id]&&cards[v.id].hidden){if(v.vista==='3d')cerrar3
       h+=`<span class="w">Cada uno estira de ${fm(est0)} (abierta) a ${fm(est1)} (cerrada), de ${r.Fmin.toFixed(0)} a ${r.Fmax.toFixed(0)} N. Un cable va de la hoja a una roldana en el punto fijo y baja por la pared hasta el resorte; el resorte cuelga hasta su anclaje fijo a ${fm(r.J[1]-(r.Lmax+68.5-r.L0))} del piso${r.J[1]-(r.Lmax+68.5-r.L0)<3?' <b style="color:var(--bad)">(no entra: queda bajo el piso; hay que poner otra roldana y llevarlo horizontal)</b>':''}.</span>`;
       h+=`<span class="w">${r.neto0<=0?'Cerrada queda quieta':'Cerrada, los resortes la empujan a abrir: hace falta pestillo'}. En el borde de abajo: ${r.netoMin<-1?`en el peor punto hay que empujar ${r.netoMin.toFixed(0).replace('-','')} N (${kg(r.netoMin)} kg)`:'nunca hay que empujar'}${r.netoMax>1?`; en el peor punto sube sola con ${r.netoMax.toFixed(0)} N (${kg(r.netoMax)} kg)`:''}.</span>`;}}
   if(A.res&&A.res.sirve&&EQ(v)==='res'&&A.R.traba==null)el.querySelector('.chart').innerHTML=chartPist(A,A.res.curva);
-  if(A.R.traba==null&&A.zAbierta!=null){const pr=verificar(v,g),on=OPT[v.id][EQ(v)].no;if(on)pr.unshift(`con ${EQ(v)==='res'?'resortes':'pistones'} no encontré ninguna ubicación que cumpla todo`);h+=`<span class="w" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:4px"><b>Chequeos</b> (hoja de ${fm(g.W)} de ancho, ${peso(g).kg.toFixed(0)} kg): ${pr.length?`<span class="bad">${pr.join(' · ')}</span>`:'<span class="ok">pasa todos (apoyos, choques entre capas y con el muro, '+(PEST()?'cerrada con pestillo':'se queda cerrada sola')+', abierta se sostiene con 2 kg de margen, mano ≤ 5 kg)</span>'}</span>`;
+  if(A.R.traba==null&&A.zAbierta!=null){const pr=verificar(v,g),on=OPT[v.id][EQ(v)].no;if(on)pr.unshift(`descartada con ${EQ(v)==='res'?'resortes':'pistones'}: ${typeof on==='string'?on:'no cumple'} (lo que se ve son los valores más cercanos que encontré)`);h+=`<span class="w" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:4px"><b>Chequeos</b> (hoja de ${fm(g.W)} de ancho, ${peso(g).kg.toFixed(0)} kg): ${pr.length?`<span class="bad">${pr.join(' · ')}</span>`:'<span class="ok">pasa todos (apoyos, choques entre capas y con el muro, '+(PEST()?'cerrada con pestillo':'se queda cerrada sola')+', abierta se sostiene con 2 kg de margen, mano ≤ 5 kg)</span>'}</span>`;
     if(v.tol&&v.tol.key===JSON.stringify(v.val))h+=`<span class="w"><b>Error de obra:</b> ${v.tol.msg}</span>`;
     h+=`<span class="w" style="color:var(--muted)">No controla: cargas en pernos y anclajes, rozamiento interno y temperatura de los pistones, y que las libras del resorte sean a estiramiento máximo (sin verificar).</span>`;}
   R.innerHTML=h;}
