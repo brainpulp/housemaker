@@ -40,6 +40,8 @@ header p{margin:0;color:var(--muted);max-width:75ch}
 .sl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) 46px;align-items:center;gap:6px;font-size:11.5px;line-height:1.25;min-height:21px}
 .sl input{margin:0;height:16px}
 .sl span{min-width:0}.sl input{width:100%}.sl output{font:12px var(--f-mono);text-align:right}
+.eq{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font-size:12px;color:var(--muted)}.eq button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+[hidden]{display:none!important}
 .fila{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 button.b{font:12px var(--f-mono);background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 8px;cursor:pointer}
 button.b:hover{border-color:var(--ink)}button.b:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
@@ -227,9 +229,9 @@ function svgSec(v,g,A,ang){const W_=VB.x1-VB.x0,H_=VB.z1-VB.z0,Tl=g.Hv-2;let s=`
     if(ghost)return o;
     for(const c of A.C.cons){const p=P(q.T,q.th,c.p[0],c.p[1]);if(c.t==='L')o+=`<line x1="${sx(c.G[0])}" y1="${sz(c.G[1])}" x2="${sx(p[0])}" y2="${sz(p[1])}" stroke="var(--brazo)" stroke-width="2.4"/><circle cx="${sx(p[0])}" cy="${sz(p[1])}" r="2.4" fill="var(--panel)" stroke="var(--brazo)" stroke-width="1.2"/>`;
       else o+=`<circle cx="${sx(p[0])}" cy="${sz(p[1])}" r="3.2" fill="var(--rueda)"/>`;}
-    if(A.pist){const p=v.val,J=[p.jy,p.jz],Q=P(q.T,q.th,p.qs,p.qn);const L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,cu=A.pist.Lmin*.55;
+    if(A.pist&&EQ(v)==='pist'){const p=v.val,J=[p.jy,p.jz],Q=P(q.T,q.th,p.qs,p.qn);const L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,cu=A.pist.Lmin*.55;
       o+=`<line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(J[0]+ux*cu)}" y2="${sz(J[1]+uz*cu)}" stroke="var(--piston)" stroke-width="4"/><line x1="${sx(J[0])}" y1="${sz(J[1])}" x2="${sx(Q[0])}" y2="${sz(Q[1])}" stroke="var(--piston)" stroke-width="1.4"/><circle cx="${sx(J[0])}" cy="${sz(J[1])}" r="2.4" fill="var(--piston)"/><circle cx="${sx(Q[0])}" cy="${sz(Q[1])}" r="2.4" fill="var(--piston)"/>`;}
-    if(A.res){const p=v.val,J=[p.ry,p.rz],Q=P(q.T,q.th,p.rs,p.rn),L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,nx=-uz,nz=ux,N=14;let d=`M${sx(J[0])} ${sz(J[1])}`;
+    if(A.res&&EQ(v)==='res'){const p=v.val,J=[p.ry,p.rz],Q=P(q.T,q.th,p.rs,p.rn),L=Math.hypot(Q[0]-J[0],Q[1]-J[1]),ux=(Q[0]-J[0])/L,uz=(Q[1]-J[1])/L,nx=-uz,nz=ux,N=14;let d=`M${sx(J[0])} ${sz(J[1])}`;
       for(let i=1;i<N;i++){const t=i/N,w=(i%2?1:-1)*2.2;d+=` L${sx(J[0]+ux*L*t+nx*w).toFixed(1)} ${sz(J[1]+uz*L*t+nz*w).toFixed(1)}`;}d+=` L${sx(Q[0])} ${sz(Q[1])}`;
       o+=`<path d="${d}" fill="none" stroke="var(--resorte)" stroke-width="1.3"/><rect x="${sx(J[0])-2.2}" y="${sz(J[1])-2.2}" width="4.4" height="4.4" fill="var(--resorte)"/>`;}
     for(const G0 of A.C.piv)o+=`<circle cx="${sx(G0[0])}" cy="${sz(G0[1])}" r="3.4" fill="var(--brazo)"/>`;
@@ -239,25 +241,31 @@ function svgSec(v,g,A,ang){const W_=VB.x1-VB.x0,H_=VB.z1-VB.z0,Tl=g.Hv-2;let s=`
   if(A.R.traba!=null&&ang>A.R.traba)s+=`<text x="0" y="${sz(140)}" font-size="13" fill="var(--bad)" text-anchor="middle" font-weight="600">se traba a ${A.R.traba.toFixed(0)}°</text>`;
   return s+'</svg>';}
 
-function chartPist(A){const c=A.pist.curva,mx=Math.max(...c.map(x=>Math.max(x.Ts,x.Tg)),1),mn=Math.min(0,...c.map(x=>x.Ts));const W_=440,H_=120,X=th=>20+th/(Math.PI/2)*(W_-30),Y=t=>H_-14-(t-mn)/(mx-mn)*(H_-24);
+function chartPist(A,cv){const c=cv||A.pist.curva,mx=Math.max(...c.map(x=>Math.max(x.Ts,x.Tg)),1),mn=Math.min(0,...c.map(x=>x.Ts));const W_=440,H_=120,X=th=>20+th/(Math.PI/2)*(W_-30),Y=t=>H_-14-(t-mn)/(mx-mn)*(H_-24);
   const pl=k=>c.map((x,i)=>(i?'L':'M')+X(x.th).toFixed(1)+' '+Y(x[k]).toFixed(1)).join('');
   return `<svg viewBox="0 0 ${W_} ${H_}" role="img" aria-label="Momento de los pistones y del peso según la apertura"><line x1="20" x2="${W_-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--rule)"/><path d="${pl('Tg')}" fill="none" stroke="var(--hoja)" stroke-width="2"/><path d="${pl('Ts')}" fill="none" stroke="var(--piston)" stroke-width="2" stroke-dasharray="5 3"/>
-    <text x="20" y="10" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">N en el borde de abajo — peso (lleno) · pistones (cortado)</text><text x="20" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">0°</text><text x="${W_-12}" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono" text-anchor="end">90°</text></svg>`;}
+    <text x="20" y="10" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">N en el borde de abajo — peso (lleno) · ${cv?'resortes':'pistones'} (cortado)</text><text x="20" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono">0°</text><text x="${W_-12}" y="${H_-2}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono" text-anchor="end">90°</text></svg>`;}
 
 /* ---------- tarjetas ---------- */
 const grid=$('grid'),cards={};
 function armar(){grid.innerHTML='';const g=G();
   for(const v of V){const el=document.createElement('article');el.className='card';el.innerHTML=`<div class="hd"><h2>${v.tit}</h2></div><div class="top"><div class="sv"></div><div class="ctl"></div></div><div class="abajo"><p class="txt">${v.txt}</p><div class="res"></div><div class="chart"></div></div>`;
     const ctl=el.querySelector('.ctl');
-    for(const [k,lab,mn,mx,st] of v.P(g)){const r=document.createElement('label');r.className='sl';r.innerHTML=`<span>${lab}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${v.val[k]}" data-k="${k}"><output>${+(+v.val[k]).toFixed(1)}</output>`;ctl.appendChild(r);}
+    {const t=document.createElement('div');t.className='eq';t.innerHTML='<span>Equilibrio:</span><button class="b" data-eq="pist">Con pistones</button><button class="b" data-eq="res">Con resortes</button>';ctl.appendChild(t);
+      t.addEventListener('click',e=>{const q=e.target.dataset.eq;if(!q)return;v.val.eq=q;SS(v.id,v.val);verEq(v,el);pintar(v);});}
+    for(const [k,lab,mn,mx,st] of v.P(g)){const r=document.createElement('label');r.className='sl';r.dataset.grp=PK.has(k)?'pist':RK.has(k)?'res':'';r.innerHTML=`<span>${lab}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${v.val[k]}" data-k="${k}"><output>${+(+v.val[k]).toFixed(1)}</output>`;ctl.appendChild(r);}
     const fila=document.createElement('div');fila.className='fila';fila.innerHTML=`<button class="b" data-a="def">Valores de partida</button>${(v.extra||[]).map((e,i)=>`<button class="b" data-a="x${i}">${e[0]}</button>`).join('')}<button class="b" data-a="cp">Copiar valores</button>`;ctl.appendChild(fila);
     ctl.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;v.val[k]=+e.target.value;e.target.nextElementSibling.textContent=+(+e.target.value).toFixed(1);SS(v.id,v.val);calc(v);});
     fila.addEventListener('click',async e=>{const a=e.target.dataset.a;if(!a)return;const g2=G();
-      if(a==='def'){v.val=Object.fromEntries(v.P(g2).map(p=>[p[0],p[5]]));}
+      if(a==='def'){v.val={...Object.fromEntries(v.P(g2).map(p=>[p[0],p[5]])),eq:v.val.eq};}
       else if(a==='cp'){const t=`${v.tit}\n`+Object.entries(v.val).map(([k,x])=>`${k}=${x}`).join(' ')+`\n${el.querySelector('.res').innerText}`;try{await navigator.clipboard.writeText(t);e.target.textContent='Copiado';setTimeout(()=>e.target.textContent='Copiar valores',1200);}catch(x){e.target.textContent='No se pudo copiar';}return;}
       else if(a[0]==='x'){v.extra[+a.slice(1)][1](g2,v.val);}
       SS(v.id,v.val);for(const inp of ctl.querySelectorAll('input[data-k]')){inp.value=v.val[inp.dataset.k];inp.nextElementSibling.textContent=+(+v.val[inp.dataset.k]).toFixed(1);}calc(v);});
-    grid.appendChild(el);cards[v.id]=el;calc(v);}}
+    grid.appendChild(el);cards[v.id]=el;verEq(v,el);calc(v);}}
+/* Maxi 6/12 «¿tienen pistón y resorte?»: son dos maneras de equilibrar la misma hoja; se ve una por vez */
+const PK=new Set(['jy','jz','qs','qn','nP','prog']),RK=new Set(['ry','rz','rs','rn','nR']),EQ=v=>v.val.eq==='res'?'res':'pist';
+function verEq(v,el){const q=EQ(v);el.querySelectorAll('[data-grp]').forEach(r=>{r.hidden=!!r.dataset.grp&&r.dataset.grp!==q;});el.querySelectorAll('[data-eq]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.eq===q)));
+  el.querySelectorAll('.fila button').forEach(b=>{const t=b.textContent;b.hidden=(q==='res'&&/pistón/.test(t))||(q==='pist'&&/resorte/.test(t));});}
 function calc(v){const g=G();v.A=analizar(v,g);pintar(v);}
 function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=+$('gAng').value;el.querySelector('.sv').innerHTML=svgSec(v,g,A,ang);
   const R=el.querySelector('.res');let h='';
@@ -269,7 +277,7 @@ function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=+$('gAng').value;el.quer
   if(A.brazos.length)h+=`<span class="w">Brazo${A.brazos.length>1?'s':''} entre agujeros: ${A.brazos.map(fm).join(' · ')}</span>`;
   if(A.rec)h+=`<span class="w">${A.C.guia?'Guía: la rueda va de':'Riel: la rueda va de'} ${fm(A.rec[0])} a ${fm(A.rec[1])}${A.C.riel?' (desde la cara de adentro, − es adentro)':' de altura'}</span>`;
   const pk=peso(g);if(false){const Jt=pk.kg*9.81*A.dCG/100;h+=`<span class="w">Para equilibrarla hay que guardar ${Jt.toFixed(0)} J en resortes o contrapesos (${pk.kg.toFixed(0)} kg × ${fm(A.dCG)})${A.rec&&A.C.guia?`; contrapeso en la rueda ≈ ${(pk.kg*A.dCG/(A.rec[1]-A.rec[0])).toFixed(0)} kg en total`:''}.</span>`;}
-  if(A.pist&&A.R.traba==null){const p=A.pist,ok=p.Lmax>=2*p.st+8&&p.Lmax<=160,kg=x=>(Math.abs(x)/9.81).toFixed(0);
+  if(A.pist&&A.R.traba==null&&EQ(v)==='pist'){const p=A.pist,ok=p.Lmax>=2*p.st+8&&p.Lmax<=160,kg=x=>(Math.abs(x)/9.81).toFixed(0);
     h+=`<span class="w" style="margin-top:4px">Pistón: fijo a ${fm(p.J[1])} de altura${p.J[0]<0?`, ${fm(-p.J[0])} hacia adentro de la cara del muro`:p.J[1]>g.Hv?`, en la cara de afuera del muro, arriba del vano`:p.J[0]<=g.E?`, en la jamba a ${fm(p.J[0])} de la cara de adentro`:''}; en la hoja a ${fm(v.val.qs)} de su borde de arriba</span>`;
     if(!p.sirve)h+=`<span class="w bad">Así no sirve: ${p.crece?'no hay fuerza que la sostenga abierta':'el pistón se acorta al abrir (frena en vez de ayudar)'}. Movelo o probá «Buscar mejor ubicación».</span>`;
     else{h+=`<span class="w"><b>${v.val.nP} pistones de ${p.F1} N cada uno</b> (hoja de ${p.m.toFixed(0)} kg; fuerza nominal con el pistón extendido)</span>`;
@@ -278,7 +286,7 @@ function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=+$('gAng').value;el.quer
       h+=`<span class="w">${p.neto0<=0?'Cerrada queda quieta':'Cerrada, los pistones la empujan a abrir: hace falta pestillo'}. En el borde de abajo: ${p.netoMin<-1?`en el peor punto hay que empujar ${p.netoMin.toFixed(0).replace('-','')} N (${kg(p.netoMin)} kg)`:'nunca hay que empujar'}${p.netoMax>1?`; en el peor punto sube sola con ${p.netoMax.toFixed(0)} N (${kg(p.netoMax)} kg)`:''}.</span>`;}
     if(p.sirve)el.querySelector('.chart').innerHTML=chartPist(A);else el.querySelector('.chart').innerHTML='';}
   else el.querySelector('.chart').innerHTML='';
-  if(A.res&&A.R.traba==null){const r=A.res,kg=x=>(Math.abs(x)/9.81).toFixed(0),J=r.J;
+  if(A.res&&A.R.traba==null&&EQ(v)==='res'){const r=A.res,kg=x=>(Math.abs(x)/9.81).toFixed(0),J=r.J;
     h+=`<span class="w" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:4px">Resorte: fijo a ${fm(J[1])} de altura${J[0]<0?`, ${fm(-J[0])} hacia adentro de la cara del muro`:J[1]>g.Hv?`, en la cara de afuera del muro, arriba del vano`:J[0]<=g.E?`, en la jamba a ${fm(J[0])} de la cara de adentro`:`, afuera`}; en la hoja a ${fm(v.val.rs)} de su borde de arriba</span>`;
     if(!r.sirve)h+=`<span class="w bad">Así no sirve: ${r.achica?'no hay resorte que la equilibre en esa posición':'la distancia se alarga al abrir (el resorte frenaría)'}. Movelo o probá «Buscar mejor ubicación del resorte».</span>`;
     else if(r.Lmax-r.L0>RES_EST||r.Fmax>RES_F)h+=`<span class="w bad">Para equilibrarla así haría falta ${r.Lmax-r.L0>RES_EST?`un resorte que estire ${fm(r.Lmax-r.L0)} (casi fuerza constante: eso es un contrapeso, no un resorte)`:`${r.Fmax.toFixed(0)} N por resorte`}. No hay resorte práctico en esta variante con estos nodos.</span>`;
@@ -286,6 +294,7 @@ function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=+$('gAng').value;el.quer
       h+=`<span class="w"><b>${v.val.nR} resortes de ${(r.k/10).toFixed(2).replace('.',',')} N/mm</b> (${(r.k).toFixed(1).replace('.',',')} N por cm), de ${r.Fmin.toFixed(0)} a ${r.Fmax.toFixed(0)} N cada uno</span>`;
       h+=`<span class="w">Estiramiento de ${fm(est0)} (abierta) a ${fm(est1)} (cerrada)${cable?`: más de lo que estira un resorte de ese largo, así que va con cable por una roldana en el punto fijo y el resorte a lo largo de la pared (resorte de por lo menos ${fm(est1)} de largo libre)`:`; resorte de ${fm(r.L0)} de largo libre entre ganchos`}</span>`;
       h+=`<span class="w">${r.neto0<=0?'Cerrada queda quieta':'Cerrada, los resortes la empujan a abrir: hace falta pestillo'}. En el borde de abajo: ${r.netoMin<-1?`en el peor punto hay que empujar ${r.netoMin.toFixed(0).replace('-','')} N (${kg(r.netoMin)} kg)`:'nunca hay que empujar'}${r.netoMax>1?`; en el peor punto sube sola con ${r.netoMax.toFixed(0)} N (${kg(r.netoMax)} kg)`:''}.</span>`;}}
+  if(A.res&&A.res.sirve&&EQ(v)==='res'&&A.R.traba==null)el.querySelector('.chart').innerHTML=chartPist(A,A.res.curva);
   R.innerHTML=h;}
 function actPeso(){const p=peso(G());$('peso').textContent=`Hoja: ${p.kg.toFixed(0)} kg (madera ${p.mad.toFixed(0)}, vidrio ${p.vid.toFixed(0)}, herrajes 4)`;}
 document.querySelectorAll('.glob input[type=number]').forEach(i=>i.addEventListener('change',()=>{actPeso();for(const v of V)calc(v);}));
