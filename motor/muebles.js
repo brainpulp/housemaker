@@ -26,7 +26,7 @@ export const MADERAS={roble:['#c9a06c','#8a6137',30,.5],madClara:['#d8b58a','#a8
   /* Maxi 7/11: petiribí (fondo dorado grisáceo con vetas negras irregulares; el quinto valor es la fuerza de esas rayas) y nogal oscuro para la tapa de la isla */
   petiribi:['#ab8459','#6a4628',44,.38,1,.25],pinotea:['#c2824a','#84491f',36,.5],nogal:['#5e3a22','#3a2314',26,.5,.35,.6]};
 const _texMad={};
-export function texturaMadera(THREE,k){if(_texMad[k])return _texMad[k];const d=MADERAS[k];if(!d)return null;const W=1024,H=512;
+export function texturaMadera(THREE,k){if(_texMad[k])return _texMad[k];const d=MADERAS[k];if(!d)return null;const W=512,H=256;/* Maxi 7/12: la mitad de lado (¼ del trabajo al abrir); a la distancia del visor no se nota */
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const img=x.createImageData(W,H),px=img.data;
   const cr=document.createElement('canvas');cr.width=W;cr.height=H;const xr=cr.getContext('2d');const imr=xr.createImageData(W,H),pr=imr.data;
   /* ruido de valor periódico (tabla de permutación de 256) */

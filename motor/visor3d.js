@@ -79,7 +79,13 @@ export const geo={THREE,mapGeo,dedupe,prism,box,rod,box8,quad,clip,minus,extent,
 export function createVisor({model,colors={},lift={},root=null,radial=.3,far=9000}){
   const R=root||document;const $=id=>(root&&root.querySelector('#'+id))||(root?null:document.getElementById(id));
   const view=$('view'),lab=$('labels'),selEl=$('sel');
-  const renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.appendChild(renderer.domElement);
+  const renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance'});
+  /* Maxi 7/12 «que no se me trabe la computadora cada vez que abro housemaker»: (1) sin la consulta de errores de cada shader, que obliga a compilar en el momento
+     y frenaba la apertura varios segundos (queda prendida en las páginas de prueba); (2) tope de ~3,7 millones de píxeles para el 3D (en una pantalla 4K al 125 % el visor dibujaba 4 veces más) */
+  renderer.debug.checkShaderErrors=/_prueba/.test(location.pathname);
+  const prTope=pr=>Math.max(.5,Math.min(pr,devicePixelRatio,Math.sqrt(3.7e6/Math.max(1,innerWidth*innerHeight))));
+  window.__prMax=2;window.__prTope=prTope;renderer.setPixelRatio(prTope(2));
+  addEventListener('resize',()=>{const pr=prTope(window.__prMax||2);if(Math.abs(renderer.getPixelRatio()-pr)>.01){renderer.setPixelRatio(pr);window.__despertar&&window.__despertar();}});view.appendChild(renderer.domElement);
   const lr=new CSS2DRenderer();lab.appendChild(lr.domElement);
   const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(35,1,5,far);
   const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;/* sin inercia: la inercia de un desplazamiento anterior seguía moviendo la vista durante la órbita */controls.maxPolarAngle=Math.PI-0.01;/* el límite de inclinación lo pone la órbita propia (abajo); si OrbitControls también limitaba, corría la cámara y el pivote parecía moverse */controls.minDistance=1;controls.zoomToCursor=true;

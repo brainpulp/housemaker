@@ -8,7 +8,7 @@ export function initCalidad(visor){
   let modo='alto';try{const m=localStorage.getItem('carhue-calidad');if(N[m])modo=m;}catch(e){}
   let n=0;
   (function loop(){requestAnimationFrame(loop);const c=N[modo];if(!c.som)return;n++;if(c.som===1){renderer.shadowMap.autoUpdate=true;return;}renderer.shadowMap.autoUpdate=false;if(n%c.som===0)renderer.shadowMap.needsUpdate=true;})();
-  function aplicar(primera){const c=N[modo];renderer.setPixelRatio(Math.min(devicePixelRatio,c.pr));
+  function aplicar(primera){const c=N[modo];window.__prMax=c.pr;renderer.setPixelRatio(window.__prTope?window.__prTope(c.pr):Math.min(devicePixelRatio,c.pr));
     const somOn=c.som>0;if(renderer.shadowMap.enabled!==somOn){renderer.shadowMap.enabled=somOn;scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});}
     if(somOn){renderer.shadowMap.needsUpdate=true;}
     if(visor._gtao)visor._gtao.enabled=c.ao;
