@@ -149,16 +149,20 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
   for(const [a,fn] of Object.entries(MOD3D))(MUT_MUE[a]=MUT_MUE[a]||[]).push(['modelos3d',fn]);
   const MUT={mue:MUT_MUE,cal:{living:MUT_CAL,cocina:[['calderas33',items=>{for(const m of items)if(m.t==='caldera'){m.p={...(m.p||{}),kW:38.4};}}],['calderasSucucho',items=>{/* Maxi 15/10: van al sucucho del extremo oeste (L-09), en la pared sur */for(const m of items)if(m.t==='caldera'&&Math.abs(m.x-1852)<5){if(Math.abs(m.y+310)<5)m.y=-730;else if(Math.abs(m.y+264)<5)m.y=-684;}}],['calderasSur',items=>{/* Maxi 15/10: van contra la pared sur, donde estaba la heladera */for(const m of items)if(m.t==='caldera'&&Math.abs(m.x-2015)<5){if(Math.abs(m.y+560)<5){m.x=1852;m.y=-310;m.r=90;}else if(Math.abs(m.y+505)<5){m.x=1852;m.y=-264;m.r=90;}}}]]},/* Maxi 14/10: calderas de 33.000 kcal/h */luz:{dormP:[['pieBajoAlto',items=>{for(const m of items)if(m.t==='pie'&&Math.abs(m.x-940)<6&&Math.abs(m.y-620)<6){m.x=990;m.y=455;}}]],estudio:[['linealBajoAlto',items=>{for(const m of items){if(m.t==='linea'&&Math.abs(m.x-1370)<6)m.x=1280;if(m.t==='velador'&&Math.abs(m.x-1400)<6&&Math.abs(m.y-110)<6){m.x=1290;m.y=115;}}}]],exterior:[['reflEsquinaSur',items=>{/* con el dormer corrido la ventana empieza en x 0,50: el reflector va en la esquina maciza */for(const m of items)if(m.t==='reflector'&&Math.abs(m.y-732)<30&&Math.abs(m.x-45)<15)m.x=22;}],['reflBajoTecho',items=>{for(const m of items){if(m.t!=='reflector')continue;if(Math.abs(m.x-2945)<30&&Math.abs(m.y-352)<30&&(m.p?.z??0)>480)m.p={...m.p,z:478};if(Math.abs(m.x-2746)<30&&Math.abs(m.y-946)<30&&((m.p?.z)??280)>222)m.p={...(m.p||{}),z:222};}}],['reflBajoAlero',items=>{for(const m of items)if(m.t==='reflector'&&Math.abs(m.y-732)<30&&(Math.abs(m.x-45)<40||Math.abs(m.x-972)<40)){m.p={...(m.p||{}),z:318};}}],['reflAleroPuntas',items=>{for(const m of items)if(m.t==='reflector'&&Math.abs(m.y-732)<30){if(Math.abs(m.x-250)<40){m.x=45;m.r=20;}else if(Math.abs(m.x-800)<40){m.x=972;m.r=-20;}}}],['reflCumbrera',items=>{for(const m of items)if(m.t==='reflector'&&Math.abs(m.x-2955)<40&&Math.abs(m.y-480)<40){m.x=2945;m.y=352;m.r=62;m.p={...(m.p||{}),z:515,tilt:22,beam:60};}}]]}};/* Maxi 14/10: el de la pileta va en la cumbrera, en la punta del quincho */
   /* Maxi 2/11: el baño del entrepiso mide 1,90 (antes 1,60); M-40 se corre 30 al sur y el dormitorio secundario lo absorbe */
-  (MUT.mue.banoEP=MUT.mue.banoEP||[]).push(['bano190',items=>{for(const m of items){if(m.t==='baneraEmp'){m.x=470;m.p={...(m.p||{}),L:190};}else if(m.x<520)m.x-=30;}}]);
-  (MUT.mue.dormS=MUT.mue.dormS||[]).push(['bano190',items=>{for(const m of items)if(m.x>300&&m.t!=='mesaLuz')m.x-=30;}]);
-  MUT.luz=MUT.luz||{};(MUT.luz.banoEP=MUT.luz.banoEP||[]).push(['bano190',items=>{for(const m of items){if(m.t==='emb'&&Math.abs(m.x-485)<3)m.x=470;else if(m.x<420)m.x-=30;}}]);
-  (MUT.luz.dormS=MUT.luz.dormS||[]).push(['bano190',items=>{for(const m of items)if(m.x>300)m.x-=30;}]);
+  /* Maxi 7/12 («otra vez están los muebles del baño en el dormitorio»): cada mueble lleva la marca de las correcciones que ya recibió (_b190, _sur),
+     así una corrección nunca se aplica dos veces (antes, un escenario de fábrica, que ya venía corrido, se volvía a correr al mezclarse con lo guardado) */
+  const unaVez=(marca,fn)=>items=>{const nuevos=items.filter(m=>!m[marca]);if(!nuevos.length)return;const viejos=items.filter(m=>m[marca]);fn(nuevos);for(const m of nuevos)m[marca]=1;items.length=0;items.push(...viejos,...nuevos);};
+  const B190={mue:{banoEP:unaVez('_b190',items=>{for(const m of items){if(m.t==='baneraEmp'){m.x=470;m.p={...(m.p||{}),L:190};}else if(m.x<520)m.x-=30;}}),dormS:unaVez('_b190',items=>{for(const m of items)if(m.x>300&&m.t!=='mesaLuz')m.x-=30;})},
+    luz:{banoEP:unaVez('_b190',items=>{for(const m of items){if(m.t==='emb'&&Math.abs(m.x-485)<3)m.x=470;else if(m.x<420)m.x-=30;}}),dormS:unaVez('_b190',items=>{for(const m of items)if(m.x>300)m.x-=30;})}};
+  (MUT.mue.banoEP=MUT.mue.banoEP||[]).push(['bano190',B190.mue.banoEP]);(MUT.mue.dormS=MUT.mue.dormS||[]).push(['bano190',B190.mue.dormS]);
+  MUT.luz=MUT.luz||{};(MUT.luz.banoEP=MUT.luz.banoEP||[]).push(['bano190',B190.luz.banoEP]);(MUT.luz.dormS=MUT.luz.dormS||[]).push(['bano190',B190.luz.dormS]);
   /* Maxi 3/12 (medidas de obra): el lado sur se corre 1,645 al norte; el baño y sus paredes, 1,70. Los muebles de esos ambientes se corren con ellos */
   const cada=f=>items=>{for(const m of items)f(m);};
   const SUR165={/* dorm1 queda de 1,86 de ancho: una sola cama a lo largo, sin mesas de luz */
     dorm1:items=>{for(let i=items.length-1;i>=0;i--){const m=items[i];if(m.t==='mesaLuz'){items.splice(i,1);continue;}if(/^cama/.test(m.t)){m.t='cama';m.x=292;m.r=m.y>300?180:0;m.p={...(m.p||{}),L:100,D:200};if(m.y>300)m.y=560;}else if(m.t==='plafon')m.x=292;else if(m.t==='placard'&&!((m.r||0)%180)){m.x=292;m.p={...(m.p||{}),L:180};}else if(m.t==='butaca'){m.x=300;m.y=200;}else if(m.x<250)m.x+=164.5;}},
     dormS:cada(m=>{m.x=Math.round((199.5+(m.x-34.5)*335.5/330.5)*2)/2;}),banoEP:cada(m=>{m.x+=170;}),
     dormP:items=>{for(let i=items.length-1;i>=0;i--){const m=items[i];if(m.t==='cama'&&Math.abs(m.x-800)<4&&Math.abs(m.y-127)<4)m.x=870;else if(m.t==='mesaLuz'&&Math.abs(m.y-50)<4)items.splice(i,1);else if(m.x<800)m.x+=170;}}};
+  for(const a in SUR165)SUR165[a]=unaVez('_sur',SUR165[a]);
   for(const k of ['mue','luz','cal'])for(const [a,fn] of Object.entries(SUR165)){MUT[k]=MUT[k]||{};(MUT[k][a]=MUT[k][a]||[]).push(['sur165',fn]);}
   /* Maxi 6/11: con el dormer al ras ya no hay alero a +3,18 en y 7,32 (y se saca el murito): los dos reflectores del frente bajan al muro de la planta baja */
   (MUT.luz.exterior=MUT.luz.exterior||[]).push(['reflectoresMuro',items=>{for(const m of items)if(m.t==='reflector'&&(Math.abs(m.x-22)<4||Math.abs(m.x-972)<4)&&Math.abs(m.y-732)<4){m.y=712;m.p={...(m.p||{}),z:240};}}]);
@@ -216,10 +220,12 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
     default:return {A:N};
   }
 }
-  const alMezclar=(a,k,s,migrar)=>{if(k==='mue'&&a==='cocina'&&!s.migr.includes('islaActiva')&&s.esc.A){s.migr.push('islaActiva');s.activo=s.esc.E?'E':'A';migrar.push([a,k]);}/* Maxi 16/10: «¿desapareció la isla?»: queda a la vista el escenario con la isla */};
+  const alMezclar=(a,k,s,migrar)=>{
+    /* Maxi 7/12: lo guardado del baño del entrepiso quedó corrido 1,70 de más (dentro del dormitorio principal). Un escenario con muebles fuera del baño (x > 7,50) vuelve al de fábrica */
+    if(k==='mue'&&a==='banoEP'){const fab=AMB.banoEP.esc();for(const L in s.esc){const e=s.esc[L];if(fab[L]&&(e.items||[]).some(m=>m.x>750)){s.esc[L]=fab[L];migrar.push([a,k]);}}}if(k==='mue'&&a==='cocina'&&!s.migr.includes('islaActiva')&&s.esc.A){s.migr.push('islaActiva');s.activo=s.esc.E?'E':'A';migrar.push([a,k]);}/* Maxi 16/10: «¿desapareció la isla?»: queda a la vista el escenario con la isla */};
   /* Maxi 3/12: los escenarios de fábrica de esos ambientes también se corren (lo guardado lo corre la mutación «sur165») */
-  const sur=(a,e)=>{if(SUR165[a])for(const x of Object.values(e||{}))SUR165[a](x.items||[]);return e;};
+  const sur=(a,e,k='mue')=>{for(const x of Object.values(e||{})){if(a==='banoEP'&&B190[k]&&B190[k][a])B190[k][a](x.items||[]);/* las x de fábrica del baño llevan +30 que corrige «bano190» */if(SUR165[a])SUR165[a](x.items||[]);}return e;};
   for(const a of Object.keys(SUR165)){const o=AMB[a].esc;AMB[a].esc=()=>sur(a,o());}
-  const escLucesS=(a,I)=>sur(a,escLuces(a,I)),escCalS=(a,I)=>sur(a,escCal(a,I));
+  const escLucesS=(a,I)=>sur(a,escLuces(a,I),'luz'),escCalS=(a,I)=>sur(a,escCal(a,I),'cal');
   return { inicial: 'cocina', AMB, orden: AMB_ORDEN, veg: escVeg, mod3d: MOD3D, mig: MIG, mut: MUT, luces: escLucesS, cal: escCalS, alMezclar };
 }

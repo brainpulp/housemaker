@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.109', fecha:'2026-12-04',
+  nombre:'Carhué', version: '1.1.110', fecha:'2026-12-07',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-07', v:'1.1.110', txt:'Maxi 7/12: ventanas al jardín del entrepiso, dos variantes más con las 4 aberturas: todas de banderola en una sola hoja (sin travesaño), o banderola en los 3/4 de arriba con el cuarto de abajo fijo. Con una hoja entera, las tres grandes pesan más de lo que sostienen 2 pistones 10/22 y no quedan abiertas. Baño del entrepiso: lo guardado había quedado corrido 1,70 al norte, dentro del dormitorio principal; vuelve a su lugar y las correcciones de posición ya no se aplican dos veces.'},
   {fecha:'2026-12-04', v:'1.1.109', txt:'Maxi 4/12: la luz queda guardada: sol, cielo, relleno, exposición, hora y fecha, luces, luz realista, gráficos y tonos se guardan en tu parte privada de la base de housemaker (además del navegador) y vuelven al abrir, en cualquier dispositivo.'},
   {fecha:'2026-12-04', v:'1.1.108', txt:'Maxi 4/12: cocina: enroque de la bacha y el lavavajillas (columnas 46 · 60 · 80 · 93 · 93 · 93: tacho, lavavajillas, bacha farm). Opción de 4 ventanas al jardín: la del baño pasa a 1,79, así las columnas de M-40 y M-41 quedan de 0,215 como las dos últimas. Motor: Proyectos es un menú (lista, Obras, Muebles de cocina) y el ícono del panel queda pegado a la derecha; Tours y Capas van dentro de Escenas (el ojo, arriba).'},
   {fecha:'2026-12-03', v:'1.1.107', txt:'Maxi 3/12: nueva opción para las puertas balcón de los dormitorios de abajo (P-05, P-06), en Variantes → «Ventanas al jardín (P-05, P-06)»: corrediza de madera igual a las de arriba. Marco de eucalipto 2″ × 5″ de canto al ras de la cara de afuera del muro, esquinas a rebajo simple; dos hojas de 2″ × 4″ acostado que se solapan 5 cm; guías de eucalipto; laminado 3+3. Piezas P05-… y P06-…'},
