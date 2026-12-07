@@ -77,6 +77,8 @@ footer{margin-top:16px;color:var(--muted);font-size:12px;max-width:80ch}
 
 <footer><p>Banco de prueba para las puertas ventana A y B al jardín: cada variante en corte, con la hoja, el vano y el muro en escala. Los nodos de la hoja se miden desde su borde de arriba; los del vano, desde la cara de adentro del muro (hacia afuera +) y desde el piso. El largo de cada brazo sale de la hoja cerrada. Todo en cm.</p>Cómo se resuelve: para cada ángulo de la hoja (0° cerrada, 90° horizontal) se buscan las dos coordenadas de su borde de arriba que cumplen las dos condiciones del mecanismo (rueda en su guía, brazo de largo fijo, bisagra). Si en algún ángulo no hay solución, el mecanismo se traba ahí y se avisa. Choque: la hoja (con su espesor) entra en el dintel, en el piso o en el techo. Bastidor de 2″ × 6″ (140 × 38) para el peso.</footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -263,7 +265,8 @@ function chartPist(A,cv){const c=cv||A.pist.curva,mx=Math.max(...c.map(x=>Math.m
 /* ---------- tarjetas ---------- */
 const grid=$('grid'),cards={};
 function armar(){grid.innerHTML='';const g=G();
-  for(const v of V){const el=document.createElement('article');el.className='card';el.innerHTML=`<div class="hd"><h2>${v.tit}</h2><button class="b" data-ocultar title="Esconder esta variante">Esconder</button></div><div class="sv"></div><div class="ctl"></div><div class="abajo"><p class="txt">${v.txt}</p><div class="res"></div><div class="chart"></div></div>`;
+  for(const v of V){const el=document.createElement('article');el.className='card';el.innerHTML=`<div class="hd"><h2>${v.tit}</h2><button class="b" data-vista title="Cambiar entre 3D y corte">Corte</button><button class="b" data-ocultar title="Esconder esta variante">Esconder</button></div><div class="sv"></div><div class="ctl"></div><div class="abajo"><p class="txt">${v.txt}</p><div class="res"></div><div class="chart"></div></div>`;
+    v.vista=v.vista||'3d';el.querySelector('[data-vista]').addEventListener('click',e=>{v.vista=v.vista==='3d'?'corte':'3d';e.target.textContent=v.vista==='3d'?'Corte':'3D';el.querySelector('.sv').innerHTML='';if(v.t3)v.t3.vivo=false;v.t3=null;pintar(v);});
     el.querySelector("[data-ocultar]").addEventListener("click",()=>{OC[v.id]=1;SS("ocultas",OC);verVis();});
     const ctl=el.querySelector('.ctl');
     {const d=document.createElement('div');d.className='din';d.innerHTML=`<b>Mano</b><button class="b" data-d="run">▶ Simular</button><button class="b" data-d="cero">Cerrar</button><button class="b" data-d="m-fija" aria-pressed="true">Fuerza fija</button><button class="b" data-d="m-acomp" aria-pressed="false">Acompaña</button><span data-d="lbl">Fuerza</span><input type="range" min="-400" max="400" step="5" value="0" data-d="F"><output data-d="Fv">0 N</output><span class="lec" data-d="lec">Simulación quieta. «Fuerza fija»: empujás con la fuerza del slider (+ abre, − cierra). «Acompaña»: la mano la lleva despacio (slider = velocidad) y se ve cuánta fuerza hace.</span>`;ctl.appendChild(d);
@@ -290,7 +293,46 @@ function armar(){grid.innerHTML='';const g=G();
 const PK=new Set(['jy','jz','qs','qn','nP']),RK=new Set(['ry','rz','rs','rn','nR']),EQ=v=>v.val.eq==='res'?'res':'pist';
 function verEq(v,el){const q=EQ(v);el.querySelectorAll('[data-grp]').forEach(r=>{r.hidden=!!r.dataset.grp&&r.dataset.grp!==q;});el.querySelectorAll('[data-eq]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.eq===q)));
   el.querySelectorAll('.fila button').forEach(b=>{const t=b.textContent;b.hidden=(q==='res'&&/pistón/.test(t))||(q==='pist'&&/resorte/.test(t));});}
-function calc(v){const g=G();v.A=analizar(v,g);v.D=prepDin(v,g);pintar(v);}
+function calc(v){const g=G();v.A=analizar(v,g);v.D=prepDin(v,g);if(v.t3)v.t3.est=null;pintar(v);}
+/* ---------- 3D (Maxi 6/12: «hacelos todos en 3D») ----------
+   x = ancho de la hoja, y = altura, z = y del corte (hacia afuera +). Muro con el vano, hoja de 2″ × 6″ con vidrio, y el mecanismo repetido a los dos lados. */
+const C3={muro:0xd6d0c4,hoja:0x8b5a2b,vidrio:0x9fc6d6,brazo:0x2a6fdb,guia:0x6a5acd,rueda:0xc23b2a,piston:0xb5532c,vastago:0xc9c9c9,resorte:0x2f8f5b,piso:0xbfb8aa};
+function barra(a,b,r,col){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),L=A.distanceTo(B)||.01,m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,10),new THREE.MeshStandardMaterial({color:col,roughness:.6}));
+  m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());return m;}
+function caja(x0,x1,y0,y1,z0,z1,col,op){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),new THREE.MeshStandardMaterial({color:col,roughness:.85,transparent:op!=null,opacity:op??1}));m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);return m;}
+function dibujar3D(v,g,A,ang){const box=cards[v.id].querySelector('.sv');let t=v.t3;
+  if(!t){box.innerHTML='';const W=box.clientWidth||500,H=Math.round(Math.min(W*.72,window.innerHeight*.46));const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.setSize(W,H);box.appendChild(r.domElement);
+    const sc=new THREE.Scene();sc.background=new THREE.Color(getComputedStyle(document.body).getPropertyValue('--bg').trim()||'#f1efea');
+    sc.add(new THREE.HemisphereLight(0xffffff,0x8a8070,.75));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(-200,400,-300);sc.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,.35);dl2.position.set(300,200,400);sc.add(dl2);
+    const cam=new THREE.PerspectiveCamera(38,W/H,5,5000);cam.position.set(-430,240,-400);const ctl=new THREE.OrbitControls(cam,r.domElement);ctl.target.set(0,110,10);ctl.update();
+    t=v.t3={r,sc,cam,ctl,est:null,din:new THREE.Group(),vivo:true};sc.add(t.din);ctl.addEventListener('change',()=>t.r.render(t.sc,t.cam));
+    new ResizeObserver(()=>{const W2=box.clientWidth;if(!W2||!t.vivo)return;const H2=Math.round(Math.min(W2*.72,window.innerHeight*.46));r.setSize(W2,H2);cam.aspect=W2/H2;cam.updateProjectionMatrix();r.render(sc,cam);}).observe(box);}
+  const Wv=g.W+8,half=Wv/2,xs=[-g.W/2-2.5,g.W/2+2.5];
+  if(!t.est){if(t.estG)t.sc.remove(t.estG);const S=new THREE.Group();t.estG=S;t.sc.add(S);t.est=true;
+    S.add(caja(-260,260,-1,0,-260,180,C3.piso));
+    S.add(caja(-260,-half,0,g.Hc,0,g.E,C3.muro,.45),caja(half,260,0,g.Hc,0,g.E,C3.muro,.45),caja(-half,half,g.Hv,g.Hc,0,g.E,C3.muro,.6));
+    S.add(caja(-260,260,g.Hc,g.Hc+2,-260,0,C3.muro,.25));
+    /* guías y rieles */
+    if(A.C.guia&&A.rec)for(const x of xs)S.add(caja(x-1.3,x+1.3,A.rec[0]-6,Math.max(A.rec[1],A.C.piv[0][1])+4,A.C.guia.y-2.5,A.C.guia.y+2.5,C3.guia));
+    if(A.C.riel&&A.rec)for(const x of xs)S.add(caja(x-1.3,x+1.3,A.C.riel.z-2.5,A.C.riel.z+2.5,A.rec[0]-6,A.rec[1]+6,C3.guia));
+    for(const G0 of A.C.piv)for(const x of xs){const m=new THREE.Mesh(new THREE.SphereGeometry(2.4,12,8),new THREE.MeshStandardMaterial({color:C3.brazo}));m.position.set(x,G0[1],G0[0]);S.add(m);}}
+  const ps=A.R.poses;t.sc.remove(t.din);t.din=new THREE.Group();t.sc.add(t.din);
+  if(ps.length){const q=ps[Math.min(ps.length-1,Math.round(ang*2))],D=t.din;
+    const hoja=new THREE.Group();const b=14,e=g.T,X=g.X,Wh=g.W;
+    hoja.add(caja(-Wh/2,Wh/2,-b,0,-e/2,e/2,C3.hoja),caja(-Wh/2,Wh/2,-X,-X+b,-e/2,e/2,C3.hoja),caja(-Wh/2,-Wh/2+b,-X+b,-b,-e/2,e/2,C3.hoja),caja(Wh/2-b,Wh/2,-X+b,-b,-e/2,e/2,C3.hoja),caja(-Wh/2+b,Wh/2-b,-X+b,-b,-.3,.3,C3.vidrio,.35));
+    hoja.position.set(0,q.T[1],q.T[0]);hoja.rotation.x=-q.th;D.add(hoja);
+    const w3=(pt,x)=>[x,pt[1],pt[0]];
+    for(const x of xs){for(const c of A.C.cons){const pt=P(q.T,q.th,c.p[0],c.p[1]);if(c.t==='L')D.add(barra(w3(c.G,x),w3(pt,x),1.4,C3.brazo));
+        if(c.t==='V'||c.t==='H'){const m=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,2.4,14),new THREE.MeshStandardMaterial({color:C3.rueda}));m.rotation.z=Math.PI/2;m.position.set(...w3(pt,x));D.add(m);}}
+      const p=v.val;
+      if(EQ(v)==='pist'&&A.pist&&A.pist.sirve){const J=[p.jy,p.jz],Qp=P(q.T,q.th,p.qs,p.qn),L=Math.hypot(Qp[0]-J[0],Qp[1]-J[1]),u=[(Qp[0]-J[0])/L,(Qp[1]-J[1])/L],cu=A.pist.Lext-A.pist.S;
+        const mid=[J[0]+u[0]*Math.min(cu,L),J[1]+u[1]*Math.min(cu,L)];D.add(barra(w3(J,x),w3(mid,x),A.pist.fam.n==='14/28'?1.4:1.1,C3.piston),barra(w3(mid,x),w3(Qp,x),.6,C3.vastago));}
+      if(EQ(v)==='res'&&A.res&&A.res.sirve){const J=[p.ry,p.rz],Qp=P(q.T,q.th,p.rs,p.rn);D.add(barra(w3(J,x),w3(Qp,x),.25,0x333333));
+        const pts=[],est=Math.max(1,Math.hypot(Qp[0]-J[0],Qp[1]-J[1])-A.res.L0),Lr=63.5+est*.0,top=[x,J[1],J[0]+(J[0]<0?-4:4)];
+        const n=60;for(let i=0;i<=n;i++){const a=i/n*Math.PI*2*28;pts.push(new THREE.Vector3(top[0]+Math.cos(a)*1.6,top[1]-i/n*Math.min(63.5+est,top[1]-5),top[2]+Math.sin(a)*1.6));}
+        D.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,.25,5),new THREE.MeshStandardMaterial({color:C3.resorte})));
+        const pl=new THREE.Mesh(new THREE.TorusGeometry(2.4,.6,6,14),new THREE.MeshStandardMaterial({color:0x555555}));pl.position.set(x,J[1],J[0]);pl.rotation.y=Math.PI/2;D.add(pl);}}}
+  t.r.render(t.sc,t.cam);}
 /* ---------- dinámica (Maxi 6/12: «transformalo en un modelo dinámico, con las fuerzas y las resistencias») ----------
    Un grado de libertad: el ángulo θ de la hoja. Lagrange: M(θ)·θ̈ + ½·M′(θ)·θ̇² = Q(θ, θ̇).
    M = m·|dCG/dθ|² + m·(X² + e²)/12 (la hoja traslada su centro y gira con θ).
@@ -322,7 +364,7 @@ function arrancarDin(){if(dinRAF)return;let t0=performance.now();
       pintar(v);const el=cards[v.id].querySelector('[data-d=lec]');if(el){const deg=S.th*180/Math.PI,w=S.w*180/Math.PI,vh=interp(D,D.vh,S.th),Qr=interp(D,D.Qg,S.th)+interp(D,D.Qa,S.th);
         el.textContent=`${deg.toFixed(0)}° · ${w.toFixed(0)}°/s · mano ${S.Fh.toFixed(0)} N (${(S.Fh/9.81).toFixed(1).replace('.',',')} kg) · para sostenerla quieta acá: ${(-Qr/vh).toFixed(0)} N ± ${mu} de rozamiento · ${D.act}`;}}
     dinRAF=alguno?requestAnimationFrame(paso):0;};dinRAF=requestAnimationFrame(paso);}
-function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=v.dyn&&(v.dyn.on||v.dyn.th>0)?v.dyn.th*180/Math.PI:+$('gAng').value;el.querySelector('.sv').innerHTML=svgSec(v,g,A,ang);
+function pintar(v){const g=G(),el=cards[v.id],A=v.A,ang=v.dyn&&(v.dyn.on||v.dyn.th>0)?v.dyn.th*180/Math.PI:+$('gAng').value;if(v.vista==='3d'&&window.THREE)dibujar3D(v,g,A,ang);else el.querySelector('.sv').innerHTML=svgSec(v,g,A,ang);
   const R=el.querySelector('.res');let h='';
   if(A.R.traba!=null)h+=`<span class="w bad">Se traba a ${A.R.traba.toFixed(0)}°: con estos nodos no llega a abrir.</span>`;
   if(A.choque)h+=`<span class="w bad">Choque: ${A.choque}.</span>`;
