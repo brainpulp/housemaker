@@ -21,7 +21,13 @@ header p{margin:0;color:var(--muted);max-width:75ch}
 .glob .peso{font:12px var(--f-mono);color:var(--muted)}
 .glob .abr{display:flex;align-items:center;gap:8px;min-width:260px;flex:1}
 .glob .abr input{flex:1}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+/* Maxi 6/12: simulación y sliders lado a lado, sin scroll; la explicación y los números abajo */
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;border-bottom:1px solid var(--rule)}
+
+@media (max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.ctl{border-left:0}}
+.abajo .txt{margin:0;padding:6px 10px 0;color:var(--muted);font-size:12px;max-width:90ch}
+.top svg{max-height:calc(100vh - 140px)}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;min-width:0;display:flex;flex-direction:column}
 .card h2{font-size:15px;font-weight:600;margin:0}
 .card .hd{padding:8px 10px 4px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--rule)}
@@ -29,23 +35,23 @@ header p{margin:0;color:var(--muted);max-width:75ch}
 .card svg{display:block;width:100%;height:auto;background:var(--bg)}
 .res{padding:6px 10px;font:12px var(--f-mono);display:grid;grid-template-columns:1fr 1fr;gap:1px 12px;border-top:1px solid var(--rule)}
 .res .w{grid-column:1/-1}.res b{font-weight:500}.res .bad{color:var(--bad)}.res .ok{color:var(--ok)}
-.ctl{padding:6px 10px 10px;display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--rule)}
+.ctl{padding:4px 10px 8px;display:flex;flex-direction:column;gap:0;border-left:1px solid var(--rule)}
 .ctl h3{font:600 10.5px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:6px 0 2px}
-.sl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.7fr) 58px;align-items:center;gap:6px;font-size:12px}
+.sl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) 46px;align-items:center;gap:6px;font-size:11.5px;line-height:1.25;min-height:21px}
+.sl input{margin:0;height:16px}
 .sl span{min-width:0}.sl input{width:100%}.sl output{font:12px var(--f-mono);text-align:right}
 .fila{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 button.b{font:12px var(--f-mono);background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 8px;cursor:pointer}
 button.b:hover{border-color:var(--ink)}button.b:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 label.n{display:flex;flex-direction:column;font-size:11px;color:var(--muted);gap:1px}
 label.n input{width:76px;font:12px var(--f-mono);padding:2px 4px;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:3px}
-.chart{padding:0 10px 6px}.chart svg{background:none}
+.chart{padding:0 10px 6px}.chart svg{background:none;max-width:520px}
 .leg{font:11px var(--f-mono);color:var(--muted);padding:0 10px 4px}
 footer{margin-top:16px;color:var(--muted);font-size:12px;max-width:80ch}
 </style>
 
 <header>
   <h1>Mecanismos de portón</h1>
-  <p>Banco de prueba para las puertas ventana A y B al jardín: cada variante en corte, con la hoja, el vano y el muro en escala. Los nodos de la hoja se miden desde su borde de arriba; los del vano, desde la cara de adentro del muro (hacia afuera +) y desde el piso. El largo de cada brazo sale de la hoja cerrada. Todo en cm.</p>
 </header>
 
 <section class="glob" aria-label="Datos comunes">
@@ -63,7 +69,7 @@ footer{margin-top:16px;color:var(--muted);font-size:12px;max-width:80ch}
 
 <div class="grid" id="grid"></div>
 
-<footer>Cómo se resuelve: para cada ángulo de la hoja (0° cerrada, 90° horizontal) se buscan las dos coordenadas de su borde de arriba que cumplen las dos condiciones del mecanismo (rueda en su guía, brazo de largo fijo, bisagra). Si en algún ángulo no hay solución, el mecanismo se traba ahí y se avisa. Choque: la hoja (con su espesor) entra en el dintel, en el piso o en el techo. Bastidor de 2″ × 6″ (140 × 38) para el peso.</footer>
+<footer><p>Banco de prueba para las puertas ventana A y B al jardín: cada variante en corte, con la hoja, el vano y el muro en escala. Los nodos de la hoja se miden desde su borde de arriba; los del vano, desde la cara de adentro del muro (hacia afuera +) y desde el piso. El largo de cada brazo sale de la hoja cerrada. Todo en cm.</p>Cómo se resuelve: para cada ángulo de la hoja (0° cerrada, 90° horizontal) se buscan las dos coordenadas de su borde de arriba que cumplen las dos condiciones del mecanismo (rueda en su guía, brazo de largo fijo, bisagra). Si en algún ángulo no hay solución, el mecanismo se traba ahí y se avisa. Choque: la hoja (con su espesor) entra en el dintel, en el piso o en el techo. Bastidor de 2″ × 6″ (140 × 38) para el peso.</footer>
 
 <script>
 (()=>{
@@ -241,7 +247,7 @@ function chartPist(A){const c=A.pist.curva,mx=Math.max(...c.map(x=>Math.max(x.Ts
 /* ---------- tarjetas ---------- */
 const grid=$('grid'),cards={};
 function armar(){grid.innerHTML='';const g=G();
-  for(const v of V){const el=document.createElement('article');el.className='card';el.innerHTML=`<div class="hd"><h2>${v.tit}</h2><p>${v.txt}</p></div><div class="sv"></div><div class="res"></div><div class="chart"></div><div class="ctl"><h3>Nodos</h3></div>`;
+  for(const v of V){const el=document.createElement('article');el.className='card';el.innerHTML=`<div class="hd"><h2>${v.tit}</h2></div><div class="top"><div class="sv"></div><div class="ctl"></div></div><div class="abajo"><p class="txt">${v.txt}</p><div class="res"></div><div class="chart"></div></div>`;
     const ctl=el.querySelector('.ctl');
     for(const [k,lab,mn,mx,st] of v.P(g)){const r=document.createElement('label');r.className='sl';r.innerHTML=`<span>${lab}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${v.val[k]}" data-k="${k}"><output>${+(+v.val[k]).toFixed(1)}</output>`;ctl.appendChild(r);}
     const fila=document.createElement('div');fila.className='fila';fila.innerHTML=`<button class="b" data-a="def">Valores de partida</button>${(v.extra||[]).map((e,i)=>`<button class="b" data-a="x${i}">${e[0]}</button>`).join('')}<button class="b" data-a="cp">Copiar valores</button>`;ctl.appendChild(fila);
