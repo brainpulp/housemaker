@@ -64,7 +64,7 @@ export function initExplicaciones(visor, { explicaciones = {}, stage: st = null 
       <div style="margin:6px 0 8px">${s.texto || ''}</div>
       <div style="height:2px;background:rgba(0,0,0,.08);border-radius:2px;margin-bottom:8px"><div data-ex="bar" style="height:2px;width:0;background:#c0461f;border-radius:2px"></div></div>
       <div style="display:flex;gap:6px"><button class="btn mini" data-exb="a" ${i ? '' : 'disabled'}>◀ anterior</button><button class="btn mini" data-exb="p">${pausa ? '▶ seguir' : '❚❚ pausa'}</button><button class="btn mini" data-exb="s" ${i < E.pasos.length - 1 ? '' : 'disabled'}>siguiente ▶</button><button class="btn mini" data-exb="x" style="margin-left:auto">✕ salir</button></div>`; }
-  function teclas(e) { if (!E) return; if (e.key === 'Escape') parar(); else if (e.key === 'ArrowRight') { pausa = false; if (i < E.pasos.length - 1) paso(i + 1); } else if (e.key === 'ArrowLeft') { pausa = false; paso(i - 1); } else if (e.key === ' ') { pausa = !pausa; pintarUI(); e.preventDefault(); } }
+  function teclas(e) { if (!E) return; if (e.key === 'Escape') parar(); else if (e.key === 'ArrowRight') { e.preventDefault(); pausa = false; if (i < E.pasos.length - 1) paso(i + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); pausa = false; paso(i - 1); } else if (e.key === ' ') { pausa = !pausa; pintarUI(); e.preventDefault(); } }
   function iniciar(id) {
     const X = explicaciones[id]; if (!X) return; if (E) parar();
     E = X; i = 0; pausa = false; P0 = { ...visor.params }; cam0 = { p: camera.position.clone(), q: controls.target.clone() };

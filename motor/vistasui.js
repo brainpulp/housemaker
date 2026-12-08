@@ -35,6 +35,17 @@ export function initVistasUI(){
       +`<input class="escq" type="search" placeholder="Buscar escena…" value="${esc(st.q||'')}"><div class="escl">${ops.length?ops.map(row).join(''):'<div class="fye">Ninguna.</div>'}</div><button class="fyacc" data-save>＋ Guardar esta escena…</button>`;
     const inp=el.querySelector('.escq');inp.addEventListener('input',()=>{st.q=inp.value;const pos=inp.selectionStart;renderTabs(el,st,guardar,close);const i2=el.querySelector('.escq');i2.focus();try{i2.setSelectionRange(pos,pos);}catch(e){}});
     ['keydown','pointerdown'].forEach(ev=>inp.addEventListener(ev,e=>e.stopPropagation()));
+    /* Maxi 8/12: las filas se arrastran para ordenar la pestaña; ← → recorren las escenas en ese orden (vistas.js) */
+    const VA=window.__visor&&window.__visor.vistas,list=el.querySelector('.escl');
+    if(!q&&VA&&VA.reordenar&&list){let drag=null;
+      list.querySelectorAll('.fyi').forEach(r=>{const b=r.querySelector('[data-v]');if(!b||b.dataset.v.startsWith('__'))return;r.draggable=true;r.dataset.id=b.dataset.v;
+        r.addEventListener('dragstart',e=>{drag=r;r.classList.add('escarr');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',r.dataset.id);}catch(_){}});
+        r.addEventListener('dragend',()=>{r.classList.remove('escarr');drag=null;});
+        r.addEventListener('dragover',e=>{if(!drag||drag===r)return;e.preventDefault();const bb=r.getBoundingClientRect();list.insertBefore(drag,e.clientY>bb.top+bb.height/2?r.nextSibling:r);});});
+      list.addEventListener('dragover',e=>{if(drag)e.preventDefault();});
+      list.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();VA.reordenar([...list.querySelectorAll('.fyi[data-id]')].map(r=>r.dataset.id));});
+      if(!document.getElementById('escarrCss')){const c=document.createElement('style');c.id='escarrCss';c.textContent='.escl .fyi[draggable=true]{cursor:grab}.escl .fyi.escarr{opacity:.35}.eschint{font-size:11px;color:var(--muted);padding:4px 8px 0}';document.head.appendChild(c);}
+      list.insertAdjacentHTML('afterend','<div class="eschint">Arrastrá las filas para ordenarlas. Con una escena elegida, ← → pasan a la anterior y a la siguiente.</div>');}
     el.onclick=e=>{const tb=e.target.closest('[data-tab]');if(tb){st.tab=tb.dataset.tab;guardar&&guardar();renderTabs(el,st,guardar,close);return;}
       const t=e.target.closest('[data-v],[data-cut],[data-upd],[data-del],[data-save]');if(!t)return;
       if(t.dataset.v!==undefined)fire(t.dataset.v);else if(t.dataset.cut!==undefined){sel.dataset.cur=t.dataset.cut;fire('__cut');}else if(t.dataset.upd!==undefined){sel.dataset.cur=t.dataset.upd;fire('__upd');}

@@ -101,7 +101,7 @@ export function initCaminar(visor, { activo = () => true } = {}) {
   el.addEventListener('pointerdown', cancelar); el.addEventListener('wheel', cancelar, { passive: true });
 
   /* ---------- teclado ---------- */
-  const keys = new Set(), K = ['w', 'a', 's', 'd', 'q', 'e', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'];
+  const keys = new Set(), K = ['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown']; /* Maxi 8/12: ← → ya no giran la cámara: pasan de escena (vistas.js) */
   let wAbajo = null, wSola = true;
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();

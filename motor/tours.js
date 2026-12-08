@@ -51,7 +51,7 @@ export function initTours(visor,D={}){
   (document.querySelector('#modo-3d .stage')||document.body).appendChild(bar);
   const fov0={v:camera.fov};
   function play(id){const T=TOURS.find(x=>x.id===id);if(!T)return;stop(true);let C;try{C=compilar(T);}catch(e){console.error('tour',e);return;}if(!C.F.length)return;
-    run={T,C,t:0,last:performance.now(),pausa:false,p:C.F[0].p.clone(),q:C.F[0].q.clone()};controls.enabled=false;fov0.v=camera.fov;camera.fov=C.walk?62:45;camera.updateProjectionMatrix();
+    visor.vistas&&visor.vistas.ocultarTitulo&&visor.vistas.ocultarTitulo();run={T,C,t:0,last:performance.now(),pausa:false,p:C.F[0].p.clone(),q:C.F[0].q.clone()};controls.enabled=false;fov0.v=camera.fov;camera.fov=C.walk?62:45;camera.updateProjectionMatrix();
     bar.style.display='flex';bar.querySelector('[data-n]').textContent=T.n;bar.querySelector('[data-pp]').textContent='❚❚';requestAnimationFrame(paso);}
   function stop(silent){if(!run)return;run=null;bar.style.display='none';controls.enabled=true;camera.fov=fov0.v;camera.updateProjectionMatrix();if(!silent){const st=document.getElementById('stTool');if(st)st.textContent='Tour terminado: ya podés moverte.';}}
   function paso(now){if(!run)return;requestAnimationFrame(paso);window.__despertar&&window.__despertar();const dt=Math.min(.1,(now-run.last)/1000);run.last=now;if(!run.pausa)run.t+=dt;const {F,dur,walk}=run.C;

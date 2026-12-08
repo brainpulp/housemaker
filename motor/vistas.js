@@ -63,7 +63,7 @@ export function initVistas(visor, { M, root, pref = 'casa', rango = {}, caja = n
     if (v.c6) for (const [k, val] of Object.entries(v.c6)) if (CL[k]) { CL[k].on = true; CL[k].v = val; }
     /* vistas viejas con cortes X / Y de un lado */ for (const [o, ax] of [['cx', 'x'], ['cy', 'y']]) { const q = v[o]; if (q) { const c = CL[ax + (q.side > 0 ? 'min' : 'max')]; c.on = true; c.v = q.v; } }
     applyClips(); alAplicar && alAplicar(); /* Maxi 4/11: una vista suma lo que tenía escondido, pero no muestra lo que escondiste vos (antes pisaba la lista, y una vista guardada sin escondidos lo mostraba todo) */ if (v.hidden && v.hidden.length) visor.setHidden([...new Set([...(visor.hidden || []), ...v.hidden])]); if (v.cam) visor.fly(v.cam.p, v.cam.t, v.cam); /* con su lente y proyección (Maxi 8/11) */ renderVistas(); }
-  function aplicarEntrada(v) { curVista = v.id;
+  function aplicarEntrada(v) { curVista = v.id; mostrarTitulo(v);
     if (!v.cam && v.amb) { const L = M.LOCALES.find(l => l.id === v.amb); if (v.params) applyParams(v.params); else if (visor.params.techos !== false) visor.setParams({ techos: false });
       corteNivel('0'); const cs = v.c6 || cortesDef('__amb:' + v.amb); ponerCortes(cs); alAplicar && alAplicar(); volarA(cs, L); }
     else if (!v.cam && v.preset) { const b = document.querySelector(`#viewbar [data-view="${v.preset}"]`); if (b) b.click(); if (v.params) applyParams(v.params); ponerCortes(v.c6 || {}); alAplicar && alAplicar(); }
@@ -115,13 +115,41 @@ export function initVistas(visor, { M, root, pref = 'casa', rango = {}, caja = n
     F.querySelector('#vfNo').addEventListener('click', cerrar); nom.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') cerrar(); });
     sel.addEventListener('change', async () => { const val = sel.value;
       if (val.startsWith('__amb:')) { const id = val.slice(6); const v = VISTAS.find(x => x.amb === id) || { id: 'p-amb-' + id, amb: id, nombre: id }; aplicarEntrada(v); sel.value = ''; return; }
-      if (val.startsWith('__v:')) { curVista = null; const b = document.querySelector(`#viewbar [data-view="${val.slice(4)}"]`); if (b) b.click(); ponerCortes({}); pintarCV(); sel.value = ''; return; }
-      if (val === '__all') { curVista = null; const b = $('clearSel'); if (b) b.click(); ponerCortes({}); pintarCV(); sel.value = ''; return; }
+      if (val.startsWith('__v:')) { curVista = null; ocultarTitulo(); const b = document.querySelector(`#viewbar [data-view="${val.slice(4)}"]`); if (b) b.click(); ponerCortes({}); pintarCV(); sel.value = ''; return; }
+      if (val === '__all') { curVista = null; ocultarTitulo(); const b = $('clearSel'); if (b) b.click(); ponerCortes({}); pintarCV(); sel.value = ''; return; }
       if (val === '__save') return abrir('save');
       if (val === '__del') return abrir('del');
       if (val === '__upd') { const id = sel.dataset.cur; aviso(await actualizarVista(id)); sel.value = VISTAS.some(x => x.id === id) ? id : ''; return; }
       if (val === '__cut') { const v = VISTAS.find(x => x.id === sel.dataset.cur); if (v) { aplicarEntrada(v); if (window.__side) window.__side.toggle('corte', true); } sel.value = ''; return; }
       sel.dataset.cur = val; const v = VISTAS.find(x => x.id === val); if (v) aplicarEntrada(v); }); }
+
+
+  /* ---------- Maxi 8/12: secuencias de escenas con ← → y título de la escena ----------
+     · ← → pasan a la escena anterior / siguiente de la misma pestaña, en el orden de la lista (se ordena arrastrando las filas), y dan la vuelta.
+     · El título va grande arriba al medio hasta que se mueve la cámara. Las que se guardaron sin nombre («Vista 3») no muestran nada. */
+  const TIT = document.createElement('div'); TIT.id = 'escTitulo'; TIT.hidden = true; document.body.appendChild(TIT);
+  { const st = document.createElement('style'); st.textContent = '#escTitulo{position:fixed;top:64px;left:50%;transform:translateX(-50%);max-width:min(80vw,900px);padding:6px 18px;border-radius:4px;background:color-mix(in srgb,var(--panel,#fff) 82%,transparent);color:var(--ink,var(--fg,#222));font-size:clamp(20px,3.2vw,34px);font-weight:600;line-height:1.2;text-align:center;letter-spacing:.01em;pointer-events:none;z-index:40;box-shadow:0 1px 6px rgba(0,0,0,.12)}body:has(#modo-3d[hidden]) #escTitulo{display:none}'; document.head.appendChild(st); }
+  const sinTitulo = n => !n || /^vista \d+$/i.test(n);
+  function mostrarTitulo(v) { const n = String(v && v.nombre || '').trim(); if (sinTitulo(n)) { TIT.hidden = true; return; } TIT.textContent = n; TIT.hidden = false; }
+  function ocultarTitulo() { TIT.hidden = true; }
+  if (visor.controls && visor.controls.addEventListener) visor.controls.addEventListener('start', ocultarTitulo);
+  { const cv = visor.renderer && visor.renderer.domElement; if (cv) { let p0 = null; cv.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; });
+    cv.addEventListener('pointermove', e => { if (p0 && e.buttons && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 4) { ocultarTitulo(); p0 = null; } });
+    addEventListener('pointerup', () => { p0 = null; }); cv.addEventListener('wheel', ocultarTitulo, { passive: true }); } }
+  const ocupado = t => t && (/INPUT|SELECT|TEXTAREA/.test(t.tagName || '') || t.isContentEditable);
+  addEventListener('keydown', e => { if (!TIT.hidden && !ocupado(e.target) && ['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown'].includes(e.key.toLowerCase())) ocultarTitulo(); });
+  const grupoDe = v => v.grupo || 'guardadas';
+  function pasarEscena(d) { const v = curVista && VISTAS.find(x => x.id === curVista); if (!v) return false;
+    const L = ordenVistas(VISTAS.filter(x => grupoDe(x) === grupoDe(v))); if (L.length < 2) return false;
+    const i = L.findIndex(x => x.id === v.id), n = L[(i + d + L.length) % L.length]; const sel = $('vistasSel'); if (sel) { sel.dataset.cur = n.id; sel.value = n.id; }
+    aplicarEntrada(n); return true; }
+  addEventListener('keydown', e => { if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.metaKey || e.ctrlKey || e.altKey || ocupado(e.target)) return;
+    const m3 = $('modo-3d'); if (m3 && m3.hidden) return;
+    /* los otros usos de las flechas (mover el mueble elegido, la explicación paso a paso) llaman a preventDefault: ésos ganan */
+    setTimeout(() => { if (!e.defaultPrevented) pasarEscena(e.key === 'ArrowRight' ? 1 : -1); }, 0); });
+  /* orden nuevo de una pestaña (ids en el orden de la lista): se guarda en cada escena como «ord» */
+  async function reordenar(ids) { const cambi = []; ids.forEach((id, k) => { const v = VISTAS.find(x => x.id === id); if (v && v.ord !== k) { v.ord = k; cambi.push(v); } });
+    if (!cambi.length) return; persistLocal(); renderVistas(); for (const v of cambi) await escribirDb(v); }
 
   renderVistas(); setTimeout(pintarCV, 0);
   N.getDb().then(db => { vdb = db; if (!db) { setTimeout(sembrarVistas, 500); return; } let primera = true;
@@ -131,7 +159,7 @@ export function initVistas(visor, { M, root, pref = 'casa', rango = {}, caja = n
       renderVistas(); if (primera) { primera = false; setTimeout(sembrarVistas, 300); } }, () => {}); });
 
   /* código de cámara (motor/camara.js, Maxi 2/12): el estado para el código y volver a él sin elegir ninguna vista guardada */
-  function aplicarCodigo(v) { curVista = null; const sel = $('vistasSel'); if (sel) { sel.dataset.cur = ''; sel.value = ''; } applySnapshot(v); pintarCV(); }
-  const api = { applyClips, ponerCortes, aplicarEntrada, renderVistas, aplicarCodigo, estado: snapshot, get vistas() { return VISTAS; }, get actual() { return curVista; } };
+  function aplicarCodigo(v) { curVista = null; ocultarTitulo(); const sel = $('vistasSel'); if (sel) { sel.dataset.cur = ''; sel.value = ''; } applySnapshot(v); pintarCV(); }
+  const api = { applyClips, ponerCortes, aplicarEntrada, renderVistas, aplicarCodigo, reordenar, pasarEscena, ocultarTitulo, estado: snapshot, get vistas() { return VISTAS; }, get actual() { return curVista; } };
   visor.vistas = api; return api;
 }
