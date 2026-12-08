@@ -224,7 +224,7 @@ export function equipCarhue({ it, itA, mover, SILLAS, MESA3, PISO }) {
     /* Maxi 7/12: lo guardado del baño del entrepiso quedó corrido 1,70 de más (dentro del dormitorio principal). Un escenario con muebles fuera del baño (x > 7,50) vuelve al de fábrica */
     if(k==='mue'&&a==='banoEP'){const fab=AMB.banoEP.esc();for(const L in s.esc){const e=s.esc[L];if(fab[L]&&(e.items||[]).some(m=>m.x>750)){s.esc[L]=fab[L];migrar.push([a,k]);}}}if(k==='mue'&&a==='cocina'&&!s.migr.includes('islaActiva')&&s.esc.A){s.migr.push('islaActiva');s.activo=s.esc.E?'E':'A';migrar.push([a,k]);}/* Maxi 16/10: «¿desapareció la isla?»: queda a la vista el escenario con la isla */};
   /* Maxi 3/12: los escenarios de fábrica de esos ambientes también se corren (lo guardado lo corre la mutación «sur165») */
-  const sur=(a,e,k='mue')=>{for(const x of Object.values(e||{})){if(a==='banoEP'&&B190[k]&&B190[k][a])B190[k][a](x.items||[]);/* las x de fábrica del baño llevan +30 que corrige «bano190» */if(SUR165[a])SUR165[a](x.items||[]);}return e;};
+  const sur=(a,e,k='mue')=>{for(const x of Object.values(e||{})){if(a==='banoEP')for(const m of x.items||[])m._b190=1;/* Maxi 8/12 «los placares del baño están corridos»: las x de fábrica del baño ya están bien; se marcan para que «bano190» no las corra */if(SUR165[a])SUR165[a](x.items||[]);}return e;};
   for(const a of Object.keys(SUR165)){const o=AMB[a].esc;AMB[a].esc=()=>sur(a,o());}
   const escLucesS=(a,I)=>sur(a,escLuces(a,I),'luz'),escCalS=(a,I)=>sur(a,escCal(a,I),'cal');
   return { inicial: 'cocina', AMB, orden: AMB_ORDEN, veg: escVeg, mod3d: MOD3D, mig: MIG, mut: MUT, luces: escLucesS, cal: escCalS, alMezclar };
