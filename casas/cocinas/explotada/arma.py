@@ -167,30 +167,36 @@ def arcos():
 
 # =================== CARHUÉ ===================
 def carhue():
+    # Maxi 2-4/12: lavavajillas de 60 (sólo el panel), bacha en la columna de 80, mesada hasta la arcada, escalón existente de 12 (sin zócalo),
+    # suplemento de rincón de 9 y 2 alacenas bajo el altillo. Mismas constantes que casas/carhue/cocina-muebles/gen.py.
     k = K('Carhué')
-    H_CAJ, ZOC, D_CAJ = 77.0, 10.0, 60.0
-    MODS = [46.0, 80.0, 92.83, 92.83, 92.83]; SUP = 4.0
-    ROWS = [36.19, 25.41, 15.40]; BACHA_IDX, PUERTA_IDX = 1, 0
+    H_CAJ, ZOC, D_CAJ = 75.0, 12.0, 60.0
+    MODS = [46.0, 60.0, 80.0, 93.0, 93.0, 93.0]; SUP = 9.0
+    ROWS = [35.25, 24.75, 15.0]; BACHA_IDX, PUERTA_IDX, LAVA_IDX = 2, 0, 1
     MAD = 'MAD'
     # x: desde el rincón de la península a lo largo de la pared de las ventanas; y: desde la pared; z: desde el piso
-    CIEGO = 70.5 - SUP
-    k.fantasma('península (se hace en obra, fuera del pedido)', 0, 70, 62, 230, 0, 90, '#3b3f45')
-    k.fantasma('rincón ciego tapado por la península (sin muebles)', 0, CIEGO, 0, 62, 10, 87, '#cfd3d6')
+    CIEGO = 75.5 - SUP
+    k.fantasma('península con el horno (se hace en obra, fuera del pedido)', 0, 70, 62, 222, 0, 90, '#3b3f45')
+    k.fantasma('rincón ciego tapado por la península (sin muebles)', 0, CIEGO, 0, 62, ZOC, ZOC + H_CAJ, '#cfd3d6')
+    k.fantasma('escalón existente', 0, CIEGO + SUP + sum(MODS), 0, 62, 0, ZOC, '#b9b2a6')
     L = sum(MODS)
-    k.fantasma('mesada de hierro (no va en el pedido)', 0, CIEGO + SUP + L, 0, 62, 87, 90, '#2b2b2b')
-    k.fantasma('heladera', CIEGO + SUP + L + 1, CIEGO + SUP + L + 66, 0, 65, 0, 190, '#3a3d42')
+    k.fantasma('mesada de hierro (no va en el pedido)', 0, CIEGO + SUP + L, 0, 62, ZOC + H_CAJ, 90, '#2b2b2b')
     xs = [CIEGO + SUP]
     for W in MODS: xs.append(xs[-1] + W)
-    m = k.mueble('sup', 'Suplemento de rincón (madera)', [CIEGO, CIEGO + SUP, 0, 62, 10, 87], (-60, 60, 0))
+    m = k.mueble('sup', 'Suplemento de rincón (madera)', [CIEGO, CIEGO + SUP, 0, 62, ZOC, ZOC + H_CAJ], (-60, 60, 0))
     fr(k, m, MAD, CIEGO, CIEGO + SUP + .4, D_CAJ, ZOC, ZOC + H_CAJ, 'Suplemento de rincón (madera de Maxi)')
     for i, W in enumerate(MODS):
         x0 = xs[i]; mid = f'm{i+1}'
         nom = f'columna {i+1} ({("%.2f" % W).rstrip("0").rstrip(".").replace(".", ",")})'
-        m = k.mueble(mid, f'Mesada, {nom}' + (' (tacho)' if i == PUERTA_IDX else ' (bacha)' if i == BACHA_IDX else ''), [x0, x0 + W, 0, D_CAJ + 2, 0, ZOC + H_CAJ], (-40 + 25 * i, 60, 0))
+        tipo = ' (tacho)' if i == PUERTA_IDX else ' (bacha)' if i == BACHA_IDX else ' (lavavajillas)' if i == LAVA_IDX else ''
+        m = k.mueble(mid, f'Mesada, {nom}' + tipo, [x0, x0 + W, 0, D_CAJ + 2, ZOC, ZOC + H_CAJ], (-50 + 25 * i, 60, 0))
+        if i == LAVA_IDX:
+            k.fantasma('lavavajillas integrable de 60 (no es de carpintería)', x0 + .5, x0 + W - .5, 2, 57, ZOC, ZOC + H_CAJ - 1, '#9aa0a6')
+            fr(k, m, MAD, x0, x0 + W, D_CAJ, ZOC, ZOC + H_CAJ, f'Panel del lavavajillas, {nom}'); continue
         cajonera(k, m, x0, W, ZOC, H_CAJ, D_CAJ, mat='B18', nom=f'Mesada, {nom}')
         xc = x0 + W / 2; a = mmr(W - 3.6 - 2.6)
         if i == PUERTA_IDX:
-            k.fantasma('doble tacho extraíble (herraje)', x0 + 3, x0 + W - 3, 5, 55, 14, 70, '#777')
+            k.fantasma('doble tacho extraíble (herraje)', x0 + 3, x0 + W - 3, 5, 55, ZOC + 4, ZOC + 60, '#777')
             fr(k, m, MAD, x0, x0 + W, D_CAJ, ZOC, ZOC + H_CAJ, f'Frente del tacho, {nom}'); continue
         if i == BACHA_IDX:
             caja(k, m, f'{mid}-abajo', xc, D_CAJ - 1, ZOC + 3, a, 450, 240, 15, 'B15', nom=f'Caja abajo, {nom}')
@@ -203,10 +209,14 @@ def carhue():
         for r, n, alto in zip(ROWS, ['abajo', 'medio', 'arriba'], [240, 190, 90]):
             caja(k, m, f'{mid}-{n}', xc, D_CAJ - 1, z + 3, a, 450, alto, 15, 'B15', nom=f'Caja {n}, {nom}')
             fr(k, m, MAD, x0, x0 + W, D_CAJ, z, z + r, f'Cajón {n}, {nom}: frente', sub=f'{mid}-{n}'); z += r
-    m = k.mueble('zoc', 'Zócalo de la mesada', [CIEGO, xs[-1], 0, 62, 0, 10], (0, 90, -25))
-    Lz = (L + SUP) / 2
-    k.p(m, 'NL18', CIEGO, CIEGO + Lz, 52 - 1.8, 52, 0, 10, 'Zócalo, tramo 1')
-    k.p(m, 'NL18', CIEGO + Lz, CIEGO + 2 * Lz, 52 - 1.8, 52, 0, 10, 'Zócalo, tramo 2')
+    # alacenas bajo el altillo: del lado de la arcada, de 1,50 a 2,25, 35 de fondo, puerta que abre hacia arriba
+    AL_W, AL_H, AL_D = 88.24, 75.0, 35.0   # 88,25 en el modelo: 0,1 mm menos para que las medidas de corte redondeen como el despiece (gen.py)
+    xa = CIEGO + SUP + L - 2 * AL_W
+    for j in range(2):
+        x0 = xa + j * AL_W; mid = f'al{j+1}'
+        m = k.mueble(mid, f'Alacena {j+1}', [x0, x0 + AL_W, 0, AL_D + 2, 150, 150 + AL_H], (20 + 30 * j, 50, 60))
+        cajonera(k, m, x0, AL_W, 150, AL_H, AL_D, techo=True, estantes=[(150 + 36, 2.2, 'estante', False)], mat='B18', nom=f'Alacena {j+1}')
+        fr(k, m, MAD, x0, x0 + AL_W, AL_D, 150, 150 + AL_H, f'Puerta de la alacena {j+1}')
     return k
 
 # =================== el pedido (filas del despiece / de iC) ===================
