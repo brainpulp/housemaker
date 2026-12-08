@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.112', fecha:'2026-12-07',
+  nombre:'Carhué', version: '1.1.113', fecha:'2026-12-07',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-07', v:'1.1.113', txt:'Maxi 7/12: en las 4 ventanas corredizas del entrepiso, la del baño también es corrediza, con un paño fijo abajo hasta la altura del borde de la bañera (travesaño en el marco). Nueva versión «corredizas en los 2/3 de arriba, tercio de abajo fijo» para las cuatro.'},
   {fecha:'2026-12-07', v:'1.1.112', txt:'Maxi 7/12 («las tipo garage no se pueden mover»): las plegables del entrepiso se abren arrastrando cualquier pieza o vidrio de sus hojas.'},
   {fecha:'2026-12-07', v:'1.1.111', txt:'Maxi 7/12: se sacan las banderolas de hoja entera y de 3/4 (muy anchas). Nueva opción de las 4 ventanas del entrepiso: plegables tipo garage como la V-07, dos hojas de 2″ × 4″ (la abertura cortada a la mitad en horizontal) por afuera del frente, que se pliegan hacia arriba y quedan bajo el alero, con contrapeso de plomo en cajones; entre dos ventanas un solo cajón en la columna de 21,5, y en la primera, contra la piedra, el cajón del sur va dentro del vano.'},
   {fecha:'2026-12-07', v:'1.1.110', txt:'Maxi 7/12: ventanas al jardín del entrepiso, dos variantes más con las 4 aberturas: todas de banderola en una sola hoja (sin travesaño), o banderola en los 3/4 de arriba con el cuarto de abajo fijo. Con una hoja entera, las tres grandes pesan más de lo que sostienen 2 pistones 10/22 y no quedan abiertas. Baño del entrepiso: lo guardado había quedado corrido 1,70 al norte, dentro del dormitorio principal; vuelve a su lugar y las correcciones de posición ya no se aplican dos veces.'},
