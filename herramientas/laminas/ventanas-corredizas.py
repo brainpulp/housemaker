@@ -7,6 +7,9 @@ from matplotlib import font_manager
 for f in font_manager.findSystemFonts():
     if 'Inter' in f: font_manager.fontManager.addfont(f)
 plt.rcParams['font.family']='Inter';plt.rcParams['font.size']=9
+FSL=12  # rótulos de las explotadas (Maxi 8/12: las láminas van en el documento, al ancho de la columna: letra grande)
+VER='Carhué 1.1.117 (8/12/2026)'
+import textwrap
 INK='#1d1d1b';MAD='#c9a46a';MADO='#a8834a';VID='#cfe3ea';GU='#8a6a3a';ACC='#b5532c'
 D={q['id']:q for q in json.load(open('/tmp/desp4.json'))}
 G=json.load(open('/tmp/geo4.json'))
@@ -51,8 +54,8 @@ def dibujar(ax,B,lab_side):
         for k,(vv,u,t) in enumerate(grp):
             yt=vmin+(vmax-vmin)*(k+.5)/max(n,1)
             ax.plot([u,xt+(40 if ha=='right' else -40)],[vv,yt],c=ACC,lw=.6);ax.plot([u],[vv],'o',ms=2.2,c=ACC)
-            ax.text(xt,yt,t,ha=ha,va='center',fontsize=9,fontweight='bold',color=ACC)
-    ax.set_aspect('equal');ax.axis('off');ax.autoscale_view();ax.set_xlim(umin-900,umax+900)
+            ax.text(xt,yt,t,ha=ha,va='center',fontsize=FSL,fontweight='bold',color=ACC)
+    ax.set_aspect('equal');ax.axis('off');ax.autoscale_view();sp=umax-umin;ax.set_xlim(umin-max(1100,.55*sp),umax+max(1500,.9*sp))
 def explotada_marco(ax,v):
     w=v['w'];W=v['cab'];H=v['par']+38;T=38;Fd=114;E=300;B=[]
     B.append((0,0,H-T+E,W,Fd,T,MAD,w+'-CAB'));B.append((0,0,-E,W,Fd,T,MAD,w+'-UMB'))
@@ -66,7 +69,7 @@ def explotada_marco(ax,v):
     dibujar(ax,B,1)
 def explotada_hoja(ax,v):
     w=v['w'];hw=v['ta'];hh=v['mi']+178;E=220;B=[]
-    B.append((0,0,hh-89+E,hw,38,89,MAD,'TA · travesaño de arriba'));B.append((0,0,-E,hw,38,89,MAD,'TB · travesaño de abajo (2 ruedas)'))
+    B.append((0,0,hh-89+E,hw,38,89,MAD,'TA · travesaño de arriba'));B.append((0,0,-E,hw,38,89,MAD,'TB · travesaño de abajo\ncon 2 ruedas'))
     B.append((-E,0,89,89,38,hh-178,MAD,'MD · montante'));B.append((hw-89+E,0,89,89,38,hh-178,MAD,'MI · montante'))
     B.append((79,-E*1.2,79,hw-158,6,hh-158,VID,'vidrio laminado 3+3'))
     dibujar(ax,B,1)
@@ -91,81 +94,103 @@ def barra(ax,y,L,esc,grosor,cab,label,cant,sec,largo,nota):
     ax.text(L*esc+50,y+h/2-2,sec,ha='left',va='center',fontsize=7.5,color='#555')
     if nota:ax.text(L*esc+50,y+h/2-12,nota,ha='left',va='center',fontsize=7.5,color=ACC)
 def fmt(n):return f'{n:,}'.replace(',','.')+' mm'
-def lamina(v,out):
+def filas(v):
     w=v['w']
-    fig=plt.figure(figsize=(16.5,11.7),dpi=110)
-    fig.text(.03,.965,f'{w} · {LUG[w]} · corrediza de dos hojas de madera',fontsize=17,fontweight='bold')
-    fig.text(.03,.94,f"Marco {fmt(v['cab'])} × {fmt(v['par']+38)} · Carhué 1.1.115 (8/12/2026) · medidas del modelo: medir el vano antes de cortar",fontsize=10,color='#555')
-    ax1=fig.add_axes([.01,.40,.47,.49]);explotada_marco(ax1,v);ax1.set_title('Explotada del marco (vista desde adentro)',fontsize=11,loc='left')
-    ax3=fig.add_axes([.01,.03,.47,.36]);explotada_hoja(ax3,v);ax3.set_title(f'Explotada de una hoja (son 2 iguales: {w}-HE afuera y {w}-HI adentro)',fontsize=11,loc='left')
-    ax2=fig.add_axes([.47,.05,.52,.85]);ax2.set_title('Piezas a cortar (largo a escala; el grosor está exagerado)',fontsize=11,loc='left')
-    esc=330/ max(v['cab'],1)
-    rows=[('rebaje',f'{w}-CAB y {w}-UMB · cabezal y umbral',2,'eucalipto 2″ × 5″ cepillado (38 × 114), de canto',fmt(v['cab']),v['cab'],'puntas: rebaje 38 × 19 en todo el fondo, cara de adentro del marco'),
-          (None,f'{w}-PI y {w}-PD · parantes',2,'eucalipto 2″ × 5″ (38 × 114)',fmt(v['par']),v['par'],'corte recto: entran en los rebajes; 3 tornillos 5 × 70 por esquina')]
-    if v['tm']:rows.append((None,f'{w}-TM · travesaño del medio',1,'eucalipto 2″ × 5″ (38 × 114)',fmt(v['tml']),v['tml'],f"corte recto, a tope entre parantes; eje a {v['tmz']} mm de abajo del umbral"))
-    rows+= [(None,f'{w}-GU · guías al medio',2,'eucalipto 14 × 15',fmt(v['gu']),v['gu'],'una abajo y una arriba, encoladas y clavadas; la de abajo con ranura de desagüe cada 300'),
-            (None,f'{w}-GU · topes de las guías',4,'eucalipto 10 × 15',fmt(v['gu']),v['gu'],'afuera encolados; adentro atornillados cada 300 (se sacan para sacar las hojas)'),
-            (None,f'{w}-HE/HI-TA y TB · travesaños de las hojas',4,'eucalipto 2″ × 4″ cepillado (89 × 38), acostado',fmt(v['ta']),v['ta'],'pasantes, corte recto a escuadra; los de abajo llevan 2 ruedas regulables embutidas'),
-            (None,f'{w}-HE/HI-MI y MD · montantes de las hojas',4,'eucalipto 2″ × 4″ (89 × 38), acostado',fmt(v['mi']),v['mi'],'corte recto entre travesaños; 2 tornillos 6 × 140 por punta + cola PU'),
-            ('vidrio',f'vidrios de las hojas',2,'laminado 3+3',f"{fmt(v['gw'])} × {fmt(v['gh'])}",v['gw'],'en galce de 10 por lado, con contravidrio adentro')]
-    if v['tm']:rows+=[(None,f'{w}-LFE / LFI · listones del paño fijo',8,'eucalipto 20 × 20',f"4 de {fmt(v['lfh'])} y 4 de {fmt(v['lfv'])}",v['lfh'],'afuera encolados; contravidrios adentro clavados sin cola'),
-                      ('vidrio','vidrio del paño fijo',1,'laminado 3+3',f"{fmt(v['lfh']-6)} × {fmt(v['lfv']+34)}",v['lfh'],'en galce, contravidrio adentro')]
-    y=0
-    for cab,lab,cant,sec,largo,L,nota in reversed(rows):
-        g=14 if 'vidrio' not in lab else 10
-        barra(ax2,y,L,esc,g,cab if cab=='rebaje' else None,lab,cant,sec,largo,nota);y+=58
-    ax2.set_xlim(-10,900);ax2.set_ylim(-20,y+10);ax2.set_aspect('equal');ax2.axis('off')
-    fig.savefig(out,dpi=110);plt.close(fig)
+    rows=[('rebaje',f'{w}-CAB y {w}-UMB · cabezal y umbral',2,'eucalipto 2″ × 5″ cepillado (38 × 114), de canto',fmt(v['cab']),v['cab'],'Puntas: rebaje de 38 × 19 en todo el fondo (114), en la cara que mira al vano.'),
+          (None,f'{w}-PI y {w}-PD · parantes',2,'eucalipto 2″ × 5″ cepillado (38 × 114)',fmt(v['par']),v['par'],'Corte recto: entran 19 en los rebajes. 3 tornillos 5 × 70 por esquina + cola PU.')]
+    if v['tm']:rows.append((None,f'{w}-TM · travesaño del medio',1,'eucalipto 2″ × 5″ cepillado (38 × 114)',fmt(v['tml']),v['tml'],f"Corte recto, a tope entre los parantes; eje a {v['tmz']} mm del canto de abajo del umbral."))
+    rows+= [(None,f'{w}-GU · guías del medio',2,'eucalipto 14 × 15',fmt(v['gu']),v['gu'],'Una abajo y una arriba, encoladas y clavadas. La de abajo, con ranura de desagüe cada 300.'),
+            (None,f'{w}-GU · topes de las guías',4,'eucalipto 10 × 15',fmt(v['gu']),v['gu'],'Los de afuera, encolados. Los de adentro, atornillados cada 300 (se sacan para sacar las hojas).'),
+            (None,f'{w}-HE/HI-TA y TB · travesaños de las hojas',4,'eucalipto 2″ × 4″ cepillado (89 × 38), acostado',fmt(v['ta']),v['ta'],'Pasantes, corte recto a escuadra. Los de abajo llevan 2 ruedas regulables embutidas, a 100 de cada punta.'),
+            (None,f'{w}-HE/HI-MI y MD · montantes de las hojas',4,'eucalipto 2″ × 4″ cepillado (89 × 38), acostado',fmt(v['mi']),v['mi'],'Corte recto, entre los travesaños. 2 tornillos 6 × 140 por punta + cola PU.'),
+            ('vidrio','vidrios de las hojas',2,'laminado 3+3',f"{fmt(v['gw'])} × {fmt(v['gh'])}",v['gw'],'En galce de 10 por lado, con contravidrio adentro.')]
+    if v['tm']:rows+=[(None,f'{w}-LFE / LFI · listones del paño fijo',8,'eucalipto 20 × 20',f"4 de {fmt(v['lfh'])} y 4 de {fmt(v['lfv'])}",v['lfh'],'Los de afuera, encolados. Los contravidrios de adentro, clavados sin cola.'),
+                      ('vidrio','vidrio del paño fijo',1,'laminado 3+3',f"{fmt(v['lfh']-6)} × {fmt(v['lfv']+34)}",v['lfh'],'En galce, con contravidrio adentro.')]
+    return rows
+def encab(fig,v,sub):
+    w=v['w'];fig.text(.03,1-.32/fig.get_figheight(),f'{w} · {LUG[w]} · {sub}',fontsize=16,fontweight='bold',va='top')
+    fig.text(.03,1-.68/fig.get_figheight(),f"Marco {fmt(v['cab'])} × {fmt(v['par']+38)} · {VER} · medir el vano antes de cortar",fontsize=10.5,color='#555',va='top')
+def lamina(v,base):
+    """Maxi 8/12: tres imágenes por ventana, cada una al ancho del documento, en vez de una lámina apaisada con letra chica"""
+    w=v['w']
+    fig=plt.figure(figsize=(8,6.4));encab(fig,v,'explotada del marco')
+    ax=fig.add_axes([.0,.0,1,.86]);explotada_marco(ax,v);fig.savefig(base+'-marco.png',dpi=200);plt.close(fig)
+    fig=plt.figure(figsize=(8,5.6));encab(fig,v,'explotada de una hoja (son 2 iguales)')
+    ax=fig.add_axes([.0,.0,1,.84]);explotada_hoja(ax,v);fig.savefig(base+'-hoja.png',dpi=200);plt.close(fig)
+    rows=filas(v);RH=15.5;H=len(rows)*RH+10
+    fig=plt.figure(figsize=(8,H/12.5+.9));encab(fig,v,'piezas a cortar')
+    ax=fig.add_axes([0,0,1,H/12.5/(H/12.5+.9)]);ax.set_xlim(0,100);ax.set_ylim(-H,0);ax.axis('off')
+    esc=88/max(r[5] for r in rows);y=-3
+    for cab,lab,cant,sec,largo,L,nota in rows:
+        ax.text(3,y,f'{cant} ×',fontsize=14,fontweight='bold',color=ACC,va='top');ax.text(11,y,lab,fontsize=12.5,fontweight='bold',va='top')
+        ax.text(11,y-2.6,sec,fontsize=10.5,color='#555',va='top')
+        ax.text(11,y-4.9,textwrap.fill(nota,92),fontsize=10.5,color=ACC,va='top',linespacing=1.2)
+        nl=textwrap.fill(nota,92).count('\n');yb=y-8.4-nl*1.9;h=1.5;x0=6;Lx=L*esc
+        col=VID if cab=='vidrio' else MAD
+        if cab=='rebaje':
+            r=max(38*esc,.9);ax.add_patch(Polygon([(x0,yb-h/2),(x0+r,yb-h/2),(x0+r,yb-h),(x0+Lx-r,yb-h),(x0+Lx-r,yb-h/2),(x0+Lx,yb-h/2),(x0+Lx,yb),(x0,yb)],closed=True,fc=col,ec=INK,lw=.7))
+        else:ax.add_patch(Rectangle((x0,yb-h),Lx,h,fc=col,ec=INK,lw=.7))
+        yc=yb-h-1.3;ax.plot([x0,x0],[yb-h-.3,yc-.5],c=INK,lw=.5);ax.plot([x0+Lx,x0+Lx],[yb-h-.3,yc-.5],c=INK,lw=.5)
+        ax.annotate('',(x0,yc),(x0+Lx,yc),arrowprops=dict(arrowstyle='<->',lw=.7,color=INK,shrinkA=0,shrinkB=0))
+        ax.text(x0+Lx/2,yc-.5,largo,ha='center',va='top',fontsize=11.5,fontweight='bold',bbox=dict(fc='white',ec='none',pad=1))
+        y-=RH+nl*1.9
+    ax.set_ylim(min(y-3,-H),0)
+    ax.text(3,y-1,'Largos a escala entre sí; el grosor de las barras está exagerado.',fontsize=9.5,color='#777')
+    fig.savefig(base+'-piezas.png',dpi=200);plt.close(fig)
 for w in ['VJ1','VJ2','VJ3','VJ4']:
-    v=ventana(w);lamina(v,f'/tmp/planos/{w}.png');print(w,v)
+    v=ventana(w);lamina(v,f'/tmp/planos/{w}');print(w)
 
 def detalles(out):
-    fig=plt.figure(figsize=(16.5,11.7),dpi=110)
-    fig.text(.03,.965,'Detalles de las corredizas del entrepiso (VJ1 a VJ4)',fontsize=17,fontweight='bold')
-    fig.text(.03,.94,'Escala 1:2 aprox. · medidas en mm · Carhué 1.1.115 (8/12/2026)',fontsize=10,color='#555')
-    def cota(ax,x0,y0,x1,y1,t,off=(0,0),fs=8):
+    # Maxi 8/12: un detalle por imagen, con letra grande (van al ancho del documento)
+    F=[]
+    def panel(t,size):
+        if F:F[-1][0].savefig(F[-1][1],dpi=200);plt.close(F[-1][0])
+        fig=plt.figure(figsize=size);fig.text(.03,1-.3/size[1],t,fontsize=15,fontweight='bold',va='top')
+        fig.text(.03,1-.62/size[1],'Corredizas del entrepiso, VJ1 a VJ4 · medidas en mm · '+VER,fontsize=10,color='#555',va='top')
+        F.append((fig,out.replace('.png','-'+t[0]+'.png')));return fig,fig.add_axes([.03,.02,.94,1-.95/size[1]])
+    def cota(ax,x0,y0,x1,y1,t,off=(0,0),fs=11):
         ax.annotate('',(x0,y0),(x1,y1),arrowprops=dict(arrowstyle='<->',lw=.5,color=INK,shrinkA=0,shrinkB=0))
         ax.text((x0+x1)/2+off[0],(y0+y1)/2+off[1],t,ha='center',va='center',fontsize=fs,bbox=dict(fc='white',ec='none',pad=.5))
     # A: esquina del marco
-    ax=fig.add_axes([.03,.50,.30,.40]);ax.set_title('A · Esquina del marco (rebajo simple)',fontsize=11,loc='left')
+    fig,ax=panel('A · Esquina del marco (rebajo simple)',(8,7.5))
     ax.add_patch(Polygon([(0,0),(0,-19),(38,-19),(38,-38),(220,-38),(220,0)],closed=True,fc=MAD,ec=INK,lw=.8))
     ax.add_patch(Polygon([(0,-19),(38,-19),(38,-240),(0,-240)],closed=True,fc=MADO,ec=INK,lw=.8))
-    ax.text(130,-19,'cabezal (o umbral, invertido)',ha='center',va='center',fontsize=8)
-    ax.text(19,-150,'parante',rotation=90,ha='center',va='center',fontsize=8,color='white')
+    ax.text(130,-19,'cabezal (o umbral, invertido)',ha='center',va='center',fontsize=11.5)
+    ax.text(19,-150,'parante',rotation=90,ha='center',va='center',fontsize=11.5,color='white')
     for yy in (-8,):
         for xs in (19,):ax.plot([xs,xs],[0,-19-60],ls='--',c=ACC,lw=.8)
     cota(ax,0,12,38,12,'38');cota(ax,-14,0,-14,-19,'19',off=(-8,0));cota(ax,-30,0,-30,-38,'38',off=(-8,0))
-    ax.text(60,-60,'rebaje de 38 × 19 en cada punta del cabezal\ny del umbral, en todo el fondo (114),\nen la cara que mira al vano.\nEl parante (corte recto) entra 19 y apoya\nen el fondo del rebaje.\n3 tornillos 5 × 70 por esquina desde\nla cara de afuera del travesaño\n(a 20, 57 y 94 del canto), cola PU D4.',fontsize=8,va='top')
+    ax.text(60,-60,'rebaje de 38 × 19 en cada punta del cabezal\ny del umbral, en todo el fondo (114),\nen la cara que mira al vano.\nEl parante (corte recto) entra 19 y apoya\nen el fondo del rebaje.\n3 tornillos 5 × 70 por esquina desde\nla cara de afuera del travesaño\n(a 20, 57 y 94 del canto), cola PU D4.',fontsize=11.5,va='top')
     ax.set_xlim(-60,260);ax.set_ylim(-260,30);ax.set_aspect('equal');ax.axis('off')
     # B: esquina de la hoja
-    ax=fig.add_axes([.36,.50,.30,.40]);ax.set_title('B · Esquina de la hoja',fontsize=11,loc='left')
+    fig,ax=panel('B · Esquina de la hoja',(8,8.5))
     ax.add_patch(Rectangle((0,-89),260,89,fc=MAD,ec=INK,lw=.8));ax.add_patch(Rectangle((0,-89-200),89,200,fc=MADO,ec=INK,lw=.8))
     ax.add_patch(Rectangle((79,-89-180),170,170,fc=VID,ec=INK,lw=.5,alpha=.6))
     for xs in (25,64):ax.plot([xs,xs],[0,-140],ls='--',c=ACC,lw=.9);ax.plot([xs],[0],'v',c=ACC,ms=5)
-    ax.text(170,-45,'travesaño (pasante)',ha='center',va='center',fontsize=8)
-    ax.text(44,-200,'montante',rotation=90,ha='center',va='center',fontsize=8,color='white')
+    ax.text(170,-45,'travesaño (pasante)',ha='center',va='center',fontsize=11.5)
+    ax.text(44,-200,'montante',rotation=90,ha='center',va='center',fontsize=11.5,color='white')
     cota(ax,0,14,89,14,'89');cota(ax,-16,0,-16,-89,'89',off=(-9,0));cota(ax,110,-89,110,-140,'50',off=(10,0))
-    ax.text(0,-320,'Montante con corte recto, a tope bajo el travesaño.\n2 tornillos 6 × 140 por punta desde el canto\ndel travesaño (pasan sus 89 y entran 50\nen el montante), con cola PU D4.\nVidrio en galce de 10 con contravidrio adentro.',fontsize=8,va='top')
+    ax.text(0,-320,'Montante con corte recto, a tope bajo el travesaño.\n2 tornillos 6 × 140 por punta desde el canto\ndel travesaño (pasan sus 89 y entran 50\nen el montante), con cola PU D4.\nVidrio en galce de 10 con contravidrio adentro.',fontsize=11.5,va='top')
     ax.set_xlim(-50,300);ax.set_ylim(-420,30);ax.set_aspect('equal');ax.axis('off')
     # C: corte por umbral y cabezal
-    ax=fig.add_axes([.68,.08,.30,.84]);ax.set_title('C · Corte vertical (umbral y cabezal)',fontsize=11,loc='left')
+    fig,ax=panel('C · Corte vertical por umbral y cabezal',(8,11))
     def guias(y0,up):
         sgn=1 if up else -1
         for x0,ww in ((0,10),(50,14),(104,10)):ax.add_patch(Rectangle((x0,y0 if up else y0-15),ww,15,fc=GU,ec=INK,lw=.6))
-    ax.add_patch(Rectangle((0,-38),114,38,fc=MAD,ec=INK,lw=.8));ax.text(57,-19,'umbral 38 × 114',ha='center',va='center',fontsize=8)
+    ax.add_patch(Rectangle((0,-38),114,38,fc=MAD,ec=INK,lw=.8));ax.text(57,-19,'umbral 38 × 114',ha='center',va='center',fontsize=11.5)
     guias(0,True)
     H=300
-    ax.add_patch(Rectangle((0,H),114,38,fc=MAD,ec=INK,lw=.8));ax.text(57,H+19,'cabezal 38 × 114',ha='center',va='center',fontsize=8)
+    ax.add_patch(Rectangle((0,H),114,38,fc=MAD,ec=INK,lw=.8));ax.text(57,H+19,'cabezal 38 × 114',ha='center',va='center',fontsize=11.5)
     guias(H,False)
     for x0,nm in ((11,'hoja de adentro'),(65,'hoja de afuera')):
         ax.add_patch(Rectangle((x0,5),38,89,fc=MADO,ec=INK,lw=.7));ax.add_patch(Rectangle((x0,H-5-89),38,89,fc=MADO,ec=INK,lw=.7))
         ax.add_patch(Rectangle((x0+16,94),6,H-5-89-94,fc=VID,ec=INK,lw=.4))
         ax.add_patch(Rectangle((x0+13,2),12,14,fc='#777',ec=INK,lw=.4))
-        ax.text(x0+8,150,nm,rotation=90,ha='center',va='center',fontsize=7.5)
-    ax.text(-30,-19,'adentro',ha='right',va='center',fontsize=8,color='#555');ax.text(150,-19,'afuera',ha='left',va='center',fontsize=8,color='#555')
-    cota(ax,0,-52,10,-52,'10',off=(0,-6),fs=7);cota(ax,10,-52,50,-52,'40',off=(0,-6),fs=7);cota(ax,50,-52,64,-52,'14',off=(0,-6),fs=7);cota(ax,64,-52,104,-52,'40',off=(0,-6),fs=7);cota(ax,104,-52,114,-52,'10',off=(0,-6),fs=7)
-    cota(ax,132,0,132,15,'15',off=(9,0),fs=7);cota(ax,132,H-15,132,H,'15',off=(9,0),fs=7);cota(ax,-14,H-15,-14,H-5,'10',off=(-9,0),fs=7);cota(ax,-14,0,-14,5,'5',off=(-9,0),fs=7)
-    ax.text(57,-75,'Hojas de 38 en canales de 40 (1 mm por lado).\nAbajo: 2 ruedas regulables embutidas por hoja\nsobre un riel de aluminio en T, en el centro\nde cada canal; 5 mm de luz bajo la hoja.\nArriba: la hoja entra 10 en el canal de 15.\nTopes de adentro atornillados: se sacan\npara sacar las hojas.\nGuías de abajo con ranura de desagüe\ncada 300 hacia afuera.',fontsize=8,va='top',ha='center')
+        ax.text(x0+8,150,nm,rotation=90,ha='center',va='center',fontsize=11)
+    ax.text(-30,-19,'adentro',ha='right',va='center',fontsize=11.5,color='#555');ax.text(150,-19,'afuera',ha='left',va='center',fontsize=11.5,color='#555')
+    cota(ax,0,-52,10,-52,'10',off=(0,-6),fs=10.5);cota(ax,10,-52,50,-52,'40',off=(0,-6),fs=10.5);cota(ax,50,-52,64,-52,'14',off=(0,-6),fs=10.5);cota(ax,64,-52,104,-52,'40',off=(0,-6),fs=10.5);cota(ax,104,-52,114,-52,'10',off=(0,-6),fs=10.5)
+    cota(ax,132,0,132,15,'15',off=(9,0),fs=10.5);cota(ax,132,H-15,132,H,'15',off=(9,0),fs=10.5);cota(ax,-14,H-15,-14,H-5,'10',off=(-9,0),fs=10.5);cota(ax,-14,0,-14,5,'5',off=(-9,0),fs=10.5)
+    ax.text(57,-75,'Hojas de 38 en canales de 40 (1 mm por lado).\nAbajo: 2 ruedas regulables embutidas por hoja\nsobre un riel de aluminio en T, en el centro\nde cada canal; 5 mm de luz bajo la hoja.\nArriba: la hoja entra 10 en el canal de 15.\nTopes de adentro atornillados: se sacan\npara sacar las hojas.\nGuías de abajo con ranura de desagüe\ncada 300 hacia afuera.',fontsize=11.5,va='top',ha='center')
     ax.set_xlim(-90,200);ax.set_ylim(-230,H+60);ax.set_aspect('equal');ax.axis('off')
-    fig.savefig(out,dpi=110);plt.close(fig)
+    F[-1][0].savefig(F[-1][1],dpi=200);plt.close(F[-1][0])
 detalles('/tmp/planos/detalles.png')
