@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.114', fecha:'2026-12-08',
+  nombre:'Carhué', version: '1.1.115', fecha:'2026-12-08',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-08', v:'1.1.115', txt:'Hojas de las corredizas del entrepiso: travesaños pasantes y montantes con corte recto entre ellos, 2 tornillos 6 × 140 por punta (decía «a media madera» y tornillos 5 × 70, que no pasan el travesaño de 89). Despiece de la versión de 4 corredizas en el documento de carpintería (1 bis).'},
   {fecha:'2026-12-08', v:'1.1.114', txt:'Maxi 8/12 («los placares del baño están corridos»): el arreglo del 7/12 corrió 30 cm de más hacia el sur el vestidor, el inodoro, el bidet y la ducha del baño del entrepiso (el vestidor quedaba dentro de la pared del dormitorio secundario). Vuelven a su lugar, contra las paredes.'},
   {fecha:'2026-12-07', v:'1.1.113', txt:'Maxi 7/12: en las 4 ventanas corredizas del entrepiso, la del baño también es corrediza, con un paño fijo abajo hasta la altura del borde de la bañera (travesaño en el marco). Nueva versión «corredizas en los 2/3 de arriba, tercio de abajo fijo» para las cuatro.'},
   {fecha:'2026-12-07', v:'1.1.112', txt:'Maxi 7/12 («las tipo garage no se pueden mover»): las plegables del entrepiso se abren arrastrando cualquier pieza o vidrio de sus hojas.'},
