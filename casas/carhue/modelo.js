@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.118', fecha:'2026-12-08',
+  nombre:'Carhué', version: '1.1.119', fecha:'2026-12-08',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-08', v:'1.1.119', txt:'Corredizas del entrepiso (Maxi 8/12: «la estructura es el marco»): las soleras del frente, corridas en 3 tramos, hacen de umbral y cabezal de las 4 ventanas, y los postes dobles de 2″ × 5″, todos de 1.748 mm, de costados; ya no hay marco aparte. Arriba los postes se atornillan desde la solera alta (6 × 120, por los 64 mm libres al lado del 2″ × 6″) y abajo en diagonal (5 × 90). Las hojas quedan de 1.738 de alto. Tutorial rehecho en ese orden, con la cámara cerca de cada paso.'},
   {fecha:'2026-12-08', v:'1.1.118', txt:'Tutorial en 3D del armado de las corredizas del entrepiso: con la variante de 4 corredizas puesta, Variantes → Ventanas al jardín del entrepiso → «Ver cómo se arman las corredizas, paso a paso». Frente que recibe las ventanas, los cuatro marcos, el paño fijo del baño y la VJ3 entera (guías, hoja de afuera y hoja de adentro). La explicación de cada zona ahora puede depender de la variante (motor).'},
   {fecha:'2026-12-08', v:'1.1.117', txt:'Escenas en secuencia: con una escena elegida, ← → pasan a la anterior y a la siguiente de su pestaña, en el orden de la lista, que se cambia arrastrando las filas. El nombre de la escena aparece grande arriba al medio hasta que se mueve la cámara (las «Vista N» sin nombre no muestran nada). Las flechas ← → ya no giran la cámara; ↑ ↓ y W A S D siguen igual.'},
   {fecha:'2026-12-08', v:'1.1.116', txt:'Corredizas del entrepiso con canales de verdad: tope 10 | canal 40 | guía 14 | canal 40 | tope 10 en umbral y cabezal; hojas de 38 con 1 mm de juego por lado, sobre 2 ruedas regulables embutidas y riel en T; topes de adentro atornillados para sacar las hojas. Montantes de 1440 (VJ2: 940). Despiece gráfico por ventana (láminas con piezas, cantidades y cortes de punta) en el documento de carpintería, 1 bis.'},
