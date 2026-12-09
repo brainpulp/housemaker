@@ -306,7 +306,8 @@ function build(p){
       Pt(a.id,`${a.id} · ${a.nombre}`,'glass',[box8([[XS+16,z0+f,y0+f],[XS+18,z0+f,y0+f],[XS+18,z0+f,y1-f],[XS+16,z0+f,y1-f],[XS+16,tz(y0+f)-f,y0+f],[XS+18,tz(y0+f)-f,y0+f],[XS+18,tz(y1-f)-f,y1-f],[XS+16,tz(y1-f)-f,y1-f]])],{...base(a),sec:a.tipo,med:`${f1(a.w/100)} m de ancho · de +${f1(z0/100)} hasta ${f1(a.techo/100)} bajo el techo`},{...ex(a),group:'Aberturas',tags:[m.nivel,'aberturas'],opt:{noEdges:true}});continue;}const [ax,ay]=m.a,[bx,by]=m.b;const horiz=Math.abs(bx-ax)>=Math.abs(by-ay);
     const zoff=m.nivel==='EP'?H_EP:0;const s0=a.s||0;const amx=horiz?ax+a.d+a.w/2:ax,amy=horiz?ay:ay+a.d+a.w/2;const s1=Math.min(s0+a.h,m.nivel==='EP'?Math.min(roofZ(amy,amx),m.top??999)-H_EP:(m.top??WALL_TOP[m.id]??H_EP));const th=a.tipo==='ventana'?2:4;const t0=-th/2,t1=th/2;
     const pane=(d0,d1,z0,z1)=>horiz?box(ax+d0,ax+d1,z0,z1,ay+t0,ay+t1):box(ax+t0,ax+t1,z0,z1,ay+d0,ay+d1);
-    const frame=(d0,d1,z0,z1,w)=>horiz?[box(ax+d0,ax+d0+w,z0,z1,ay-(m.e/2+1),ay+(m.e/2+1)),box(ax+d1-w,ax+d1,z0,z1,ay-(m.e/2+1),ay+(m.e/2+1)),box(ax+d0,ax+d1,z1-w,z1,ay-(m.e/2+1),ay+(m.e/2+1))]:[box(ax-(m.e/2+1),ax+(m.e/2+1),z0,z1,ay+d0,ay+d0+w),box(ax-(m.e/2+1),ax+(m.e/2+1),z0,z1,ay+d1-w,ay+d1),box(ax-(m.e/2+1),ax+(m.e/2+1),z1-w,z1,ay+d0,ay+d1)];
+    /* Maxi 8/12: con a.retiro el marco no forra todo el espesor del muro: va de 15 de fondo, a a.retiro de la cara de afuera */const _o=a.afuera||1,_fa=a.retiro?ay+_o*(m.e/2-a.retiro):0,FY0=a.retiro?Math.min(_fa,_fa-_o*15):ay-(m.e/2+1),FY1=a.retiro?Math.max(_fa,_fa-_o*15):ay+(m.e/2+1);
+    const frame=(d0,d1,z0,z1,w)=>horiz?[box(ax+d0,ax+d0+w,z0,z1,FY0,FY1),box(ax+d1-w,ax+d1,z0,z1,FY0,FY1),box(ax+d0,ax+d1,z1-w,z1,FY0,FY1)]:[box(ax-(m.e/2+1),ax+(m.e/2+1),z0,z1,ay+d0,ay+d0+w),box(ax-(m.e/2+1),ax+(m.e/2+1),z0,z1,ay+d1-w,ay+d1),box(ax-(m.e/2+1),ax+(m.e/2+1),z1-w,z1,ay+d0,ay+d1)];
     if(a.id==='P-34'||a.id==='A-32')continue;/* A-32 (Maxi 9/11): boca abierta bajo el hastial, sin marco; M-20 sigue de largo */
     if(a.id==='P-03'&&horiz){/* Puerta al patio (Maxi, 13/10): una sola hoja pivotante, eje vertical a 1/3 del ancho; siete estéticas a elegir */
       Pt(a.id+'m',`${a.id} · marco`,'roble',frame(a.d,a.d+a.w,s0,s1,5),{fn:'Marco del vano.'},{group:'Aberturas',tags:[m.nivel,'aberturas',a.id]});
@@ -332,10 +333,10 @@ function build(p){
       HINGE[a.id]={axisY:true,x:xp,y:yc,s:1,min:-90,max:90,parts:[a.id+'h',a.id+'v',a.id+'k'],ang:angD};continue;}
     if(horiz&&(a.id==='P-05'||a.id==='P-06')&&p.ventJ==='corr'){/* Maxi 3/12: versión corrediza de las puertas balcón de los dormitorios de abajo, igual a las corredizas de arriba:
         marco de eucalipto 2″ × 5″ de canto (38 × 114) al ras de la cara de afuera del muro, esquinas a rebajo simple; dos hojas de 2″ × 4″ acostado (89 a la vista, 38 de fondo) que se solapan 5 cm; guías de eucalipto */
-      const PF=a.id.replace('-',''),VQ=3.8,VR=1.9,S=8.9,E=3.8,mmV=v=>Math.round(v*10).toLocaleString('es-AR'),out=a.afuera||1,yo=ay+out*m.e/2,mr0=out>0?yo-11.4:yo,mr1=out>0?yo:yo+11.4;
+      const PF=a.id.replace('-',''),VQ=3.8,VR=1.9,S=8.9,E=3.8,mmV=v=>Math.round(v*10).toLocaleString('es-AR'),out=a.afuera||1,yo=ay+out*(m.e/2-(a.retiro||0)),mr0=out>0?yo-11.4:yo,mr1=out>0?yo:yo+11.4;
       const xw0=ax+a.d,xw1=xw0+a.w,zw0=s0+zoff,zw1=s1+zoff,TT={group:'Aberturas',tags:[m.nivel,'aberturas',a.id]};
       const P=(c,nm,mat,g,info)=>Pt(`${PF}-${c}`,`${PF}-${c} · ${nm} (${a.id})`,mat,g,info,TT);
-      const mf=`Marco de la corrediza de ${a.id}. Eucalipto 2″ × 5″ cepillado (38 × 114), de canto, al ras de la cara de afuera del muro.`;
+      const mf=`Marco de la corrediza de ${a.id}. Eucalipto 2″ × 5″ cepillado (38 × 114), de canto, ${a.retiro?`a ${a.retiro} cm de la cara de afuera del muro (Maxi 8/12, fotos)`:'al ras de la cara de afuera del muro'}.`;
       P('CAB','cabezal','euc',[box(xw0,xw1,zw1-VR,zw1,mr0,mr1),box(xw0+VQ,xw1-VQ,zw1-VQ,zw1-VR,mr0,mr1)],{fn:`${mf} Largo ${mmV(xw1-xw0)} mm, pasante, rebaje de 19 × 38 en las dos puntas por abajo.`,sec:'eucalipto 2″ × 5″ (38 × 114)',med:`${mmV(xw1-xw0)} mm`});
       P('UMB','umbral','euc',[box(xw0,xw1,zw0,zw0+VR,mr0,mr1),box(xw0+VQ,xw1-VQ,zw0+VR,zw0+VQ,mr0,mr1)],{fn:`${mf} Largo ${mmV(xw1-xw0)} mm, pasante, rebaje de 19 × 38 en las dos puntas por arriba; con pendiente hacia afuera.`,sec:'eucalipto 2″ × 5″ (38 × 114)',med:`${mmV(xw1-xw0)} mm`});
       P('PI','parante izquierdo','euc',[box(xw1-VQ,xw1,zw0+VR,zw1-VR,mr0,mr1)],{fn:`${mf} Largo ${mmV(zw1-zw0-2*VR)} mm, corte recto.`,sec:'eucalipto 2″ × 5″ (38 × 114)',med:`${mmV(zw1-zw0-2*VR)} mm`});
@@ -355,10 +356,10 @@ function build(p){
         y un brazo articulado de X/4 + 10 entre agujeros, del pivote fijo en la punta de arriba de la jamba a la hoja, a X/4 + 10 desde arriba.
         Al abrir, la rueda sube por el U, el borde de arriba entra (nunca más alto que cerrada) y el de abajo sale y sube; abierta queda horizontal.
         Un resorte por lado, dentro del U, tira de la rueda hacia arriba y equilibra la hoja. Marco de eucalipto 2″ × 5″ como la corrediza; hoja de eucalipto 2″ × 4″ acostado con laminado 3+3. */
-      const PF=a.id.replace('-',''),VQ=3.8,VR=1.9,S=8.9,E=3.8,mmV=v=>Math.round(v*10).toLocaleString('es-AR'),cmV=v=>(Math.round(v)/100).toFixed(2).replace('.',','),out=a.afuera||1,yo=ay+out*m.e/2,mr0=out>0?yo-11.4:yo,mr1=out>0?yo:yo+11.4;
+      const PF=a.id.replace('-',''),VQ=3.8,VR=1.9,S=8.9,E=3.8,mmV=v=>Math.round(v*10).toLocaleString('es-AR'),cmV=v=>(Math.round(v)/100).toFixed(2).replace('.',','),out=a.afuera||1,yo=ay+out*(m.e/2-(a.retiro||0)),mr0=out>0?yo-11.4:yo,mr1=out>0?yo:yo+11.4;
       const xw0=ax+a.d,xw1=xw0+a.w,zw0=s0+zoff,zw1=s1+zoff,TT={group:'Aberturas',tags:[m.nivel,'aberturas',a.id]};
       const P=(c,nm,mat,g,info)=>Pt(`${PF}-${c}`,`${PF}-${c} · ${nm} (${a.id})`,mat,g,info,TT);
-      const mf=`Marco de la basculante de ${a.id}. Eucalipto 2″ × 5″ cepillado (38 × 114), de canto, al ras de la cara de afuera del muro.`;
+      const mf=`Marco de la basculante de ${a.id}. Eucalipto 2″ × 5″ cepillado (38 × 114), de canto, ${a.retiro?`a ${a.retiro} cm de la cara de afuera del muro (Maxi 8/12, fotos)`:'al ras de la cara de afuera del muro'}.`;
       P('CAB','cabezal','euc',[box(xw0,xw1,zw1-VQ,zw1,mr0,mr1)],{fn:`${mf} Largo ${mmV(xw1-xw0)} mm, pasante.`,sec:'eucalipto 2″ × 5″ (38 × 114)',med:`${mmV(xw1-xw0)} mm`});
       P('UMB','umbral','euc',[box(xw0,xw1,zw0,zw0+VR,mr0,mr1)],{fn:`${mf} Umbral de 19 de alto, pasante, ${mmV(xw1-xw0)} mm, con pendiente hacia afuera.`,sec:'eucalipto 1″ × 5″ (19 × 114)',med:`${mmV(xw1-xw0)} mm`});
       P('PI','parante izquierdo','euc',[box(xw1-VQ,xw1,zw0+VR,zw1-VQ,mr0,mr1)],{fn:`${mf} Largo ${mmV(zw1-zw0-VQ-VR)} mm.`,sec:'eucalipto 2″ × 5″ (38 × 114)',med:`${mmV(zw1-zw0-VQ-VR)} mm`});
@@ -404,7 +405,7 @@ function build(p){
     if(zoff)g.forEach(q=>q.translate(0,zoff,0));const nfr=3+(s0>0?1:0);const fr=[...g.slice(0,3),...(s0>0?[g[g.length-1]]:[])];const rest=g.slice(3,s0>0?g.length-1:g.length);
     Pt(a.id+'m',`${a.id} · marco de roble`,'roble',fr,{fn:'Marco de madera color roble en todo el contorno del vano.',sec:'roble 5 cm'},{group:'Aberturas',tags:[m.nivel,'aberturas']});g.length=0;g.push(...rest);
     if((a.abre==='batiente'||(p.ventJ==='bat'&&(a.id==='P-05'||a.id==='P-06')))&&horiz){/* Maxi 21/11: P-05 y P-06 también pueden ser dos hojas de abrir hacia afuera (ventJ 'bat') *//* puerta-ventana de dos hojas que abren hacia afuera, bisagras en los parantes (Maxi: por acá se entra y se sale) */
-      const out=a.afuera||1,yo=ay+out*(m.e/2-3),ang=(LUZ[a.id]||0)*Math.PI/180,xa=ax+a.d+5,xb=ax+a.d+a.w-5,xm=(xa+xb)/2,za=s0+1+zoff,zb=s1-5+zoff,f=6;
+      const out=a.afuera||1,yo=ay+out*(m.e/2-3-(a.retiro||0)),ang=(LUZ[a.id]||0)*Math.PI/180,xa=ax+a.d+5,xb=ax+a.d+a.w-5,xm=(xa+xb)/2,za=s0+1+zoff,zb=s1-5+zoff,f=6;
       const leaf=(x0,x1,hx,sg)=>{const M4=new THREE.Matrix4().makeTranslation(hx,0,yo+out*3).multiply(new THREE.Matrix4().makeRotationY(sg*out*ang)).multiply(new THREE.Matrix4().makeTranslation(-hx,0,-(yo+out*3)));const b=(p0,p1,q0,q1,t0,t1)=>box(p0,p1,q0,q1,yo+t0,yo+t1).applyMatrix4(M4);
         return {fr:[b(x0,x0+f,za,zb,-3,3),b(x1-f,x1,za,zb,-3,3),b(x0,x1,zb-f,zb,-3,3),b(x0,x1,za,za+10,-3,3),b(sg>0?x1-f-2:x0+f,sg>0?x1-f:x0+f+2,za+95,za+125,3,6)],gl:b(x0+f,x1-f,za+10,zb-f,-.5,.5)};};
       const L=leaf(xa,xm-.5,xa,-1),Rr=leaf(xm+.5,xb,xb,1);
@@ -476,7 +477,7 @@ function build(p){
         HINGE[a.id]={vec:v=>new THREE.Vector3(dir*v/100*trav,0,0),max:100,parts:[a.id,a.id+'h',a.id+'d'],ang:pa,horizDrag:dir};}
       continue;}
     if(a.abre==='proyectante'&&horiz){/* hoja proyectante: cuelga del dintel y abre hacia afuera por abajo, con dos amortiguadores (Maxi) */
-      const H25=a.hoja==='2x5'||a.hoja==='2x6',DP=a.hoja==='2x6'?15:H25?12.7:6,out=a.afuera||1,yo=ay+out*(m.e/2-DP/2-.5),ang=(LUZ[a.id]||0)*Math.PI/180,hz=s1-5+zoff,M4=new THREE.Matrix4().makeTranslation(0,hz,yo).multiply(new THREE.Matrix4().makeRotationX(-out*ang)).multiply(new THREE.Matrix4().makeTranslation(0,-hz,-yo));HINGE[a.id]={y:yo,z:hz,s:-out,max:100,parts:[a.id+'h',a.id],dm:a.id+'d',ang:LUZ[a.id]||0};
+      const H25=a.hoja==='2x5'||a.hoja==='2x6',DP=a.hoja==='2x6'?15:H25?12.7:6,out=a.afuera||1,yo=ay+out*(m.e/2-DP/2-.5-(a.retiro||0)),ang=(LUZ[a.id]||0)*Math.PI/180,hz=s1-5+zoff,M4=new THREE.Matrix4().makeTranslation(0,hz,yo).multiply(new THREE.Matrix4().makeRotationX(-out*ang)).multiply(new THREE.Matrix4().makeTranslation(0,-hz,-yo));HINGE[a.id]={y:yo,z:hz,s:-out,max:100,parts:[a.id+'h',a.id],dm:a.id+'d',ang:LUZ[a.id]||0};
       const xa=ax+a.d+5,xb=ax+a.d+a.w-5,za=s0+(s0>0?5:1)+zoff,zb=s1-5+zoff,f=H25?5:6,bx=(x0,x1,z0,z1,t0,t1)=>box(x0,x1,z0,z1,yo+t0,yo+t1).applyMatrix4(M4);/* hoja de 2″×5″: 5 de frente, 12,7 de profundidad (Maxi) */
       Pt(a.id+'h',`${a.id} · hoja proyectante`,'roble',[bx(xa,xa+f,za,zb,-DP/2,DP/2),bx(xb-f,xb,za,zb,-DP/2,DP/2),bx(xa,xb,zb-f,zb,-DP/2,DP/2),bx(xa,xb,za,za+f,-DP/2,DP/2)],{fn:'Hoja de roble que cuelga del dintel y se proyecta hacia afuera'+(H25?', con marco de 2″×5″ de canto (12,7 hacia adentro/afuera) para que no flexione al levantarse':'')+'. Arrastrala hacia arriba para abrirla y hacia abajo para cerrarla.',sec:H25?'2″×5″ de canto':'roble 6 cm'},{group:'Aberturas',tags:[m.nivel,'aberturas',a.id]});
       Pt(a.id,`${a.id} · ${a.nombre}`,'glass',[bx(xa+f,xb-f,za+f,zb-f,-.5,.5)],{...base(a),sec:'proyectante',med:`${f1(a.w/100)} × ${f1((s1-s0)/100)} m`},{...ex(a),group:'Aberturas',tags:[m.nivel,'aberturas'],opt:{noEdges:true}});

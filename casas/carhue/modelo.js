@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.119', fecha:'2026-12-08',
+  nombre:'Carhué', version: '1.1.120', fecha:'2026-12-08',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -82,8 +82,8 @@ export const ABERTURAS = [
   {id:'V-02', muro:'M-01', d:817.5,  w:178, h:120, s:90,  tipo:'ventana', estado:'existente', conf:'modelo', nombre:'Ventana al patio, L-03'},
   {id:'P-03', muro:'M-02', d:0,    w:174, h:183, s:0,   tipo:'puerta',  estado:'existente', conf:'modelo', nombre:'Puerta doble al patio', nota:'Hoja de 1,83 de alto en el modelo. Es la puerta por la que se ve la escalera en el video. Maxi (19/10): corrida del todo hacia M-13 (antes empezaba en x 13,22).'},
   {id:'V-04', muro:'M-04', d:398,  w:249, h:200, s:90, techo:15, tipo:'ventana', estado:'proyecto', conf:'medido', nombre:'Hueco grande de la pared sur', nota:'Maxi: se agranda hasta el dormitorio de arriba, con el borde superior copiando la línea del techo T-01 a 0,15 de él. Antes: Lleno a 0,4, vacío de 1,2 a 2,25, lleno a 3,2: ventana alta y ancha. ¿Es así o es un vano a cerrar?'},
-  {id:'P-05', abre:'proyectante', hoja:'2x6', corre:-1, muro:'M-05', d:45.5,  w:180, h:204, s:0,   tipo:'puerta',  estado:'existente', conf:'estimado', nombre:'Puerta balcón de L-01 al jardín', nota:'Vano de 1,8 × ~2,1 ya abierto (foto 7), con viga de madera encima y los tirantes del entrepiso apoyados; sobre eso el muro sigue hasta +2,6 y arriba queda la franja abierta hasta el techo.'},
-  {id:'P-06', abre:'proyectante', hoja:'2x6', corre:-1, muro:'M-05', d:446.5,  w:180, h:204, s:0,   tipo:'puerta',  estado:'existente', conf:'estimado', nombre:'Puerta balcón de L-05 al jardín', nota:'Vano de 1,8 × 2,04 con el muro arriba (dintel +2,04 a +2,37); en el video (seg. 86) se ve el vano con una viga de madera encima y los tirantes del entrepiso apoyados en ella. El alerito del modelo (+2,04 a +2,99) no está. Ver VID-07 y VID-16.'},
+  {id:'P-05', abre:'proyectante', hoja:'2x6', corre:-1, muro:'M-05', retiro:30/* Maxi 8/12 (fotos): el marco está a unos 30 cm del plano de afuera del muro */, d:45.5,  w:180, h:204, s:0,   tipo:'puerta',  estado:'existente', conf:'estimado', nombre:'Puerta balcón de L-01 al jardín', nota:'Vano de 1,8 × ~2,1 ya abierto (foto 7), con viga de madera encima y los tirantes del entrepiso apoyados; sobre eso el muro sigue hasta +2,6 y arriba queda la franja abierta hasta el techo.'},
+  {id:'P-06', abre:'proyectante', hoja:'2x6', corre:-1, muro:'M-05', retiro:30/* Maxi 8/12 (fotos): el marco está a unos 30 cm del plano de afuera del muro */, d:446.5,  w:180, h:204, s:0,   tipo:'puerta',  estado:'existente', conf:'estimado', nombre:'Puerta balcón de L-05 al jardín', nota:'Vano de 1,8 × 2,04 con el muro arriba (dintel +2,04 a +2,37); en el video (seg. 86) se ve el vano con una viga de madera encima y los tirantes del entrepiso apoyados en ella. El alerito del modelo (+2,04 a +2,99) no está. Ver VID-07 y VID-16.'},
   {id:'V-07', abre:'proyectante', muro:'M-07', d:11,   w:177, h:113, s:69,  tipo:'ventana', estado:'existente', conf:'modelo', nombre:'Ventana de la fachada retranqueada', nota:'Confirmada en las fotos 6 y 17: ventana baja y ancha junto al arranque del techo de vidrio. (El vano grande con tirantes que vi en el video era P-06.)'},
   {id:'P-13', muro:'M-14', d:0,    w:74,  h:200, s:0,   tipo:'puerta',  estado:'existente', conf:'modelo', nombre:'Puerta L-02'},
   {id:'P-14', muro:'M-14', d:432,  w:73,  h:200, s:0,   tipo:'puerta',  estado:'existente', conf:'modelo', nombre:'Puerta L-03'},
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-08', v:'1.1.120', txt:'Puertas-ventanas al jardín de abajo (P-05 y P-06): el marco va a unos 30 cm de la cara de afuera del muro, como en las fotos de Maxi, en todas las variantes (proyectante, corrediza, basculante y de abrir); antes estaba al ras de afuera.'},
   {fecha:'2026-12-08', v:'1.1.119', txt:'Corredizas del entrepiso (Maxi 8/12: «la estructura es el marco»): las soleras del frente, corridas en 3 tramos, hacen de umbral y cabezal de las 4 ventanas, y los postes dobles de 2″ × 5″, todos de 1.748 mm, de costados; ya no hay marco aparte. Arriba los postes se atornillan desde la solera alta (6 × 120, por los 64 mm libres al lado del 2″ × 6″) y abajo en diagonal (5 × 90). Las hojas quedan de 1.738 de alto. Tutorial rehecho en ese orden, con la cámara cerca de cada paso.'},
   {fecha:'2026-12-08', v:'1.1.118', txt:'Tutorial en 3D del armado de las corredizas del entrepiso: con la variante de 4 corredizas puesta, Variantes → Ventanas al jardín del entrepiso → «Ver cómo se arman las corredizas, paso a paso». Frente que recibe las ventanas, los cuatro marcos, el paño fijo del baño y la VJ3 entera (guías, hoja de afuera y hoja de adentro). La explicación de cada zona ahora puede depender de la variante (motor).'},
   {fecha:'2026-12-08', v:'1.1.117', txt:'Escenas en secuencia: con una escena elegida, ← → pasan a la anterior y a la siguiente de su pestaña, en el orden de la lista, que se cambia arrastrando las filas. El nombre de la escena aparece grande arriba al medio hasta que se mueve la cámara (las «Vista N» sin nombre no muestran nada). Las flechas ← → ya no giran la cámara; ↑ ↓ y W A S D siguen igual.'},
