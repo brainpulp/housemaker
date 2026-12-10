@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.121', fecha:'2026-12-08',
+  nombre:'Carhué', version: '1.1.122', fecha:'2026-12-10',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-10', v:'1.1.122', txt:'Maxi 10/12: frente al jardín del entrepiso redistribuido. Las ventanas de los dos dormitorios y del estudio, corredizas iguales de 2,767 (por fuera de los postes; vano 2,691); la VJ1 arranca contra el muro sur de 35 (con el caño C-12 encima). La del baño, lo más grande posible: 1,79 desde M-40. Una sola columna grande, la de M-40 (0,687); las de M-41, M-43 y la punta norte, de 0,21. Postes desde la cara del muro sur: 0, 2,729, 3,454, 5,206, 5,454, 8,183, 8,431 y 11,160. Empalmes de las soleras sobre P3 y P7.'},
   {fecha:'2026-12-08', v:'1.1.121', txt:'Corredizas del entrepiso: postes simples de 2″ × 5″, uno a cada lado de cada ventana (8 en total, de 1.748), atornillados cada 40 a la pared o al relleno de al lado; entre ventana y ventana quedan 215 mm. Los empalmes de las soleras, sobre el medio de un poste. El despiece del documento queda con los postes dobles: Maxi mide en obra.'},
   {fecha:'2026-12-08', v:'1.1.120', txt:'Puertas-ventanas al jardín de abajo (P-05 y P-06): el marco va a unos 30 cm de la cara de afuera del muro, como en las fotos de Maxi, en todas las variantes (proyectante, corrediza, basculante y de abrir); antes estaba al ras de afuera.'},
   {fecha:'2026-12-08', v:'1.1.119', txt:'Corredizas del entrepiso (Maxi 8/12: «la estructura es el marco»): las soleras del frente, corridas en 3 tramos, hacen de umbral y cabezal de las 4 ventanas, y los postes dobles de 2″ × 5″, todos de 1.748 mm, de costados; ya no hay marco aparte. Arriba los postes se atornillan desde la solera alta (6 × 120, por los 64 mm libres al lado del 2″ × 6″) y abajo en diagonal (5 × 90). Las hojas quedan de 1.738 de alto. Tutorial rehecho en ese orden, con la cámara cerca de cada paso.'},
