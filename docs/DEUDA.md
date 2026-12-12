@@ -17,3 +17,15 @@ Hoy una casa nueva se arma copiando `casas/carhue` y reescribiendo `modelo.js` y
 4. **Importar un calco:** cargar un .glb, .dae u .obj de SketchUp u Onshape como referencia (hoy `calco-glb.js` es de Carhué) y herramientas para tomar medidas del calco.
 5. **Quitar prefijos `carhue-`** de las claves de `localStorage`. No molestan, porque cada artifact tiene su propio origen, pero confunden.
 6. **Cortes, vistas y aislar ambientes al motor:** hoy viven en `casas/carhue/casa.js`; tienen que pasar a un módulo del motor que reciba los locales de la casa.
+
+## Modelado libre (desde el 12/12/2026)
+
+Primera entrega en `casas/taller`. Falta, en el orden en que conviene hacerlo:
+
+1. **Mover, girar y copiar** un sólido ya hecho (hoy sólo se borra).
+2. **Prenderlo en las casas** (`initModelar` en cada `casa.js`); el atajo T choca con «Estirar» del editor de piezas: hay que unificar las dos herramientas.
+3. **Enganches que faltan:** puntos medios, sobre una arista, paralelo y perpendicular a otra arista, y ejes del mundo cuando el plano está inclinado.
+4. **Perfiles:** arcos, agujeros adentro de un perfil, y dibujar sobre caras curvas.
+5. **Empujar un lado con algo dibujado encima:** lo dibujado sobre una cara va con ella si la cara se mueve entera; si se corre un lado vecino, no se recorta.
+6. **Llevar un sólido a una casa** como pieza o mueble (como los modelos de Octet).
+7. **Cotas que mandan, restricciones y reglas** (nota «To improve SKETCHUP» de Maxi, 2023): la base ya es paramétrica (cada cara sabe de qué prisma salió), falta la interfaz.

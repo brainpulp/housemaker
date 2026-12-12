@@ -37,6 +37,10 @@ export const ICONS={
 "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />",
 "explode": "<path d=\"m21 21-6-6m6 6v-4.8m0 4.8h-4.8\" /><path d=\"M3 16.2V21m0 0h4.8M3 21l6-6\" /><path d=\"M21 7.8V3m0 0h-4.8M21 3l-6 6\" /><path d=\"M3 7.8V3m0 0h4.8M3 3l6 6\" />",
 "ab": "<circle cx=\"5\" cy=\"19\" r=\"2\"/><circle cx=\"19\" cy=\"5\" r=\"2\"/><path d=\"M7 17 16.5 7.5\"/><path d=\"M11 7.5h5.5V13\"/>",
+"linea": "<path d=\"M4 20 9 9l6 5 5-10\"/><circle cx=\"4\" cy=\"20\" r=\"1.3\"/><circle cx=\"20\" cy=\"4\" r=\"1.3\"/>",
+"rect": "<rect x=\"4\" y=\"6\" width=\"16\" height=\"12\" rx=\"0.5\"/>",
+"circulo": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 12h8\"/>",
+"empujar": "<path d=\"M4 20l4-3h12l-4 3z\"/><path d=\"M8 17V9h12v8\"/><path d=\"M4 20v-8l4-3\"/><path d=\"M14 6V1\"/><path d=\"m11.5 3.5 2.5-2.5 2.5 2.5\"/>",
 "estirar": "<path d=\"M3 18l4.5-3H21l-4.5 3z\"/><path d=\"M12 16V4\"/><path d=\"m8.5 7.5 3.5-3.5 3.5 3.5\"/>",
 "corte": "<path d=\"M4 13v4l8 4 8-4v-4\"/><path d=\"M12 17v4\"/><path d=\"M4 13l8 4 8-4-8-4z\"/><path d=\"M4 13V8l8-4 8 4v5\" stroke-dasharray=\"2 2.2\"/>"
 };

@@ -102,7 +102,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);margin:0}
     const el=document.getElementById('hub');
     try{const info=await (await fetch(root+'casas.json',{cache:'no-store'})).json();
       /* Maxi 9/11: las casas arriba; Octet y Muebles son herramientas de housemaker, aparte */
-      const HERR=['octet','catalogo'],fmtF=f=>{let m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f||'');if(m)return `${+m[3]}/${+m[2]}`;m=/^(\d{1,2})\/(\d{1,2})\/\d{4}$/.exec(f||'');return m?`${+m[1]}/${+m[2]}`:(f||'');},
+      const HERR=['taller','octet','catalogo'],fmtF=f=>{let m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f||'');if(m)return `${+m[3]}/${+m[2]}`;m=/^(\d{1,2})\/(\d{1,2})\/\d{4}$/.exec(f||'');return m?`${+m[1]}/${+m[2]}`:(f||'');},
         card=c=>{const d=[c.version?'v '+esc(c.version):'',c.piezas?c.piezas+' piezas':'',c.dudas!=null?c.dudas+(c.dudas===1?' duda':' dudas'):'',c.cambios?c.cambios+' cambios':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
           return `<a class="fila" href="?casa=${c.id}"><div class="mini"${c.miniatura?` style="background-image:url('${esc(c.miniatura)}')"`:''}></div><div><h2>${esc(c.nombre)}</h2><p>${esc(c.resumen||'')}</p><div class="datos">${d}</div>${c.ultimo?`<div class="ult"><b>${esc(fmtF(c.ultimo.fecha))}</b> ${esc(c.ultimo.txt)}</div>`:''}</div></a>`;};
       const vis=info.casas.filter(c=>!c.oculta);

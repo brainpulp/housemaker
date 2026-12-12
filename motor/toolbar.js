@@ -34,22 +34,30 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
   const open=id=>{if(!isOpen(id))click(id);},close=id=>{if(isOpen(id))click(id);};
   const ALL=Object.keys(PAN),only=id=>{ALL.filter(x=>x!==id).forEach(close);open(id);};
   const edTool=t=>{['senalarTg','marcarTg','medirTg'].forEach(close);open('editarTg');const b=document.querySelector(`#edPanel [data-tool="${t}"]`);if(b)b.click();};
+  const MO=()=>visor.modelar;
   const T={
-    nav:{ic:'nav',n:'Navegar',k:'Esc',d:'Orbitar, desplazar y hacer zoom (hacia el cursor). Cierra la herramienta activa (también muebles y luces).',run:()=>{ALL.forEach(close);/* Maxi 3/12: una sola herramienta a la vez: navegar suelta el mueble y cierra el modo muebles o luces */if(visor.equip&&visor.equip.open)visor.equip.toggle();}},
+    nav:{ic:'nav',n:'Navegar',k:'Esc',d:'Orbitar, desplazar y hacer zoom (hacia el cursor). Cierra la herramienta activa (también muebles y luces).',run:()=>{ALL.forEach(close);MO()&&MO().setTool('');/* Maxi 3/12: una sola herramienta a la vez: navegar suelta el mueble y cierra el modo muebles o luces */if(visor.equip&&visor.equip.open)visor.equip.toggle();}},
     caminar:{ic:'persona',n:'Caminar hasta acá',k:'W',d:'Cada clic es un destino: si estás en el aire, baja; después camina hasta ahí con los ojos a 1,70 m. W (tocada) prende y apaga; mantenida, avanza.',run:()=>CAM.set(true)},
-    sel:{ic:'sel',n:'Seleccionar',d:'Tocá una pieza: ves su ficha, sus variantes y los códigos de puntos y aristas.',run:()=>edTool('')},
+    sel:{ic:'sel',n:'Seleccionar',d:'Tocá una pieza: ves su ficha, sus variantes y los códigos de puntos y aristas.',run:()=>{MO()&&MO().setTool('');edTool('');}},
     mover:{ic:'mover',n:'Mover',k:'M',d:'Arrastrá una flecha para mover en ese eje, o la pieza sobre el piso (Shift: sube o baja).',run:()=>edTool('mover')},
     ab:{ic:'ab',n:'Mover punto a punto',d:'Un punto de la pieza elegida y el punto donde tiene que quedar.',run:()=>edTool('ab')},
     estirar:{ic:'estirar',n:'Estirar',k:'T',d:'Empujá o tirá una cara plana de la pieza elegida.',run:()=>edTool('estirar')},
-    undo:{ic:'undo',n:'Deshacer',k:'Ctrl/⌘ Z',d:'Deshace el último cambio de las herramientas de edición.',run:()=>{open('editarTg');click('edUndoAll');}},
+    undo:{ic:'undo',n:'Deshacer',k:'Ctrl/⌘ Z',d:'Deshace el último cambio de las herramientas de edición.',run:()=>{if(MO()&&!$('editarTg')){MO().deshacer();return;}open('editarTg');click('edUndoAll');}},
     medir:{ic:'medir',n:'Medir',d:'Dos puntos: distancia real y lo que avanza en x, y y altura.',run:()=>only('medirTg')},
     senalar:{ic:'senalar',n:'Vértices, aristas y caras',d:'Como en un CAD: elegí vértices, aristas o caras (Shift suma). Coordenadas, largos, áreas; con dos, distancia o ángulo. Códigos para pasármelos.',run:()=>only('senalarTg')},
     marcar:{ic:'marcar',n:'Marcar',d:'Dibujá líneas y puntos con una nota; quedan guardados (K-xx).',run:()=>only('marcarTg')},
+    /* modelar (motor/modelar.js, Maxi 12/12): sólo en las páginas que lo prenden */
+    linea:{ic:'linea',n:'Línea',k:'L',d:'Dibujá un perfil punto por punto, sobre el piso o sobre una cara. Volvé al primer punto para cerrarlo. Un número y Enter fija el largo del tramo.',run:()=>MO().setTool('linea')},
+    rect:{ic:'rect',n:'Rectángulo',k:'R',d:'Una esquina y la opuesta. Después del primer clic, «120x60» y Enter.',run:()=>MO().setTool('rect')},
+    circulo:{ic:'circulo',n:'Círculo',k:'C',d:'El centro y un punto del borde. Después del primer clic, el radio y Enter.',run:()=>MO().setTool('circulo')},
+    empujar:{ic:'empujar',n:'Empujar / tirar',k:'T',d:'Arrastrá un boceto para darle volumen o una cara de un sólido para moverla. Después de soltar, la medida exacta y Enter.',run:()=>MO().setTool('empujar')},
   };
   const CAM=initCaminar(visor,{activo:()=>!M3.hidden});CAM.alPrender=()=>{ALL.forEach(close);closeFly&&closeFly();};CAM.alCambiar=()=>sync();
   /* la barra: herramientas sueltas y grupos con subcomandos; los paneles (vistas, cortes, capas, variantes) al final */
   /* Maxi 3/12: a la izquierda sólo las herramientas de trabajo; escenas, cámara y luz, capas, variantes y análisis van arriba (barra #topBar) */
   const BAR=[['nav'],['caminar'],'|',['sel'],'filtros',['mover','ab'],['estirar'],'|',['medir'],['marcar'],'corte','|','equip','luces','personas','|',['undo']];
+  if(MO()){const i=BAR.indexOf('|');BAR.splice(i+1,0,['linea'],['rect'],['circulo'],['empujar'],'|');}
+  addEventListener('hm:modelar',()=>{ALL.forEach(close);CAM.set(false);if(visor.equip&&visor.equip.open)visor.equip.toggle();});
   const PANELS={filtros:{ic:'filtro',n:'Filtros de selección',d:'Qué toma el toque: objeto entero, vértice, arista o cara. Después se suman otros filtros.'},
     vistas:{ic:'video',n:'Vistas',d:'Perspectiva o paralela, lente (ojo de pez, gran angular, normal, tele) y vistas fijas, de ambientes y guardadas.'},
     corte:{ic:'corte',n:'Cortes',d:'Corte horizontal por nivel y cortes verticales norte–sur y este–oeste.'},
@@ -256,7 +264,7 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
         el.onclick=e2=>{const t2=e2.target.closest('[data-an2]');if(!t2)return;const k2=t2.dataset.an2;visor[k2]&&visor[k2].toggle();closeFly();sync();};});}
     sync();});
   document.addEventListener('pointerdown',e=>{if(ep.hidden)return;const t=e.target;if(ep.contains(t)||(t.closest&&t.closest('#topBar [data-tp="escenas"]')))return;ep.hidden=true;sync();},true);
-  const ubicarTop=()=>{const m=document.getElementById('modeSw');if(!m)return;const s=stage.getBoundingClientRect(),r=m.getBoundingClientRect();if(!r.width)return;tb2.style.left=(r.right-s.left+8)+'px';tb2.style.top=(r.top-s.top)+'px';};
+  const ubicarTop=()=>{const m=document.getElementById('modeSw');const s=stage.getBoundingClientRect();if(!m||!m.getBoundingClientRect().width){/* escenas sin Planta / 3D (Octet, Taller): al lado de la barra de herramientas, no encima */const b=bar.getBoundingClientRect();if(b.width){tb2.style.left=(b.right-s.left+8)+'px';tb2.style.top=(b.top-s.top)+'px';}return;}const r=m.getBoundingClientRect();tb2.style.left=(r.right-s.left+8)+'px';tb2.style.top=(r.top-s.top)+'px';};
   addEventListener('resize',()=>{ubicarTop();for(const [k,pn] of Object.entries(PNL))if(!pn.hidden){const b=tb2.querySelector(`[data-tp="${k}"]`);if(b)bajo(pn,b);}});
   {const st3=document.createElement('style');st3.textContent=`#topBar{position:absolute;z-index:7;display:flex;gap:6px;flex-wrap:wrap}
 #topBar button{display:flex;align-items:center;gap:5px;border:1px solid var(--rule);background:var(--panel);border-radius:7px;padding:4px 9px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1);white-space:nowrap}
@@ -303,8 +311,8 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
   const st=document.createElement('span');st.id='stTool';bb.prepend(st);
   {const f=$('fps');if(f)bb.appendChild(f);const q=$('quick');if(q)q.style.display='none';}
   const HINT={nav:'Arrastrá para orbitar, botón derecho para desplazar, rueda para acercarte al cursor. W A S D Q E para moverte; W tocada: caminar hasta donde hagas clic.',caminar:T.caminar.d,
-    sel:'Tocá una pieza para ver su ficha.',mover:T.mover.d,ab:T.ab.d,estirar:T.estirar.d,medir:T.medir.d,senalar:T.senalar.d,marcar:T.marcar.d};
-  function active(){const on=id=>isOpen(id);if(CAM.on&&ALL.some(isOpen))CAM.set(false);if(CAM.on)return 'caminar';if(on('medirTg'))return 'medir';if(on('senalarTg'))return 'senalar';if(on('marcarTg'))return 'marcar';
+    sel:'Tocá una pieza para ver su ficha.',mover:T.mover.d,ab:T.ab.d,estirar:T.estirar.d,medir:T.medir.d,senalar:T.senalar.d,marcar:T.marcar.d,linea:T.linea.d,rect:T.rect.d,circulo:T.circulo.d,empujar:T.empujar.d};
+  function active(){const on=id=>isOpen(id);if(MO()&&MO().tool){if(CAM.on||ALL.some(isOpen))MO().setTool('');else return MO().tool;}if(CAM.on&&ALL.some(isOpen))CAM.set(false);if(CAM.on)return 'caminar';if(on('medirTg'))return 'medir';if(on('senalarTg'))return 'senalar';if(on('marcarTg'))return 'marcar';
     if(on('editarTg')){const p=document.querySelector('#edPanel [data-tool][aria-pressed=true]');const t=p?p.dataset.tool:'';return ({'':'sel',mover:'mover',estirar:'estirar',ab:'ab'})[t]||'sel';}return 'nav';}
   function sync(){const a=active();
     const g=group(a);if(g&&g.length>1&&cur[g[0]]!==a)setSub(g,a);
