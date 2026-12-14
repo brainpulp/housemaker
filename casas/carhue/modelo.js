@@ -7,7 +7,7 @@
    de ese archivo; 'supuesto' = lo deduje yo; 'medido' = medido en obra. */
 
 export const META = {
-  nombre:'Carhué', version: '1.1.123', fecha:'2026-12-10',
+  nombre:'Carhué', version: '1.1.124', fecha:'2026-12-14',
   resumen:'Planta tomada del modelo 3D de Onshape. Usos de los locales, entrepiso y alturas finas todavía a confirmar.',
 };
 
@@ -289,6 +289,7 @@ export const VIDEO = [
 ];
 
 export const CAMBIOS = [
+  {fecha:'2026-12-14', v:'1.1.124', txt:'Maxi 14/12: hojas corredizas del entrepiso a media madera (travesaños y montantes enteros), con solape de 89 en el medio y 3 de juego contra cada poste: en los dormitorios y el estudio hojas de 1,387 de ancho; en el baño de 0,898. Abajo 8 de aire (ruedas con canaleta sobre riel media caña de 10 × 5); arriba 42 de aire y regletas de 52. Con postes de 2,000 las hojas quedan de 1,950 (en el modelo los postes siguen de 1,748 hasta saber dónde van los 25 cm).'},
   {fecha:'2026-12-10', v:'1.1.123', txt:'Textos de los postes del frente al jardín: «izquierda» y «derecha» son vistos desde el jardín (decía «mirando el jardín», al revés).'},
   {fecha:'2026-12-10', v:'1.1.122', txt:'Maxi 10/12: frente al jardín del entrepiso redistribuido. Las ventanas de los dos dormitorios y del estudio, corredizas iguales de 2,767 (por fuera de los postes; vano 2,691); la VJ1 arranca contra el muro sur de 35 (con el caño C-12 encima). La del baño, lo más grande posible: 1,79 desde M-40. Una sola columna grande, la de M-40 (0,687); las de M-41, M-43 y la punta norte, de 0,21. Postes desde la cara del muro sur: 0, 2,729, 3,454, 5,206, 5,454, 8,183, 8,431 y 11,160. Empalmes de las soleras sobre P3 y P7.'},
   {fecha:'2026-12-08', v:'1.1.121', txt:'Corredizas del entrepiso: postes simples de 2″ × 5″, uno a cada lado de cada ventana (8 en total, de 1.748), atornillados cada 40 a la pared o al relleno de al lado; entre ventana y ventana quedan 215 mm. Los empalmes de las soleras, sobre el medio de un poste. El despiece del documento queda con los postes dobles: Maxi mide en obra.'},
