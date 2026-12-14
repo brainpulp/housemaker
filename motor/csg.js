@@ -64,10 +64,11 @@ export function caja(ps) { const lo = [Infinity, Infinity, Infinity], hi = [-Inf
 /* Aristas para dibujar: el contorno de cada región plana. Los polígonos que comparten plano se juntan y de sus lados
    se cancelan los que tienen otro al lado en sentido contrario, aunque estén partidos en tramos distintos
    (el BSP deja uniones en T). «suave(tag)» dice qué caras son facetas de una misma superficie curva: se juntan por tag y no
-   se dibujan las aristas entre facetas. Devuelve [[a, b], …]. */
-export function aristas(ps, suave) {
+   se dibujan las aristas entre facetas. «clave(tag)» separa regiones del mismo plano: dos caras al ras con clave distinta
+   conservan la arista que las divide. Devuelve [[a, b], …]. */
+export function aristas(ps, suave, clave) {
   const Q = 1e-3, grupos = new Map();
-  for (const p of ps) { const k = suave && suave(p.tag) ? 's|' + p.tag : p.n.map(x => Math.round(x / Q)).join(',') + '|' + Math.round(p.w / Q); let g = grupos.get(k); if (!g) grupos.set(k, g = []); g.push(p); }
+  for (const p of ps) { const k = suave && suave(p.tag) ? 's|' + p.tag : p.n.map(x => Math.round(x / Q)).join(',') + '|' + Math.round(p.w / Q) + (clave ? '|' + clave(p.tag) : ''); let g = grupos.get(k); if (!g) grupos.set(k, g = []); g.push(p); }
   const out = [];
   for (const g of grupos.values()) {
     /* rectas del grupo: cada una con su dirección, un punto y los tramos (t0, t1, ±1) */

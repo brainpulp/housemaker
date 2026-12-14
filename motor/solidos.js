@@ -104,7 +104,9 @@ export function prismasDe(sol) { const out = []; for (const f of sol.feats) { if
 export function booleana(A, B, op) { const sol = copiar(A); let k = 1; while (sol.feats.some(x => x.id === 'f' + k)) k++; sol.feats.push({ id: 'f' + k, op: op === 'resta' ? 'resta' : op === 'inter' ? 'inter' : 'suma', sol: { feats: copiar(B.feats) }, de: B.id }); return sol; }
 export const volumen = C.volumen, caja = C.caja;
 /* las aristas que se ven de un sólido ya armado: [[a, b], …] (las facetas de un círculo no cuentan) */
-export const aristasDe = ps => C.aristas(ps, t => /\|r$/.test(t));
+/* Dos prismas del mismo sólido que quedan al ras NO se funden a la vista (Maxi 13/12/2026: «el snap me pega los sólidos»): la arista
+   que los divide se sigue dibujando, porque cada cara sigue siendo de su prisma y se estira por separado. */
+export const aristasDe = ps => C.aristas(ps, t => /\|r$/.test(t), t => String(t).slice(0, String(t).search(/\|[abrs](\||$)/)));
 export const copiar = o => JSON.parse(JSON.stringify(o));
 
 /* qué cara es «tag»: su prisma, su tipo (a, b: tapas; s: lado i; r: lado de un círculo), su normal hacia afuera del prisma y su contorno en el mundo */

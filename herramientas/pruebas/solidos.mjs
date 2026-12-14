@@ -80,6 +80,11 @@ console.log('mover segmentos');
   const b = bo(piso, rect(0, 0, 40, 30)); const rb = S.moverSegmentoBoceto(b, { tipo: 'lado', i: 0 }, Z, 10); ok(!rb.err && cerca(S.area(rb.bo.perfil), 40 * 40), 'segmento de un boceto', rb.err || '');
   const mb = S.moverBoceto({ ...b, host: 'SO-1', sobre: 'f1|b' }, [0, 5, 0]); ok(mb.host === null && cerca(mb.pl.o[1], 5), 'un boceto que sale de su cara queda suelto'); }
 
+console.log('secciones al ras: la línea divisoria se mantiene');
+{ const b = S.seccionDeCara(caja, 'f1|b', [0, 1, 0]); const r = S.extruir(b, 25, caja); const E = S.aristasDe(S.armar(r.sol));
+  /* entre la caja y la sección de arriba, al ras por los cuatro costados, tiene que quedar el contorno a 40 de altura */
+  const enMedio = E.filter(([a, c]) => Math.abs(a[1] - 40) < 1e-6 && Math.abs(c[1] - 40) < 1e-6).reduce((s, [a, c]) => s + Math.hypot(a[0] - c[0], a[2] - c[2]), 0); ok(enMedio >= 320 - 1e-6, 'el contorno entre las dos secciones se dibuja', enMedio.toFixed(0) + ' cm de línea a 40 de altura'); }
+
 console.log('malla cerrada y aristas');
 { const ps = S.armar(conHueco); const m = cerrado(ps); const abiertas = [...m.values()].filter(x => x !== 0).length; console.log('     (aristas sin pareja exacta: ' + abiertas + ' de ' + m.size + '; el BSP deja uniones en T)');
   const E = C.aristas(S.armar(caja)); ok(E.length === 24, 'una caja tiene 12 aristas (cada una desde sus dos caras)', String(E.length));
