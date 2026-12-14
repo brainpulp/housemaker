@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba: OpenCascade en un artifact</title>
+<meta name="claude:search" content="Página de prueba técnica de housemaker. Comprueba si una página publicada como artifact puede compilar WebAssembly y si puede bajar el núcleo de CAD OpenCascade desde un CDN. Muestra una lista de comprobaciones con su resultado y sus tiempos.">
+<style>
+  :root { color-scheme: light dark; --bg:#f7f6f2; --ink:#1f1d1a; --muted:#6d675e; --ok:#2f7d3a; --mal:#b4471f; --rule:#d9d4c8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#191817; --ink:#ece8df; --muted:#a39c8f; --ok:#6fbf7a; --mal:#e8825c; --rule:#38352f; } }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  body { margin:0; padding:24px; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:720px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 4px; } p.sub { color:var(--muted); margin:0 0 20px; }
+  ol { list-style:none; padding:0; margin:0; border-top:1px solid var(--rule); }
+  li { padding:10px 0; border-bottom:1px solid var(--rule); display:grid; grid-template-columns:5.5em 1fr; gap:10px; }
+  li b { font:600 12px ui-monospace, monospace; padding-top:2px; } li.ok b { color:var(--ok); } li.mal b { color:var(--mal); } li.esp b { color:var(--muted); }
+  li span { display:block; } li small { color:var(--muted); display:block; font:12px ui-monospace, monospace; overflow-wrap:anywhere; }
+  #resumen { margin-top:18px; padding:12px 14px; border:1px solid var(--rule); border-radius:6px; font-weight:600; }
+  textarea { width:100%; box-sizing:border-box; height:110px; margin-top:12px; font:12px ui-monospace, monospace; background:transparent; color:inherit; border:1px solid var(--rule); border-radius:6px; padding:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prueba: OpenCascade dentro de un artifact</h1>
+  <p class="sub">Comprueba, en esta misma página, si se puede cargar un núcleo de CAD de verdad. Tarda unos segundos.</p>
+  <ol id="lista"></ol>
+  <div id="resumen">Probando…</div>
+  <textarea id="texto" readonly aria-label="Resultado para copiar"></textarea>
+</main>
+<script type="module">
+/* Otro camino para el binario: pedirlo como MÓDULO (import en fase «source»), que el navegador trata como script y no como fetch.
+   Va en un script aparte: si el navegador no conoce esta sintaxis, sólo se cae este bloque. */
+window.__fuente = import.source('https://cdn.jsdelivr.net/npm/replicad-opencascadejs@1.2.1/dist/replicad_single.wasm').then(m => ({ ok: true, m }), e => ({ ok: false, e: String(e) }));
+</script>
+<script type="module">
+const lista = document.getElementById('lista'), R = [];
+function paso(titulo) { const li = document.createElement('li'); li.className = 'esp'; li.innerHTML = '<b>…</b><div><span></span><small></small></div>'; li.querySelector('span').textContent = titulo; lista.appendChild(li);
+  return (ok, detalle) => { li.className = ok ? 'ok' : 'mal'; li.querySelector('b').textContent = ok ? 'SÍ' : 'NO'; li.querySelector('small').textContent = detalle || ''; R.push((ok ? 'SI ' : 'NO ') + titulo + (detalle ? ' — ' + detalle : '')); document.getElementById('texto').value = R.join('\n'); }; }
+const ms = t => Math.round(performance.now() - t) + ' ms';
+const CDN = 'https://cdn.jsdelivr.net/npm/replicad-opencascadejs@1.2.1/dist/';
+
+/* 1. ¿se puede compilar WebAssembly? (un módulo vacío de 8 bytes) */
+let wasmOk = false; { const fin = paso('Compilar WebAssembly en esta página'); try { await WebAssembly.instantiate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); wasmOk = true; fin(true, 'un módulo mínimo compila'); } catch (e) { fin(false, String(e).slice(0, 200)); } }
+
+/* 2. ¿se puede cargar código del núcleo desde el CDN como módulo? (el arranque de OpenCascade y replicad, la capa que lo hace cómodo de usar) */
+let fabrica = null, Rp = null; { const fin = paso('Cargar el código del núcleo desde el CDN (jsdelivr)'); const t = performance.now(); try { fabrica = (await import(CDN + 'replicad_single.js')).default; Rp = await import('https://cdn.jsdelivr.net/npm/replicad@1.2.2/dist/replicad.js'); fin(typeof fabrica === 'function' && typeof Rp.makeBaseBox === 'function', ms(t)); } catch (e) { fin(false, String(e).slice(0, 200)); } }
+
+/* 3. ¿se puede bajar el binario (23 MB) desde el CDN con fetch? */
+let binario = null; { const fin = paso('Bajar el binario del núcleo (23 MB) desde el CDN'); const t = performance.now(); try { const r = await fetch(CDN + 'replicad_single.wasm'); if (!r.ok) throw new Error('HTTP ' + r.status); binario = await r.arrayBuffer(); fin(true, (binario.byteLength / 1048576).toFixed(1) + ' MB en ' + ms(t)); } catch (e) { fin(false, String(e).slice(0, 200)); } }
+
+/* 3b. el mismo binario, pedido como módulo WebAssembly */
+let modulo = null; { const fin = paso('Cargar el binario desde el CDN como módulo WebAssembly (sin fetch)'); const t = performance.now(); if (!window.__fuente) fin(false, 'este navegador no tiene «import.source»'); else { const r = await window.__fuente; if (r.ok && r.m instanceof WebAssembly.Module) { modulo = r.m; fin(true, ms(t) + ' desde que arrancó la página'); } else fin(false, (r.e || 'no devolvió un módulo').slice(0, 200)); } }
+
+/* 4. ¿arranca el núcleo y hace una operación de verdad? */
+{ const fin = paso('Arrancar el núcleo y redondear las aristas de una caja'); if (!wasmOk || !fabrica || !Rp || !(binario || modulo)) fin(false, 'no se puede probar: no hay forma de traer el binario'); else { const t = performance.now(); try { const oc = await fabrica(binario ? { wasmBinary: binario } : { instantiateWasm(imports, listo) { WebAssembly.instantiate(modulo, imports).then(inst => listo(inst, modulo)); return {}; } }); Rp.setOC(oc); const t1 = ms(t), t2 = performance.now();
+      const s = Rp.makeBaseBox(100, 60, 40).fillet(5), v = Rp.measureVolume(s); const t3 = ms(t2), t4 = performance.now(); const hueca = s.shell(2, f => f.inPlane('XY', 40)), vh = Rp.measureVolume(hueca);
+      fin(Math.abs(v - 235875.4) < 1, 'arranque ' + t1 + ' · redondear 12 aristas ' + t3 + ' (volumen ' + v.toFixed(1) + ', esperado 235875,4) · vaciarla sin la tapa ' + ms(t4) + ' (volumen ' + vh.toFixed(1) + ')'); } catch (e) { fin(false, String(e && e.message || e).slice(0, 240)); } } }
+
+const todo = R[R.length - 1].startsWith('SI');
+document.getElementById('resumen').textContent = todo ? 'Anda: el núcleo se puede cargar desde el CDN dentro de un artifact' + (binario ? '.' : ', pidiendo el binario como módulo.') : 'No anda completo dentro de un artifact. Copiale a Claude el texto de abajo.';
+</script>
+</body>
+</html>
