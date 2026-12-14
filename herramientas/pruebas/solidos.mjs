@@ -85,6 +85,36 @@ console.log('secciones al ras: la línea divisoria se mantiene');
   /* entre la caja y la sección de arriba, al ras por los cuatro costados, tiene que quedar el contorno a 40 de altura */
   const enMedio = E.filter(([a, c]) => Math.abs(a[1] - 40) < 1e-6 && Math.abs(c[1] - 40) < 1e-6).reduce((s, [a, c]) => s + Math.hypot(a[0] - c[0], a[2] - c[2]), 0); ok(enMedio >= 320 - 1e-6, 'el contorno entre las dos secciones se dibuja', enMedio.toFixed(0) + ' cm de línea a 40 de altura'); }
 
+console.log('formas 2D');
+{ const A = p => Math.abs(S.area(p)); ok(cerca(A(S.rectCentro([0, 0], [20, 10])), 800), 'rectángulo por el centro'); ok(cerca(A(S.rect3([0, 0], [30, 40], 10)), 500), 'rectángulo por tres puntos');
+  ok(cerca(A(S.poligono([0, 0], [10, 0], 6)), 6 * 100 * Math.sqrt(3) / 4), 'hexágono'); ok(cerca(A(S.elipse([0, 0], [20, 0], 10)), Math.PI * 200, 2e-2), 'elipse', A(S.elipse([0, 0], [20, 0], 10)).toFixed(1));
+  ok(cerca(A(S.ranura([0, 0], [40, 0], 5)), 400 + Math.PI * 25, 2e-2) && S.perfil(S.ranura([0, 0], [40, 0], 5)) !== null, 'ranura', A(S.ranura([0, 0], [40, 0], 5)).toFixed(1));
+  const k = S.circ3([10, 0], [0, 10], [-10, 0]); ok(cerca(k.r, 10) && Math.abs(k.c[0]) < 1e-9, 'círculo por tres puntos'); const ar = S.arco3([10, 0], [-10, 0], [0, 10]); ok(ar.every(q => cerca(Math.hypot(q[0], q[1]), 10)) && ar.some(q => q[1] > 9), 'arco por tres puntos pasa por arriba');
+  const sp = S.perfil(S.spline([[0, 0], [40, 0], [40, 30], [0, 30]])); ok(sp && sp.length === 40, 'spline cerrada');
+  const cu = [[0, 0], [40, 0], [40, 30], [0, 30]]; const rd = S.esquina2(cu, 1, 5); ok(rd && cerca(S.area(rd), 1200 - (25 - Math.PI * 25 / 4), 1e-3), 'redondeo 2D de una esquina', rd ? S.area(rd).toFixed(2) : 'null'); const ch = S.esquina2(cu, 1, 5, true); ok(ch && cerca(S.area(ch), 1200 - 12.5), 'chaflán 2D'); ok(S.esquina2(cu, 1, 50) === null, 'un radio que no entra se rechaza');
+  const pa = S.paralelo2(cu, 5); ok(pa && cerca(S.area(pa), 50 * 40), 'paralelo hacia afuera'); const pi = S.paralelo2(cu, -5); ok(pi && cerca(S.area(pi), 30 * 20), 'paralelo hacia adentro'); }
+
+console.log('redondear y achaflanar aristas de un sólido');
+{ const ps = S.armar(caja), E = S.aristasDe(ps); const vert = E.find(([a, b]) => Math.abs(a[0] - 100) < 1e-6 && Math.abs(b[0] - 100) < 1e-6 && Math.abs(a[2]) < 1e-6 && Math.abs(b[2]) < 1e-6); const arriba = E.find(([a, b]) => Math.abs(a[1] - 40) < 1e-6 && Math.abs(b[1] - 40) < 1e-6 && Math.abs(a[2]) < 1e-6 && Math.abs(b[2]) < 1e-6);
+  ok(!!vert && !!arriba, 'encuentra una arista vertical y una de arriba');
+  let r = S.filete(caja, vert[0], vert[1], 5); const quita = (25 - Math.PI * 25 / 4) * 40; ok(!r.err && cerca(S.medidas(S.armar(r.sol)).vol, 240000 - quita, 1e-4), 'redondeo r 5 de una arista vertical', r.err || (240000 - S.medidas(S.armar(r.sol)).vol).toFixed(1) + ' vs ' + quita.toFixed(1));
+  let r2 = S.filete(caja, arriba[0], arriba[1], 5); ok(!r2.err && cerca(S.medidas(S.armar(r2.sol)).vol, 240000 - (25 - Math.PI * 25 / 4) * 100, 1e-4), 'redondeo de una arista de arriba (no es del perfil)', r2.err || '');
+  const ch = S.filete(caja, arriba[0], arriba[1], 5, true); ok(!ch.err && cerca(S.medidas(S.armar(ch.sol)).vol, 240000 - 12.5 * 100), 'chaflán de 5', ch.err || '');
+  const tg = [...new Set(S.armar(r.sol).map(p => p.tag))]; ok(tg.includes('f2|q'), 'la cara curva del redondeo se reconoce', tg.join(' ')); const e2 = S.empujar(r.sol, 'f2|q', [1, 0, 0], -5); ok(!e2.err && cerca(S.medidas(S.armar(e2.sol)).vol, 240000 - (100 - Math.PI * 100 / 4) * 40, 1e-4), 'empujar la cara curva agranda el radio a 10', e2.err || '');
+  const lin = S.aristasDe(S.armar(r.sol)).filter(([a, b]) => Math.abs(Math.abs(a[1] - b[1]) - 40) < 1e-6).length; ok(lin <= 10, 'a lo largo del redondeo sólo quedan las dos líneas de tangencia', String(lin));
+  /* rincón (arista entrante): el fondo del hueco */
+  const psH = S.armar(conHueco), eH = S.aristasDe(psH).find(([a, b]) => Math.abs(a[1] - 30) < 1e-6 && Math.abs(b[1] - 30) < 1e-6); const rr = S.filete(conHueco, eH[0], eH[1], 2); ok(!!rr.err, 'un rincón se rechaza con aviso', rr.err);
+  ok(!!S.filete(caja, vert[0], vert[1], 80).err, 'un radio enorme se rechaza'); }
+
+console.log('escalar');
+{ const r = S.escalar(conHueco, [0, 0, 0], 1.5); const m = S.medidas(S.armar(r.sol)); ok(cerca(m.vol, 236000 * 3.375) && cerca(m.x, 150) && cerca(m.y, 60), 'sólido con hueco × 1,5: el volumen va con el cubo', m.vol.toFixed(0));
+  const f = S.filete(caja, [100, 0, 0], [100, 40, 0], 5).sol, V = S.medidas(S.armar(f)).vol, r2 = S.escalar(f, [50, 0, -30], 2); ok(cerca(S.medidas(S.armar(r2.sol)).vol, V * 8, 1e-4), 'con un redondeo, también', (S.medidas(S.armar(r2.sol)).vol / V).toFixed(3));
+  const u = S.booleana(caja, S.extruir(bo(piso, rect(50, 20, 150, 80)), 40, null, 'SO-2').sol, 'union'); ok(cerca(S.medidas(S.armar(S.escalar(u, [0, 0, 0], .5).sol)).vol, 400000 / 8), 'y lo que entró por una booleana'); }
+
+console.log('recortar y dividir');
+{ const B = S.extruir(bo(piso, rect(50, 20, 150, 80)), 40, null, 'SO-2').sol; const t = S.recortar(caja, B); ok(cerca(S.medidas(S.armar(t)).vol, 160000), 'recortar: A pierde lo de B');
+  const d = S.dividir(caja, B, 'SO-3'); ok(cerca(S.medidas(S.armar(d.a)).vol, 160000) && cerca(S.medidas(S.armar(d.b)).vol, 160000) && cerca(S.medidas(S.armar(d.comun)).vol, 80000) && d.comun.id === 'SO-3', 'dividir: tres pedazos que suman lo mismo'); }
+
 console.log('malla cerrada y aristas');
 { const ps = S.armar(conHueco); const m = cerrado(ps); const abiertas = [...m.values()].filter(x => x !== 0).length; console.log('     (aristas sin pareja exacta: ' + abiertas + ' de ' + m.size + '; el BSP deja uniones en T)');
   const E = C.aristas(S.armar(caja)); ok(E.length === 24, 'una caja tiene 12 aristas (cada una desde sus dos caras)', String(E.length));

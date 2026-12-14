@@ -90,7 +90,7 @@ export function correrLado(p, i, d) {
 
 /* ---------- prismas y sólidos ---------- */
 export function prisma(f) {
-  const p = perfilDe(f), ps = [], W = (q, t) => aMundo(f.pl, q[0], q[1], t), lado = i => f.circ ? `${f.id}|r` : `${f.id}|s|${i}`;
+  const p = perfilDe(f), ps = [], W = (q, t) => aMundo(f.pl, q[0], q[1], t), lado = i => f.circ ? `${f.id}|r` : f.fil && f.fil.arco && i >= 1 && i <= p.length - 2 ? `${f.id}|q` : `${f.id}|s|${i}`;
   for (const t of triangular(p)) { const a = C.poligono(t.map(i => W(p[i], f.b)), `${f.id}|b`); if (a) ps.push(a); const b = C.poligono(t.map(i => W(p[i], f.a)).reverse(), `${f.id}|a`); if (b) ps.push(b); }
   for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; const q = C.poligono([W(a, f.a), W(b, f.a), W(b, f.b), W(a, f.b)], lado(i)); if (q) ps.push(q); }
   return ps;
@@ -106,7 +106,7 @@ export const volumen = C.volumen, caja = C.caja;
 /* las aristas que se ven de un sólido ya armado: [[a, b], …] (las facetas de un círculo no cuentan) */
 /* Dos prismas del mismo sólido que quedan al ras NO se funden a la vista (Maxi 13/12/2026: «el snap me pega los sólidos»): la arista
    que los divide se sigue dibujando, porque cada cara sigue siendo de su prisma y se estira por separado. */
-export const aristasDe = ps => C.aristas(ps, t => /\|r$/.test(t), t => String(t).slice(0, String(t).search(/\|[abrs](\||$)/)));
+export const aristasDe = ps => C.aristas(ps, t => /\|[rq]$/.test(t), t => String(t).slice(0, String(t).search(/\|[abrsq](\||$)/)));
 export const copiar = o => JSON.parse(JSON.stringify(o));
 
 /* qué cara es «tag»: su prisma, su tipo (a, b: tapas; s: lado i; r: lado de un círculo), su normal hacia afuera del prisma y su contorno en el mundo */
@@ -118,7 +118,7 @@ export function cara(sol, tag) {
   if (tipo === 'a' || tipo === 'b') return { f, tipo, cont: sol, local: t0, n: tipo === 'b' ? f.pl.n : mul(f.pl.n, -1), contorno: p.map(q => W(q, f[tipo])), plana: true };
   if (tipo === 's') { const k = +i, a = p[k], b = p[(k + 1) % p.length]; if (!a) return null; const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L];
     return { f, tipo, i: k, cont: sol, local: t0, n: add(mul(f.pl.u, m[0]), mul(v, m[1])), contorno: [W(a, f.a), W(b, f.a), W(b, f.b), W(a, f.b)], plana: true }; }
-  if (tipo === 'r') return { f, tipo, cont: sol, local: t0, n: null, contorno: null, plana: false };
+  if (tipo === 'r' || tipo === 'q') return { f, tipo, cont: sol, local: t0, n: null, contorno: null, plana: false };
   return null;
 }
 const correr = (f, D) => { if (f.sol) for (const g of f.sol.feats) correr(g, D); else f.pl.o = add(f.pl.o, D); };
@@ -130,9 +130,10 @@ export function empujar(sol0, tag, nVis, d) {
   const sol = copiar(sol0), c = cara(sol, tag); if (!c) return { err: 'Esa cara no se puede mover.' }; const f = c.f;
   if (c.tipo === 'a' || c.tipo === 'b') { const k = Math.sign(dot(nVis, f.pl.n)) || 1; f[c.tipo] += d * k; if (f.b - f.a < MIN) return { err: 'No queda espesor.' }; }
   else if (c.tipo === 's') { const k = Math.sign(dot(nVis, c.n)) || 1; const q = correrLado(f.perfil, c.i, d * k); if (!q) return { err: 'Hasta ahí no llega: el contorno se cruzaría.' }; f.perfil = q; }
+  else if (c.tipo === 'q') { const r = f.fil.r - d; if (r < MIN) return { err: 'El radio no puede ser menor.' }; const g = featFilete({ ...f.fil, r }, f.id); if (!g) return { err: 'Ese radio no entra.' }; Object.assign(f, g); } /* tirar del redondeo hacia afuera lo achica */
   else { const k = f.op === 'resta' ? -1 : 1; const r = f.circ.r + d * k; if (r < MIN) return { err: 'El radio no puede ser menor.' }; f.circ.r = r; }
   /* lo dibujado sobre esa cara va con ella */
-  if (c.tipo !== 'r') { const D = mul(nVis, d), hs = new Set([...hijosDe(sol, tag), ...(c.cont !== sol ? hijosDe(c.cont, c.local) : [])]); for (const h of hs) correr(h, D); }
+  if (c.tipo !== 'r' && c.tipo !== 'q') { const D = mul(nVis, d), hs = new Set([...hijosDe(sol, tag), ...(c.cont !== sol ? hijosDe(c.cont, c.local) : [])]); for (const h of hs) correr(h, D); }
   return { sol };
 }
 /* cuánto se movió una cara entre dos estados del mismo sólido (para mostrar la medida) no hace falta: la interfaz lleva la cuenta de d */
@@ -152,6 +153,11 @@ export function seccionDeCara(sol, tag, nVis) {
   if (f.circ && c.tipo !== 's') { const q = aPlano(pl, aMundo(f.pl, f.circ.c[0], f.circ.c[1], f[c.tipo])); return { id: '+', pl, perfil: null, circ: { c: [q[0], q[1]], r: f.circ.r }, host: sol.id, sobre: tag }; }
   const p = perfil(c.contorno.map(P => { const q = aPlano(pl, P); return [q[0], q[1]]; })); return p ? { id: '+', pl, perfil: p, circ: null, host: sol.id, sobre: tag } : null;
 }
+/* Escala pareja de un sólido alrededor de un punto (Maxi 13/12/2026). Pareja porque los prismas siguen siendo prismas; estirar un solo eje
+   se hace con Estirar, y achicar una sola cara (un tronco de pirámide) todavía no se puede representar. */
+const escalarFeat = (f, c, k) => { if (f.sol) { for (const g of f.sol.feats) escalarFeat(g, c, k); return; } f.pl.o = add(c, mul(sub(f.pl.o, c), k)); f.a *= k; f.b *= k; if (f.circ) { f.circ.c = [f.circ.c[0] * k, f.circ.c[1] * k]; f.circ.r *= k; } if (f.perfil) f.perfil = f.perfil.map(p => [p[0] * k, p[1] * k]); if (f.fil) { f.fil.E = f.pl.o; f.fil.largo *= k; f.fil.r *= k; } };
+export function escalar(sol0, c, k) { if (!(k > 0.001)) return { err: 'El factor tiene que ser mayor que cero.' }; const sol = copiar(sol0); for (const f of sol.feats) escalarFeat(f, c, k); return { sol }; }
+export function escalarBoceto(bo0, c, k) { const bo = copiar(bo0); bo.pl.o = add(c, mul(sub(bo.pl.o, c), k)); if (bo.circ) { bo.circ.c = [bo.circ.c[0] * k, bo.circ.c[1] * k]; bo.circ.r *= k; } if (bo.perfil) bo.perfil = bo.perfil.map(p => [p[0] * k, p[1] * k]); return bo; }
 export function mover(sol0, D) { const sol = copiar(sol0); for (const f of sol.feats) correr(f, D); return sol; }
 export function moverBoceto(bo0, D) { const bo = copiar(bo0); bo.pl.o = add(bo.pl.o, D); if (Math.abs(dot(D, bo.pl.n)) > 1e-6) { bo.host = null; bo.sobre = null; } return bo; }
 
@@ -173,6 +179,59 @@ export const segmentosBoceto = bo => bo.circ ? [] : bo.perfil.map((a, i) => ({ t
 export function moverSegmento(sol0, seg, eje, d) { const sol = copiar(sol0), f = sol.feats.find(x => x.id === seg.fid); if (!f || !f.perfil) return { err: 'Ese segmento no se puede mover.' };
   const n = f.perfil.length, r = moverPuntos(f.pl, f.perfil, seg.tipo === 'vert' ? [seg.i] : [seg.i, (seg.i + 1) % n], eje, d); if (r.err) return r; f.perfil = r.pts; return { sol }; }
 export function moverSegmentoBoceto(bo0, seg, eje, d) { const bo = copiar(bo0); if (!bo.perfil) return { err: 'Un círculo no tiene segmentos.' }; const n = bo.perfil.length, r = moverPuntos(bo.pl, bo.perfil, [seg.i, (seg.i + 1) % n], eje, d); if (r.err) return r; bo.perfil = r.pts; return { bo }; }
+
+/* ---------- formas 2D (la caja de bocetos, Maxi 13/12/2026) ----------
+   Todas devuelven un contorno de puntos (las curvas van facetadas, como el círculo); crearlas como entidades con restricciones queda en DEUDA. */
+const N2 = { sub: (a, b) => [a[0] - b[0], a[1] - b[1]], add: (a, b) => [a[0] + b[0], a[1] + b[1]], mul: (a, k) => [a[0] * k, a[1] * k], len: a => Math.hypot(a[0], a[1]), dot: (a, b) => a[0] * b[0] + a[1] * b[1], perp: a => [-a[1], a[0]] };
+export const rectCentro = (c, q) => { const d = N2.sub(q, c); return [[c[0] - d[0], c[1] - d[1]], [c[0] + d[0], c[1] - d[1]], [c[0] + d[0], c[1] + d[1]], [c[0] - d[0], c[1] + d[1]]]; };
+/* distancia con signo de q a la recta a–b (positiva a la izquierda de a→b) */
+export const aLaRecta = (a, b, q) => { const d = N2.sub(b, a), L = N2.len(d) || 1; return N2.dot(N2.sub(q, a), N2.perp(d)) / L; };
+export const rect3 = (a, b, w) => { const d = N2.sub(b, a), L = N2.len(d) || 1, n = N2.mul(N2.perp(d), w / L); return [a, b, N2.add(b, n), N2.add(a, n)]; };
+export const poligono = (c, q, n) => { const r = N2.len(N2.sub(q, c)), a0 = Math.atan2(q[1] - c[1], q[0] - c[0]); return Array.from({ length: n }, (_, i) => [c[0] + r * Math.cos(a0 + i * 2 * Math.PI / n), c[1] + r * Math.sin(a0 + i * 2 * Math.PI / n)]); };
+export const elipse = (c, p, b, n = SEG) => { const d = N2.sub(p, c), a = N2.len(d) || 1, u = N2.mul(d, 1 / a), v = N2.perp(u); return Array.from({ length: n }, (_, i) => { const t = i / n * 2 * Math.PI; return [c[0] + u[0] * a * Math.cos(t) + v[0] * b * Math.sin(t), c[1] + u[1] * a * Math.cos(t) + v[1] * b * Math.sin(t)]; }); };
+export const ranura = (c1, c2, w, n = SEG / 2) => { const d = N2.sub(c2, c1), L = N2.len(d) || 1, a0 = Math.atan2(d[1], d[0]), out = []; for (let i = 0; i <= n; i++) { const t = a0 - Math.PI / 2 + i * Math.PI / n; out.push([c2[0] + w * Math.cos(t), c2[1] + w * Math.sin(t)]); } for (let i = 0; i <= n; i++) { const t = a0 + Math.PI / 2 + i * Math.PI / n; out.push([c1[0] + w * Math.cos(t), c1[1] + w * Math.sin(t)]); } return out; };
+export function circ3(a, b, c) { const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1])); if (Math.abs(d) < 1e-9) return null; const A = a[0] * a[0] + a[1] * a[1], B = b[0] * b[0] + b[1] * b[1], Cc = c[0] * c[0] + c[1] * c[1];
+  const x = (A * (b[1] - c[1]) + B * (c[1] - a[1]) + Cc * (a[1] - b[1])) / d, y = (A * (c[0] - b[0]) + B * (a[0] - c[0]) + Cc * (b[0] - a[0])) / d; return { c: [x, y], r: Math.hypot(a[0] - x, a[1] - y) }; }
+/* arco de a hasta b que pasa por m: los puntos después de a, hasta b inclusive */
+export function arco3(a, b, m) { const k = circ3(a, m, b); if (!k) return [b]; const ang = p => Math.atan2(p[1] - k.c[1], p[0] - k.c[0]), ta = ang(a), tm = ang(m), tb = ang(b), nor = t => ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const ccw = nor(tm - ta) < nor(tb - ta), sw = ccw ? nor(tb - ta) : -nor(ta - tb), n = Math.max(2, Math.ceil(Math.abs(sw) / (2 * Math.PI / SEG))), out = []; for (let i = 1; i < n; i++) { const t = ta + sw * i / n; out.push([k.c[0] + k.r * Math.cos(t), k.c[1] + k.r * Math.sin(t)]); } out.push(b); return out; }
+/* curva cerrada y suave que pasa por los puntos (Catmull–Rom) */
+export function spline(P, porTramo = 10) { const n = P.length; if (n < 3) return P.slice(); const out = []; for (let i = 0; i < n; i++) { const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n]; for (let k = 0; k < porTramo; k++) { const t = k / porTramo, t2 = t * t, t3 = t2 * t;
+    out.push([0, 1].map(j => .5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3))); } } return out; }
+/* redondea (r) o achaflana (chaflan: true, r = distancia) el vértice i de un contorno; null si no entra */
+export function esquina2(p, i, r, chaflan) { const n = p.length, a = p[(i - 1 + n) % n], v = p[i], b = p[(i + 1) % n], u1 = N2.sub(a, v), u2 = N2.sub(b, v), l1 = N2.len(u1), l2 = N2.len(u2); if (l1 < 1e-9 || l2 < 1e-9) return null;
+  const e1 = N2.mul(u1, 1 / l1), e2 = N2.mul(u2, 1 / l2), th = Math.acos(Math.max(-1, Math.min(1, N2.dot(e1, e2)))); if (th < 1e-3 || Math.PI - th < 1e-3) return null;
+  const L = chaflan ? r : r / Math.tan(th / 2); if (L > l1 - 1e-6 || L > l2 - 1e-6) return null; const T1 = N2.add(v, N2.mul(e1, L)), T2 = N2.add(v, N2.mul(e2, L)); let mid = [];
+  if (!chaflan) { const bis = N2.add(e1, e2), bl = N2.len(bis), c = N2.add(v, N2.mul(bis, r / Math.sin(th / 2) / bl)), a1 = Math.atan2(T1[1] - c[1], T1[0] - c[0]); let sw = Math.atan2(T2[1] - c[1], T2[0] - c[0]) - a1; while (sw > Math.PI) sw -= 2 * Math.PI; while (sw < -Math.PI) sw += 2 * Math.PI;
+    const k = Math.max(2, Math.ceil(Math.abs(sw) / (2 * Math.PI / SEG))); for (let j = 1; j < k; j++) { const t = a1 + sw * j / k; mid.push([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]); } }
+  const out = [...p.slice(0, i), T1, ...mid, T2, ...p.slice(i + 1)]; return perfil(out); }
+/* contorno paralelo a distancia d (positiva: hacia afuera), con esquinas vivas */
+export function paralelo2(p, d) { const n = p.length, out = []; for (let i = 0; i < n; i++) { const a = p[(i - 1 + n) % n], v = p[i], b = p[(i + 1) % n], e1 = N2.sub(v, a), e2 = N2.sub(b, v), l1 = N2.len(e1) || 1, l2 = N2.len(e2) || 1, n1 = [e1[1] / l1, -e1[0] / l1], n2 = [e2[1] / l2, -e2[0] / l2];
+    const den = 1 + N2.dot(n1, n2); if (den < 1e-6) return null; out.push([v[0] + (n1[0] + n2[0]) * d / den, v[1] + (n1[1] + n2[1]) * d / den]); } const q = perfil(out); return q && area(out) > 0 ? q : null; }
+
+/* ---------- redondear o achaflanar una arista de un sólido (Maxi 13/12/2026) ----------
+   La arista recta entre dos caras planas se come con un prisma que corre a lo largo de ella: su perfil es la esquina menos el arco (o el
+   triángulo del chaflán). Es un prisma más del sólido (op 'resta', con .fil), así que se deshace, se mueve con el sólido y su radio se
+   cambia estirando la cara curva. Por ahora sólo aristas salientes; donde se juntan tres redondeos no queda la esquina esférica. */
+export function featFilete(fil, id) { const { E, e, t1, t2, largo, r, chaflan } = fil, th = Math.acos(Math.max(-1, Math.min(1, dot(t1, t2)))); if (th < 1e-3 || Math.PI - th < 1e-3) return null;
+  const pl = { o: E, n: e, u: t1 }, v = ejeV(pl), c2 = [dot(t2, t1), dot(t2, v)], L = chaflan ? r : r / Math.tan(th / 2), T1 = [L, 0], T2 = [c2[0] * L, c2[1] * L]; let mid = [];
+  if (!chaflan) { const bis = [1 + c2[0], c2[1]], bl = Math.hypot(bis[0], bis[1]), c = [bis[0] * r / Math.sin(th / 2) / bl, bis[1] * r / Math.sin(th / 2) / bl], a1 = Math.atan2(T1[1] - c[1], T1[0] - c[0]); let sw = Math.atan2(T2[1] - c[1], T2[0] - c[0]) - a1; while (sw > Math.PI) sw -= 2 * Math.PI; while (sw < -Math.PI) sw += 2 * Math.PI;
+    const k = Math.max(3, Math.ceil(Math.abs(sw) / (2 * Math.PI / SEG))); for (let j = 1; j < k; j++) { const t = a1 + sw * j / k; mid.push([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]); } }
+  let p = [[0, 0], T1, ...mid, T2]; if (area(p) < 0) p = [[0, 0], T2, ...mid.reverse(), T1]; if (Math.abs(area(p)) < 1e-6) return null;
+  return { id, op: 'resta', pl, perfil: p, circ: null, a: 0, b: largo, fil: { ...fil, arco: !chaflan } }; }
+/* las dos caras que se juntan en la arista a–b del sólido ya armado (ps), y hacia dónde se extiende cada una */
+export function aristaCaras(ps, a, b) { const M = mul(add(a, b), .5), e = norm(sub(b, a)), enPoli = (p, Q) => { if (Math.abs(dot(p.n, Q) - p.w) > 1e-4) return false; for (let i = 0; i < p.v.length; i++) { const x = p.v[i], y = p.v[(i + 1) % p.v.length]; if (dot(cross(sub(y, x), sub(Q, x)), p.n) < -1e-6) return false; } return true; };
+  const ns = []; for (const p of ps) if (enPoli(p, M) && !ns.some(n => dot(n, p.n) > 1 - 1e-6)) ns.push(p.n); if (ns.length !== 2) return null; if (Math.abs(dot(ns[0], e)) > 1e-4 || Math.abs(dot(ns[1], e)) > 1e-4) return null;
+  const hacia = n => { const t = norm(cross(e, n)); for (const s of [1, -1]) { const Q = add(M, mul(t, .01 * s)); if (ps.some(p => dot(p.n, n) > 1 - 1e-6 && enPoli(p, Q))) return mul(t, s); } return null; };
+  const t1 = hacia(ns[0]), t2 = hacia(ns[1]); if (!t1 || !t2) return null; const en = (n, Q) => ps.some(p => dot(p.n, n) > 1 - 1e-6 && enPoli(p, Q));
+  return { n1: ns[0], n2: ns[1], t1, t2, e, M, saliente: dot(t1, ns[1]) < -1e-6 && dot(t2, ns[0]) < -1e-6, entra: L => en(ns[0], add(M, mul(t1, L - 1e-3))) && en(ns[1], add(M, mul(t2, L - 1e-3))) }; }
+export function filete(sol0, a, b, r, chaflan) { const ps = armar(sol0), k = aristaCaras(ps, a, b); if (!k) return { err: 'Ahí no hay una arista recta entre dos caras planas.' }; if (!k.saliente) return { err: 'Por ahora sólo se redondean aristas salientes (no los rincones).' };
+  const th = Math.acos(Math.max(-1, Math.min(1, dot(k.t1, k.t2)))), L = chaflan ? r : r / Math.tan(th / 2); if (!k.entra(L)) return { err: (chaflan ? 'Ese chaflán' : 'Ese radio') + ' no entra: se pasa de la cara.' };
+  const sol = copiar(sol0); let i = 1; while (sol.feats.some(x => x.id === 'f' + i)) i++; const f = featFilete({ E: a, e: k.e, t1: k.t1, t2: k.t2, largo: Math.hypot(...sub(b, a)), r, chaflan: !!chaflan }, 'f' + i); if (!f) return { err: 'Ese radio no entra en esa arista.' };
+  sol.feats.push(f); const V0 = C.volumen(ps), V1 = C.volumen(armar(sol)); if (!(V1 < V0 - 1e-6)) return { err: 'Ese radio no entra en esa arista.' }; return { sol }; }
+/* más booleanas (Maxi 13/12/2026): recortar deja los dos (A sin lo de B); dividir deja tres pedazos: A sin B, B sin A y lo común */
+export function recortar(A, B) { return booleana(A, B, 'resta'); }
+export function dividir(A, B, idComun) { const comun = booleana(A, B, 'inter'); comun.id = idComun; comun.nombre = idComun; return { a: booleana(A, B, 'resta'), b: booleana(B, A, 'resta'), comun }; }
 
 /* medidas para la ficha */
 export function medidas(ps) { if (!ps.length) return null; const { lo, hi } = C.caja(ps); return { x: hi[0] - lo[0], y: hi[1] - lo[1], z: hi[2] - lo[2], lo, hi, vol: C.volumen(ps) }; }

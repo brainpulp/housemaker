@@ -52,9 +52,23 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
     linea:{ic:'linea',n:'Línea',k:'L',d:'Dibujá un perfil punto por punto, sobre el piso o sobre una cara. Volvé al primer punto para cerrarlo. Un número y Enter fija el largo del tramo.',run:()=>MO().setTool('linea')},
     rect:{ic:'rect',n:'Rectángulo',k:'R',d:'Una esquina y la opuesta. Después del primer clic, «120x60» y Enter.',run:()=>MO().setTool('rect')},
     circulo:{ic:'circulo',n:'Círculo',k:'C',d:'El centro y un punto del borde. Después del primer clic, el radio y Enter.',run:()=>MO().setTool('circulo')},
+    spline:{ic:'spline',n:'Spline',d:'Curva suave y cerrada por los puntos que marques. Volvé al primero para cerrarla.',run:()=>MO().setTool('spline')},
+    rectc:{ic:'rectc',n:'Rectángulo por el centro',d:'El centro y una esquina.',run:()=>MO().setTool('rectc')},
+    rect3:{ic:'rect3',n:'Rectángulo por 3 puntos',d:'Dos clics marcan un lado, que puede ir girado, y el tercero el ancho.',run:()=>MO().setTool('rect3')},
+    ranura:{ic:'ranura',n:'Ranura',d:'Los dos centros de las puntas y el ancho.',run:()=>MO().setTool('ranura')},
+    poli:{ic:'poli',n:'Polígono',d:'Polígono regular: el centro y un vértice. Los lados se eligen en el panel Modelar.',run:()=>MO().setTool('poli')},
+    circ2:{ic:'circ2',n:'Círculo por 2 puntos',d:'Los dos extremos de un diámetro.',run:()=>MO().setTool('circ2')},
+    circ3:{ic:'circ3',n:'Círculo por 3 puntos',d:'Tres puntos del borde.',run:()=>MO().setTool('circ3')},
+    elipse:{ic:'elipse',n:'Elipse',d:'El centro, la punta de un semieje y el otro semieje.',run:()=>MO().setTool('elipse')},
+    paralelo:{ic:'paralelo',n:'Paralelo',d:'Tocá un boceto: sale una copia a la distancia del panel (negativa: hacia adentro).',run:()=>MO().setTool('paralelo')},
+    redondear:{ic:'redondear',n:'Redondear',d:'Tocá la esquina de un boceto o la arista de un sólido. El radio está en el panel; otro número + Enter lo cambia.',run:()=>MO().setTool('redondear')},
+    chaflan:{ic:'chaflan',n:'Chaflán',d:'Tocá la esquina de un boceto o la arista de un sólido. La distancia está en el panel; otro número + Enter la cambia.',run:()=>MO().setTool('chaflan')},
+    escala:{ic:'escala',n:'Escalar',d:'Tocá un sólido y escribí el factor + Enter, o arrastrá su cuerpo. Agranda o achica parejo.',run:()=>MO().setTool('escala')},
+    recortar:{ic:'recortar',n:'Recortar',d:'Como restar, pero el sólido que corta sigue existiendo.',run:()=>MO().bool('recortar')},
+    dividir:{ic:'dividir',n:'Dividir',d:'Deja tres pedazos: cada sólido sin el otro, y lo común aparte.',run:()=>MO().bool('dividir')},
     unir:{ic:'unir',n:'Unir',d:'Junta dos sólidos en uno: tocá el que queda y después el otro.',run:()=>MO().bool('union')},
     restar:{ic:'restar',n:'Restar',d:'Le saca a un sólido lo que ocupa otro: tocá el que queda y después el que corta.',run:()=>MO().bool('resta')},
-    inter:{ic:'inter',n:'Intersecar',d:'Deja sólo lo que dos sólidos comparten: tocá uno y después el otro.',run:()=>MO().bool('inter')},
+    inter:{ic:'inter',n:'Intersección',d:'Deja sólo lo que dos sólidos comparten: tocá uno y después el otro.',run:()=>MO().bool('inter')},
     empujar:{ic:'empujar',n:'Empujar / tirar',k:'P',d:'Arrastrá un boceto para darle volumen o una cara de un sólido para moverla. Ctrl: modo +, agrega una sección nueva. Después de soltar, la medida exacta y Enter.',run:()=>MO().setTool('empujar')},
   };
   const CAM=initCaminar(visor,{activo:()=>!M3.hidden});CAM.alPrender=()=>{ALL.forEach(close);closeFly&&closeFly();};CAM.alCambiar=()=>sync();
@@ -62,7 +76,9 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
   /* Maxi 3/12: a la izquierda sólo las herramientas de trabajo; escenas, cámara y luz, capas, variantes y análisis van arriba (barra #topBar) */
   const BAR=[['nav'],['caminar'],'|',['sel'],'filtros',['mover','ab'],['estirar'],'|',['medir'],['marcar'],'corte','|','equip','luces','personas','|',['undo']];
   if(soloMO()){T.estirar.k='P';T.estirar.d='Arrastrá un boceto para darle volumen o una cara de un sólido para moverla. Ctrl: modo +, agrega una sección nueva. Si el cursor se apoya en un vértice o una arista, llega justo hasta ahí. Después de soltar, la medida exacta y Enter.';T.mover.d='Arrastrá un sólido y se mueve entero, derecho por un eje: Tab cambia entre X, altura y Z. Agarrado de una esquina, se engancha a vértices y aristas de lo demás.';}
-  if(MO()){const i=BAR.indexOf('|');BAR.splice(i+1,0,['linea'],['rect'],['circulo'],'|');const j=BAR.findIndex(g=>Array.isArray(g)&&g.includes('estirar'));BAR.splice(j+1,0,['unir','restar','inter']);}
+  if(MO()){const i=BAR.indexOf('|');/* la caja de bocetos (2D) arriba; redondear, escalar y booleanas después de Estirar */BAR.splice(i+1,0,['linea','spline'],['rect','rectc','rect3','ranura','poli'],['circulo','circ2','circ3','elipse'],['paralelo'],'|');const j=BAR.findIndex(g=>Array.isArray(g)&&g.includes('estirar'));BAR.splice(j+1,0,['redondear','chaflan'],['escala'],['unir','restar','inter','recortar','dividir']);}
+  /* en el Taller no hay muebles, luces ni personas: esos botones no van (y la barra no entra en pantallas bajas) */
+  if(soloMO()){for(const k of ['equip','luces','personas']){const i=BAR.findIndex(g=>g===k||(Array.isArray(g)&&g.includes(k)));if(i>=0)BAR.splice(i,1);}for(let i=BAR.length-1;i>0;i--)if(BAR[i]==='|'&&BAR[i-1]==='|')BAR.splice(i,1);}
   addEventListener('hm:modelar',()=>{ALL.forEach(close);CAM.set(false);if(visor.equip&&visor.equip.open)visor.equip.toggle();});
   const PANELS={filtros:{ic:'filtro',n:'Filtros de selección',d:'Qué toma el toque: objeto entero, vértice, arista o cara. Después se suman otros filtros.'},
     vistas:{ic:'video',n:'Vistas',d:'Perspectiva o paralela, lente (ojo de pez, gran angular, normal, tele) y vistas fijas, de ambientes y guardadas.'},
@@ -317,8 +333,8 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
   const st=document.createElement('span');st.id='stTool';bb.prepend(st);
   {const f=$('fps');if(f)bb.appendChild(f);const q=$('quick');if(q)q.style.display='none';}
   const HINT={nav:'Arrastrá para orbitar, botón derecho para desplazar, rueda para acercarte al cursor. W A S D Q E para moverte; W tocada: caminar hasta donde hagas clic.',caminar:T.caminar.d,
-    sel:'Tocá una pieza para ver su ficha.',mover:T.mover.d,ab:T.ab.d,estirar:T.estirar.d,medir:T.medir.d,senalar:T.senalar.d,marcar:T.marcar.d,linea:T.linea.d,rect:T.rect.d,circulo:T.circulo.d,empujar:T.empujar.d,unir:T.unir.d,restar:T.restar.d,inter:T.inter.d};
-  function active(){const on=id=>isOpen(id);if(MO()&&MO().tool){if(CAM.on||ALL.some(isOpen))MO().setTool('');else return MO().tool==='bool'?({union:'unir',resta:'restar',inter:'inter'}[MO().boolOp]||'unir'):({empujar:'estirar'}[MO().tool]||MO().tool);}if(CAM.on&&ALL.some(isOpen))CAM.set(false);if(CAM.on)return 'caminar';if(on('medirTg'))return 'medir';if(on('senalarTg'))return 'senalar';if(on('marcarTg'))return 'marcar';
+    sel:'Tocá una pieza para ver su ficha.',mover:T.mover.d,ab:T.ab.d,estirar:T.estirar.d,medir:T.medir.d,senalar:T.senalar.d,marcar:T.marcar.d,linea:T.linea.d,rect:T.rect.d,circulo:T.circulo.d,empujar:T.empujar.d,unir:T.unir.d,restar:T.restar.d,inter:T.inter.d,...Object.fromEntries(['spline','rectc','rect3','ranura','poli','circ2','circ3','elipse','paralelo','redondear','chaflan','escala','recortar','dividir'].map(k=>[k,T[k].d]))};
+  function active(){const on=id=>isOpen(id);if(MO()&&MO().tool){if(CAM.on||ALL.some(isOpen))MO().setTool('');else return MO().tool==='bool'?({union:'unir',resta:'restar',inter:'inter',recortar:'recortar',dividir:'dividir'}[MO().boolOp]||'unir'):({empujar:'estirar'}[MO().tool]||MO().tool);}if(CAM.on&&ALL.some(isOpen))CAM.set(false);if(CAM.on)return 'caminar';if(on('medirTg'))return 'medir';if(on('senalarTg'))return 'senalar';if(on('marcarTg'))return 'marcar';
     if(on('editarTg')){const p=document.querySelector('#edPanel [data-tool][aria-pressed=true]');const t=p?p.dataset.tool:'';return ({'':'sel',mover:'mover',estirar:'estirar',ab:'ab'})[t]||'sel';}return 'nav';}
   function sync(){const a=active();
     const g=group(a);if(g&&g.length>1&&cur[g[0]]!==a)setSub(g,a);

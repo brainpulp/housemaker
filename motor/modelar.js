@@ -22,6 +22,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   /* ---------- estado ---------- */
   let E = LS.get(pref + '-solidos', null) || { solidos: {}, bocetos: {} }; E.solidos = E.solidos || {}; E.bocetos = E.bocetos || {};
   let hist = [], tool = '', snap = LS.get(pref + '-ajuste', 1), db = null, saveT = 0, guardado = null, msgT = 0;
+  let lados = LS.get(pref + '-lados', 6), radio = LS.get(pref + '-radio', 2);   /* lados del polígono; radio de redondear, distancia de chaflán y de paralelo */
   let dib = null;        /* dibujo en curso: { pl, host, sobre, pts: [[x,y]…] } */
   let cur = null;        /* cursor: { pl, host, sobre, p: [x,y], eje, vert } */
   let tecleo = '';       /* lo que se va escribiendo como medida */
@@ -80,11 +81,25 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   const bt = document.createElement('button'); bt.className = 'btn'; bt.id = 'modelarTg'; bt.textContent = '✎ Modelar'; bt.title = 'Dibujar perfiles, extruirlos y empujar o tirar caras'; { const tr = document.getElementById('topright'); if (tr) tr.prepend(bt); }
   const P = document.createElement('div'); P.id = 'modPanel'; P.hidden = true; stage.appendChild(P);
   P.innerHTML = `<div class="mh"><b>Modelar</b><span class="mx" id="modX" title="Cerrar">×</span></div>
-   <div class="mh2">Herramienta</div>
-   <div class="herr"><button class="btn" data-tool="">Seleccionar</button><button class="btn" data-tool="linea">Línea<kbd>L</kbd></button><button class="btn" data-tool="rect">Rectángulo<kbd>R</kbd></button><button class="btn" data-tool="circulo">Círculo<kbd>C</kbd></button><button class="btn" data-tool="empujar">Estirar<kbd>P</kbd></button><button class="btn" id="modMas" title="Modo +: en vez de mover la cara, le agrega una sección nueva con su mismo contorno. Se prende y se apaga tocando Ctrl.">+ Sección<kbd>Ctrl</kbd></button><button class="btn" data-tool="mover" style="grid-column:1/3">Mover<kbd>M</kbd></button></div>
-   <div class="herr" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" data-bool="union" title="Junta dos sólidos en uno">Unir</button><button class="btn" data-bool="resta" title="Le saca a un sólido lo que ocupa otro">Restar</button><button class="btn" data-bool="inter" title="Deja sólo lo que los dos sólidos comparten">Intersecar</button></div>
+   <div class="herr"><button class="btn" data-tool="" style="grid-column:1/3">Seleccionar</button></div>
+   <div class="mh2">Bocetos · 2D</div>
+   <div class="herr"><button class="btn" data-tool="linea" title="Punto por punto; con A el tramo siguiente es un arco">Línea<kbd>L</kbd></button><button class="btn" data-tool="spline" title="Curva suave y cerrada que pasa por los puntos">Spline</button>
+     <button class="btn" data-tool="rect" title="Esquina y esquina opuesta">Rectángulo<kbd>R</kbd></button><button class="btn" data-tool="rectc" title="Centro y una esquina">Rect. centro</button>
+     <button class="btn" data-tool="rect3" title="Un lado (dos puntos) y el ancho: sale girado">Rect. 3 puntos</button><button class="btn" data-tool="ranura" title="Los dos centros y el ancho">Ranura</button>
+     <button class="btn" data-tool="circulo" title="Centro y radio">Círculo<kbd>C</kbd></button><button class="btn" data-tool="circ2" title="Los dos extremos de un diámetro">Círc. 2 puntos</button>
+     <button class="btn" data-tool="circ3" title="Tres puntos del borde">Círc. 3 puntos</button><button class="btn" data-tool="elipse" title="Centro, un semieje y el otro">Elipse</button>
+     <button class="btn" data-tool="poli" title="Polígono regular: centro y un vértice; la cantidad de lados, abajo">Polígono</button><button class="btn" data-tool="paralelo" title="Copia un boceto a una distancia pareja (negativa: hacia adentro)">Paralelo</button></div>
+   <div class="mh2">Sólidos · 3D</div>
+   <div class="herr"><button class="btn" data-tool="empujar">Estirar<kbd>P</kbd></button><button class="btn" id="modMas" title="Modo +: en vez de mover la cara, le agrega una sección nueva con su mismo contorno. Se prende y se apaga tocando Ctrl.">+ Sección<kbd>Ctrl</kbd></button>
+     <button class="btn" data-tool="mover" title="Tab cambia qué se mueve: sólido, cara, segmento o vértice">Mover<kbd>M</kbd></button><button class="btn" data-tool="escala" title="Agranda o achica parejo">Escalar</button>
+     <button class="btn" data-tool="redondear" title="La esquina de un boceto o la arista de un sólido">Redondear</button><button class="btn" data-tool="chaflan" title="La esquina de un boceto o la arista de un sólido">Chaflán</button></div>
+   <div class="mh2">Booleanas</div>
+   <div class="herr" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" data-bool="union" title="Junta dos sólidos en uno">Unir</button><button class="btn" data-bool="resta" title="Le saca a un sólido lo que ocupa otro; el otro desaparece">Restar</button><button class="btn" data-bool="inter" title="Deja sólo lo que los dos sólidos comparten">Intersección</button>
+     <button class="btn" data-bool="recortar" title="Como restar, pero el que corta sigue existiendo">Recortar</button><button class="btn" data-bool="dividir" title="Tres pedazos: cada uno sin el otro, y lo común aparte">Dividir</button></div>
    <div class="mhint" id="modHint"></div><div class="mhint" id="modEje" style="color:var(--ink)"></div>
    <div class="f"><label for="modMed" title="Escribí la medida y Enter. También se puede escribir directamente sobre el 3D.">Medida (cm)</label><input type="text" id="modMed" inputmode="decimal" autocomplete="off" placeholder="—">
+     <label for="modRadio" title="Radio de Redondear, distancia de Chaflán y de Paralelo">Radio / distancia</label><input type="text" id="modRadio" inputmode="decimal" autocomplete="off">
+     <label for="modLados" title="Lados del polígono regular">Lados del polígono</label><input type="number" id="modLados" min="3" max="64" step="1">
      <label for="modSnap" title="A cuánto se redondea lo que marcás con el mouse">Ajuste</label><select id="modSnap"><option value="0">sin ajuste</option><option value="0.1">1 mm</option><option value="0.5">5 mm</option><option value="1">1 cm</option><option value="5">5 cm</option><option value="10">10 cm</option></select></div>
    <div><button class="btn mini" id="modUndo" title="Deshacer (Ctrl/⌘ Z)">↶ Deshacer</button></div>
    <div class="mmsg" id="modMsg"></div>
@@ -94,21 +109,35 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   const q = id => P.querySelector('#' + id);
   const lbl = document.createElement('div'); lbl.id = 'modLbl'; lbl.hidden = true; stage.appendChild(lbl);
   const HINT = { '': 'Tocá un sólido para ver su ficha; Supr lo borra. Elegí una herramienta para dibujar.',
-    linea: 'Cada clic es un punto, sobre el piso o sobre la cara que tengas debajo (teñida). Fuera de una cara, Tab cambia el plano. Volvé al primer punto (o Enter) para cerrar el perfil. Escribí un largo y Enter para el tramo en curso. Esc cancela.',
+    linea: 'Cada clic es un punto, sobre el piso o sobre la cara que tengas debajo (teñida). Con A, el tramo siguiente es un arco: marcás dónde termina y por dónde pasa. Fuera de una cara, Tab cambia el plano. Volvé al primer punto (o Enter) para cerrar el perfil. Escribí un largo y Enter para el tramo en curso. Esc cancela.',
+    spline: 'Cada clic es un punto por donde pasa la curva. Volvé al primero (o Enter) para cerrarla.',
+    rectc: 'Un clic en el centro y otro en una esquina. Después del primer clic, «120x60» y Enter.',
+    rect3: 'Dos clics marcan un lado (puede ir girado) y el tercero el ancho. Un número y Enter fija cada medida.',
+    ranura: 'Dos clics marcan los centros de las puntas y el tercero el ancho. Un número y Enter fija cada medida.',
+    circ2: 'Dos clics: los extremos de un diámetro.',
+    circ3: 'Tres clics sobre el borde.',
+    elipse: 'Un clic en el centro, otro en la punta de un semieje y el tercero da el otro semieje.',
+    poli: 'Un clic en el centro y otro en un vértice. La cantidad de lados se elige abajo.',
+    paralelo: 'Tocá un boceto: sale una copia a la distancia de «Radio / distancia» (negativa: hacia adentro). Otro número + Enter la cambia.',
+    redondear: 'Tocá la esquina de un boceto o la arista de un sólido: la redondea con el radio de abajo. Otro número + Enter lo cambia. En los sólidos, por ahora sólo aristas salientes.',
+    chaflan: 'Tocá la esquina de un boceto o la arista de un sólido: le corta un chaflán con la distancia de abajo. Otro número + Enter la cambia.',
+    escala: 'Tocá un sólido para elegirlo y escribí el factor (2 es el doble; 0,5 la mitad) + Enter; o arrastrá su cuerpo. Agranda o achica parejo, desde el centro de su base.',
     rect: 'Un clic en una esquina y otro en la opuesta. Después del primer clic podés escribir las medidas: «120x60» y Enter.',
     circulo: 'Un clic en el centro y otro en el borde. Después del primer clic podés escribir el radio y Enter.',
-    mover: 'Tocá un sólido (o un boceto) para elegirlo: aparece el gizmo. Una flecha lo mueve por ese eje; un cuadradito amarillo, en dos ejes a la vez. Arrastrando el cuerpo se mueve sobre el piso, y si lo agarrás de una esquina o una arista y apoyás el cursor en un vértice o una arista de otra cosa, queda justo ahí. Después de soltar, la medida exacta y Enter (en dos ejes: «30x-15»). Esc lo suelta.',
+    mover: 'Tab cambia qué se mueve: sólido, cara, segmento o vértice. Sólido: tocá uno (o un boceto) para elegirlo y aparece el gizmo. Una flecha lo mueve por ese eje; un cuadradito amarillo, en dos ejes a la vez. Arrastrando el cuerpo se mueve sobre el piso, y si lo agarrás de una esquina o una arista y apoyás el cursor en un vértice o una arista de otra cosa, queda justo ahí. Después de soltar, la medida exacta y Enter (en dos ejes: «30x-15»). Esc lo suelta.',
     empujar: 'Arrastrá un boceto para darle volumen, o una cara de un sólido para moverla. Si el cursor se apoya en un vértice o una arista de cualquier cosa, llega justo hasta ahí. Sobre un sólido: hacia afuera suma, hacia adentro hace un hueco. Tocá Ctrl para el modo +: la cara no se mueve, se le agrega una sección nueva. Después de soltar, escribí la medida exacta y Enter.' };
   const msg = t => { const el = q('modMsg'); el.textContent = t || ''; clearTimeout(msgT); if (t) msgT = setTimeout(() => { el.textContent = ''; }, 4500); };
   function setMas(v) { mas = !!v && tool === 'empujar'; const b = q('modMas'); if (b) { b.setAttribute('aria-pressed', mas); b.disabled = tool !== 'empujar'; } stage.classList.toggle('modelando-mas', mas); verMedida(); }
-  function setTool(t) { tool = t || ''; dib = null; cur = null; tecleo = ''; soltarArrastre(false); pintarResalte(null); pintarSeg(null); selMv = null; pintarContorno(null, true); marcarEnganche(null); pintarEje(null); dom.style.cursor = ''; if (tool !== 'bool') boolOp = ''; boolA = null; pintarBoolA(); if (tool && P.hidden) setOn(true);
-    P.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.tool || '') === tool)); q('modHint').textContent = HINT[tool] || ''; if (tool === 'bool') hintBool(); P.querySelectorAll('[data-bool]').forEach(b => b.setAttribute('aria-pressed', tool === 'bool' && b.dataset.bool === boolOp)); stage.classList.toggle('modelando', !!tool && tool !== 'mover'); setMas(false); estadoEje(); ponerGizmo();
+  function setTool(t) { tool = t || ''; dib = null; cur = null; tecleo = ''; soltarArrastre(false); pintarResalte(null); pintarSeg(null); selMv = null; ultEsq = null; pintarContorno(null, true); marcarEnganche(null); pintarEje(null); dom.style.cursor = ''; if (tool !== 'bool') boolOp = ''; boolA = null; pintarBoolA(); if (tool && P.hidden) setOn(true);
+    P.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.tool || '') === tool)); q('modHint').textContent = HINT[tool] || ''; if (tool === 'bool') hintBool(); P.querySelectorAll('[data-bool]').forEach(b => b.setAttribute('aria-pressed', tool === 'bool' && b.dataset.bool === boolOp)); stage.classList.toggle('modelando', !!tool && tool !== 'mover' && tool !== 'escala'); setMas(false); estadoEje(); ponerGizmo();
     if (tool) { visor.resetSel && visor.resetSel(); dispatchEvent(new CustomEvent('hm:modelar', { detail: tool })); } pintarGuia(); verMedida(); }
   function setOn(v) { P.hidden = !v; bt.setAttribute('aria-pressed', v); if (!v) setTool(''); else lista(); window.__side && window.__side.sync(); }
   bt.addEventListener('click', () => setOn(P.hidden)); q('modX').addEventListener('click', () => setOn(false));
   P.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
   P.querySelectorAll('[data-bool]').forEach(b => b.addEventListener('click', () => { if (tool === 'bool' && boolOp === b.dataset.bool) setTool(''); else setBool(b.dataset.bool); }));
   q('modSnap').value = String(snap); q('modSnap').addEventListener('change', e => { snap = +e.target.value; LS.set(pref + '-ajuste', snap); });
+  q('modRadio').value = String(radio).replace('.', ','); q('modRadio').addEventListener('keydown', e => e.stopPropagation()); q('modRadio').addEventListener('change', e => { const v = num(e.target.value); if (v != null && v !== 0) setRadio(v); e.target.value = String(radio).replace('.', ','); });
+  q('modLados').value = lados; q('modLados').addEventListener('keydown', e => e.stopPropagation()); q('modLados').addEventListener('change', e => { lados = Math.max(3, Math.min(64, Math.round(+e.target.value) || 6)); e.target.value = lados; LS.set(pref + '-lados', lados); });
   q('modUndo').addEventListener('click', deshacer); q('modMas').addEventListener('click', () => setMas(!mas));
   q('modMed').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { tecleo = e.target.value; aplicarMedida(); e.target.blur(); } if (e.key === 'Escape') { tecleo = ''; e.target.blur(); verMedida(); } });
   q('modMed').addEventListener('input', e => { tecleo = e.target.value; });
@@ -134,6 +163,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   /* color de una dirección según el eje al que es paralela, con los colores del gizmo del motor: x rojo, alto verde, y de planta azul; si no, negro */
   const matEje = d => Math.abs(d[0]) > .999 ? linU : Math.abs(d[1]) > .999 ? linV : Math.abs(d[2]) > .999 ? linW : linG;
   const matPrev = new THREE.MeshStandardMaterial({ color, roughness: .82, flatShading: true, side: THREE.DoubleSide }), linPrev = new THREE.LineBasicMaterial({ color: 0x2a2420 });
+  const FIJOS = ['cara', 'eje', 'enganche', 'seg', 'contorno', 'boolA'];   /* lo que pintarGuia no borra: resaltes de otras herramientas */
   const vaciar = g => { for (const c of [...g.children]) { g.remove(c); if (c.geometry) c.geometry.dispose(); } };
   const relleno = (pl, p, t = 0) => { const pos = []; for (const tri of S.triangular(p)) for (let i = 1; i < tri.length - 1; i++) for (const k of [tri[0], tri[i], tri[i + 1]]) pos.push(...S.aMundo(pl, p[k][0], p[k][1], t)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
   const lineaGeo = (pts, cerrar) => { const pos = []; for (const p of pts) pos.push(...p); if (cerrar && pts.length) pos.push(...pts[0]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
@@ -179,27 +209,44 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   const red = v => snap > 0 ? Math.round(v / snap) * snap : v;
   /* el punto del cursor, ya ajustado: a un vértice cercano en pantalla, a los ejes del plano desde el punto anterior, y a la grilla */
   function puntoCursor(e, pl, desde) { const p = enPlano(pl); if (!p) return null; const r = dom.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-    let mejor = null, dm = 11; const cand = vertices(pl); if (dib) cand.push(...dib.pts.slice(0, tool === 'linea' && dib.pts.length > 2 ? 1 : 0));
+    let mejor = null, dm = 11; const cand = vertices(pl); if (dib) cand.push(...dib.pts.slice(0, abierta(tool) && dib.pts.length > 2 ? 1 : 0));
     for (const c of cand) { const s = pantalla(S.aMundo(pl, c[0], c[1])); if (s[2] > 1) continue; const d = Math.hypot(s[0] - mx, s[1] - my); if (d < dm) { dm = d; mejor = c; } }
     if (mejor) return { p: [mejor[0], mejor[1]], vert: true, eje: null };
     let x = p[0], y = p[1], eje = null;
-    if (desde && tool === 'linea') { const dx = x - desde[0], dy = y - desde[1], L = Math.hypot(dx, dy); if (L > 1e-6) { const tol = Math.max(L * .06, 0); if (Math.abs(dy) <= tol) { y = desde[1]; x = desde[0] + red(dx); eje = 'u'; } else if (Math.abs(dx) <= tol) { x = desde[0]; y = desde[1] + red(dy); eje = 'v'; } } }
+    if (desde && (tool === 'linea' || (['rect3', 'ranura', 'elipse', 'circ2'].includes(tool) && dib && dib.pts.length === 1))) { const dx = x - desde[0], dy = y - desde[1], L = Math.hypot(dx, dy); if (L > 1e-6) { const tol = Math.max(L * .06, 0); if (Math.abs(dy) <= tol) { y = desde[1]; x = desde[0] + red(dx); eje = 'u'; } else if (Math.abs(dx) <= tol) { x = desde[0]; y = desde[1] + red(dy); eje = 'v'; } } }
     if (!eje) { x = red(x); y = red(y); } return { p: [x, y], vert: false, eje }; }
 
   /* ---------- dibujo ---------- */
   const num = t => { const v = parseFloat(String(t).trim().replace(',', '.')); return Number.isFinite(v) ? v : null; };
-  function pintarGuia() { for (const c of [...GG.children]) if (c.name !== 'cara') { GG.remove(c); c.geometry.dispose(); } if (!tool || tool === 'empujar' || !cur) { despertar(); return; }
+  /* Las herramientas de boceto (la caja 2D, Maxi 13/12/2026). «Abiertas» son las que llevan los puntos que uno quiera (línea, spline) y se
+     cierran volviendo al primero; las demás se completan con dos o tres clics. forma() dice qué saldría con el cursor como próximo punto. */
+  const DIB = ['linea', 'spline', 'rect', 'rectc', 'rect3', 'ranura', 'poli', 'circulo', 'circ2', 'circ3', 'elipse'], esDib = t => DIB.includes(t), abierta = t => t === 'linea' || t === 'spline';
+  const d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function forma(P, q) { const n = P.length, a = P[0], dx = Math.abs(q[0] - a[0]), dy = Math.abs(q[1] - a[1]);
+    switch (tool) {
+      case 'rect': return { fin: true, perfil: [a, [q[0], a[1]], q, [a[0], q[1]]], med: `${fl(dx)} × ${fl(dy)}` };
+      case 'rectc': return { fin: true, perfil: S.rectCentro(a, q), guia: [[a, q]], med: `${fl(2 * dx)} × ${fl(2 * dy)}` };
+      case 'rect3': if (n === 1) return { guia: [[a, q]], med: fl(d2(a, q)) }; { const w = S.aLaRecta(a, P[1], q); return { fin: true, perfil: S.rect3(a, P[1], w), med: `${fl(d2(a, P[1]))} × ${fl(Math.abs(w))}` }; }
+      case 'ranura': if (n === 1) return { guia: [[a, q]], med: fl(d2(a, q)) }; { const w = Math.abs(S.aLaRecta(a, P[1], q)); return { fin: true, perfil: w > 1e-6 ? S.ranura(a, P[1], w) : null, guia: [[a, P[1]]], med: `ancho ${fl(2 * w)}` }; }
+      case 'poli': return { fin: true, perfil: S.poligono(a, q, lados), guia: [[a, q]], med: `r ${fl(d2(a, q))}` };
+      case 'circulo': return { fin: true, circ: { c: a, r: d2(a, q) }, guia: [[a, q]], med: `r ${fl(d2(a, q))}` };
+      case 'circ2': return { fin: true, circ: { c: [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], r: d2(a, q) / 2 }, guia: [[a, q]], med: `Ø ${fl(d2(a, q))}` };
+      case 'circ3': if (n === 1) return { guia: [[a, q]], med: fl(d2(a, q)) }; { const k = S.circ3(a, P[1], q); return { fin: true, circ: k, guia: [[a, P[1]], [P[1], q]], med: k ? `r ${fl(k.r)}` : '' }; }
+      case 'elipse': if (n === 1) return { guia: [[a, q]], med: `semieje ${fl(d2(a, q))}` }; { const b = Math.abs(S.aLaRecta(a, P[1], q)); return { fin: true, perfil: b > 1e-6 ? S.elipse(a, P[1], b) : null, guia: [[a, P[1]]], med: `${fl(2 * d2(a, P[1]))} × ${fl(2 * b)}` }; }
+    } return null; }
+  function pintarGuia() { for (const c of [...GG.children]) if (!FIJOS.includes(c.name)) { GG.remove(c); c.geometry.dispose(); } if (!esDib(tool) || !cur) { despertar(); return; }
     const pl = cur.pl, W = p => S.aMundo(pl, p[0], p[1]), add = (pts, mat, cerrar) => { const l = new THREE.Line(lineaGeo(pts, cerrar), mat); l.renderOrder = 2001; GG.add(l); };
     /* cruz del cursor: los dos ejes del plano */
     const k = Math.max(2, visor.camera.position.distanceTo(V3(W(cur.p))) * .012); const mU = matEje(pl.u), mV = matEje(S.ejeV(pl)); add([W([cur.p[0] - k, cur.p[1]]), W([cur.p[0] + k, cur.p[1]])], mU); add([W([cur.p[0], cur.p[1] - k]), W([cur.p[0], cur.p[1] + k])], mV);
     if (cur.vert) { const s = k * .45; add([[-s, -s], [s, -s], [s, s], [-s, s]].map(d => W([cur.p[0] + d[0], cur.p[1] + d[1]])), linV, true); }
-    if (dib) { if (tool === 'linea') { if (dib.pts.length > 1) add(dib.pts.map(W), linG); add([W(dib.pts[dib.pts.length - 1]), W(cur.p)], cur.eje === 'u' ? mU : cur.eje === 'v' ? mV : linG); }
-      if (tool === 'rect') { const a = dib.pts[0], b = cur.p; add([a, [b[0], a[1]], b, [a[0], b[1]]].map(W), linG, true); }
-      if (tool === 'circulo') { const c = dib.pts[0], r = Math.hypot(cur.p[0] - c[0], cur.p[1] - c[1]); if (r > 1e-6) add(S.circulo(c, r).map(W), linG, true); add([W(c), W(cur.p)], linG); } }
+    if (dib) { const P = dib.pts, a = P[P.length - 1], mE = cur.eje === 'u' ? mU : cur.eje === 'v' ? mV : linG;
+      if (tool === 'linea') { if (P.length > 1) add(P.map(W), linG); if (dib.arcoB) add([a, ...S.arco3(a, dib.arcoB, cur.p)].map(W), linG); else add([W(a), W(cur.p)], mE); }
+      else if (tool === 'spline') { const Q = [...P, cur.p]; if (Q.length >= 3) add(S.spline(Q).map(W), linG, true); else add(Q.map(W), linG); }
+      else { const f = forma(P, cur.p); if (f) { for (const g of f.guia || []) add(g.map(W), f.fin ? linG : mE); if (f.perfil) add(f.perfil.map(W), linG, true); if (f.circ && f.circ.r > 1e-6) add(S.circulo(f.circ.c, f.circ.r).map(W), linG, true); } } }
     despertar(); }
   /* la medida en curso, como texto */
-  function medidaActual() { if (arr && arr.o.modo === 'plano') return arr.o.e.map(k => `${EJE_L[k]} ${fl(S.dot(arr.o.D, EJES[k]))}`).join(' · '); if (arr) return fl(Math.abs(arr.d)); if (!dib || !cur) return ''; const a = dib.pts[dib.pts.length - 1], b = cur.p;
-    if (tool === 'linea') return fl(Math.hypot(b[0] - a[0], b[1] - a[1])); if (tool === 'rect') return `${fl(Math.abs(b[0] - a[0]))} × ${fl(Math.abs(b[1] - a[1]))}`; if (tool === 'circulo') return `r ${fl(Math.hypot(b[0] - a[0], b[1] - a[1]))}`; return ''; }
+  function medidaActual() { if (arr && arr.o.modo === 'escala') return `× ${(1 + arr.d).toFixed(2).replace('.', ',')}`; if (arr && arr.o.modo === 'plano') return arr.o.el.map((t, k) => `${t} ${fl(S.dot(arr.o.D, arr.o.ev[k]))}`).join(' · '); if (arr) return fl(Math.abs(arr.d)); if (!dib || !cur) return ''; const a = dib.pts[dib.pts.length - 1], b = cur.p;
+    if (abierta(tool)) return dib.arcoB ? 'arco' : fl(d2(a, b)); const f = forma(dib.pts, b); return f ? f.med || '' : ''; }
   let ultE = null; function verMedida() { const t = tecleo || medidaActual(); const el = q('modMed'); if (document.activeElement !== el) el.value = tecleo || (t ? t.replace(/^r /, '') : '');
     if (!t || !ultE || !tool) { lbl.hidden = true; return; } const r = stage.getBoundingClientRect(); lbl.hidden = false; lbl.textContent = (arr && arr.o.mas ? '+ ' : '') + (arr && arr.o.eje != null ? EJE_L[arr.o.eje] + ' ' : '') + (tecleo ? tecleo + ' ↵' : t); lbl.classList.toggle('tecleo', !!tecleo); lbl.style.left = (ultE.clientX - r.left) + 'px'; lbl.style.top = (ultE.clientY - r.top) + 'px'; }
   function crearBoceto(d, perfil, circ) { const p = circ ? null : S.perfil(perfil); if (!circ && !p) { msg('Ese contorno no cierra o se cruza: no se puede usar.'); return false; }
@@ -208,20 +255,27 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   function clicDibujo(e) { setRay(e);
     if (!dib) { const b = planoBajo(), c = puntoCursor(e, b.pl, null); if (!c) return; dib = { ...b, pts: [c.p] }; cur = { ...b, ...c }; tecleo = ''; pintarGuia(); verMedida(); return; }
     ajustarPlano(); const c = puntoCursor(e, dib.pl, dib.pts[dib.pts.length - 1]); if (!c) return; cur = { pl: dib.pl, host: dib.host, sobre: dib.sobre, ...c }; ponerPunto(c.p); }
-  function ponerPunto(p) { const a = dib.pts[dib.pts.length - 1]; tecleo = '';
-    if (tool === 'linea') { const p0 = dib.pts[0]; if (dib.pts.length >= 3 && Math.hypot(p[0] - p0[0], p[1] - p0[1]) < 1e-6) { cerrarLinea(); return; } if (Math.hypot(p[0] - a[0], p[1] - a[1]) < 1e-6) return; dib.pts.push(p); }
-    else if (tool === 'rect') { if (Math.abs(p[0] - a[0]) < S.MIN || Math.abs(p[1] - a[1]) < S.MIN) { msg('El rectángulo no tiene lado: marcá la esquina opuesta.'); return; } const d = dib; dib = null; crearBoceto(d, [a, [p[0], a[1]], p, [a[0], p[1]]]); }
-    else if (tool === 'circulo') { const r = Math.hypot(p[0] - a[0], p[1] - a[1]); if (r < S.MIN) return; const d = dib; dib = null; crearBoceto(d, null, { c: a, r }); }
+  function ponerPunto(p) { const P = dib.pts, a = P[P.length - 1]; tecleo = '';
+    if (abierta(tool)) { if (P.length >= 3 && d2(p, P[0]) < 1e-6 && !dib.modoArco) { cerrarLinea(); return; } if (d2(p, a) < 1e-6) return;
+      if (tool === 'linea' && dib.modoArco) { if (!dib.arcoB) dib.arcoB = p; else { P.push(...S.arco3(a, dib.arcoB, p)); dib.arcoB = null; dib.modoArco = false; msg('Arco puesto. A para otro.'); } } else P.push(p); }
+    else { const f = forma(P, p); if (!f) return; if (!f.fin) { if (d2(p, a) < S.MIN) return; P.push(p); } else { if (f.circ === null || (!f.circ && !f.perfil)) { msg('Así no queda una forma: movete un poco más.'); return; } const d = dib; dib = null; crearBoceto(d, f.perfil, f.circ); } }
     pintarGuia(); verMedida(); }
-  function cerrarLinea() { if (!dib || tool !== 'linea') return; if (dib.pts.length < 3) { msg('Hacen falta al menos tres puntos para cerrar.'); return; } const d = dib; dib = null; crearBoceto(d, d.pts); pintarGuia(); verMedida(); }
+  function cerrarLinea() { if (!dib || !abierta(tool)) return; if (dib.pts.length < 3) { msg('Hacen falta al menos tres puntos para cerrar.'); return; } const d = dib; dib = null; crearBoceto(d, tool === 'spline' ? S.spline(d.pts) : d.pts); pintarGuia(); verMedida(); }
+  const dosNum = t => { const m = String(t).toLowerCase().split(/[x×;\s]+/).filter(Boolean).map(num); return m.length >= 2 && m.every(v => v != null) ? m : null; };
+  /* rehace la última operación con otra medida: vuelve al estado de antes y la aplica de nuevo */
+  function rehacer(u, fn) { E = JSON.parse(u.antes); hist.pop(); if (!fn()) { E = JSON.parse(u.despues); hist.push(u.antes); rearmar(); } }
   /* la medida escrita + Enter */
   function aplicarMedida() { const t = tecleo; tecleo = '';
-    if (dib && cur) { const a = dib.pts[dib.pts.length - 1], b = cur.p;
-      if (tool === 'linea') { const L = num(t), dx = b[0] - a[0], dy = b[1] - a[1], h = Math.hypot(dx, dy); if (L == null || L <= 0) msg('Escribí un largo en cm.'); else if (h < 1e-6) msg('Mové el cursor para darle dirección al tramo.'); else ponerPunto([a[0] + dx / h * L, a[1] + dy / h * L]); }
-      else if (tool === 'rect') { const m = String(t).toLowerCase().split(/[x×;\s]+/).filter(Boolean).map(num); if (m.length < 2 || m.some(v => v == null || v <= 0)) msg('Dos medidas: «120x60».'); else ponerPunto([a[0] + (b[0] < a[0] ? -1 : 1) * m[0], a[1] + (b[1] < a[1] ? -1 : 1) * m[1]]); }
-      else if (tool === 'circulo') { const r = num(t); if (r == null || r <= 0) msg('Escribí el radio en cm.'); else ponerPunto([a[0] + r, a[1]]); }
-    } else if ((tool === 'empujar' || tool === 'mover') && ultimo) { const d = num(t); if (ultimo.modo === 'plano') { const m = String(t).toLowerCase().split(/[x×;\s]+/).filter(Boolean).map(num), u = ultimo; if (m.length < 2 || m.some(v => v == null)) msg(`Dos medidas, ${EJE_L[u.e[0]]} y ${EJE_L[u.e[1]]}: «30x-15».`); else { E = JSON.parse(u.antes); hist.pop(); const D = S.add(S.mul(EJES[u.e[0]], m[0]), S.mul(EJES[u.e[1]], m[1])); if (!empujarYa({ ...u, D }, Math.hypot(...D))) { E = JSON.parse(u.despues); hist.push(u.antes); rearmar(); } } }
-      else if (d == null || d === 0) msg('Escribí la distancia en cm.'); else { const u = ultimo; E = JSON.parse(u.antes); hist.pop(); const ok = empujarYa(u, Math.sign(u.d) * Math.abs(d) * (d < 0 ? -1 : 1)); if (!ok) { E = JSON.parse(u.despues); hist.push(u.antes); rearmar(); } } }
+    if (dib && cur) { const P = dib.pts, n = P.length, a = P[n - 1], b = cur.p, sg = v => v < 0 ? -1 : 1;
+      if (tool === 'rect' || tool === 'rectc') { const m = dosNum(t), k = tool === 'rectc' ? .5 : 1; if (!m || m.some(v => v <= 0)) msg('Dos medidas: «120x60».'); else ponerPunto([a[0] + sg(b[0] - a[0]) * m[0] * k, a[1] + sg(b[1] - a[1]) * m[1] * k]); }
+      else if ((tool === 'rect3' || tool === 'ranura' || tool === 'elipse') && n === 2) { const v = num(t); if (v == null || v <= 0) msg(tool === 'ranura' ? 'Escribí el ancho de la ranura.' : tool === 'elipse' ? 'Escribí el otro semieje.' : 'Escribí el ancho.'); else { const d = [P[1][0] - P[0][0], P[1][1] - P[0][1]], L = Math.hypot(d[0], d[1]) || 1, w = (tool === 'ranura' ? v / 2 : v) * sg(S.aLaRecta(P[0], P[1], b)); ponerPunto([P[1][0] - d[1] / L * w, P[1][1] + d[0] / L * w]); } }
+      else if (tool === 'linea' && dib.modoArco) msg('El arco se marca con el mouse: primero dónde termina y después por dónde pasa.');
+      else { const L = num(t), dx = b[0] - a[0], dy = b[1] - a[1], h = Math.hypot(dx, dy); if (L == null || L <= 0) msg('Escribí una medida en cm.'); else if (h < 1e-6) msg('Mové el cursor para darle dirección.'); else ponerPunto([a[0] + dx / h * L, a[1] + dy / h * L]); }
+    } else if (tool === 'escala') { const k = num(t); if (k == null || k <= 0) msg('Escribí el factor: 2 es el doble, 0,5 la mitad.'); else if (ultimo && ultimo.modo === 'escala') rehacer(ultimo, () => empujarYa(ultimo, k - 1)); else if (existe(selMv)) empujarYa(operacionEscala(), k - 1); else msg('Primero tocá el sólido que querés escalar.'); }
+    else if ((tool === 'redondear' || tool === 'chaflan' || tool === 'paralelo') && t) { const v = num(t); if (v == null || v === 0 || (tool !== 'paralelo' && v < 0)) msg('Escribí la medida en cm.'); else { setRadio(tool === 'paralelo' ? v : Math.abs(v)); if (ultEsq) { const u = ultEsq; rehacer(u, () => aplicarEsquina(u.o)); } } }
+    else if ((tool === 'empujar' || tool === 'mover') && ultimo) { const u = ultimo, d = num(t);
+      if (u.modo === 'plano') { const m = dosNum(t); if (!m) msg(`Dos medidas, ${u.el[0]} y ${u.el[1]}: «30x-15».`); else { const D = S.add(S.mul(u.ev[0], m[0]), S.mul(u.ev[1], m[1])); rehacer(u, () => empujarYa({ ...u, D }, Math.hypot(...D))); } }
+      else if (d == null || d === 0) msg('Escribí la distancia en cm.'); else rehacer(u, () => empujarYa(u, Math.sign(u.d) * Math.abs(d) * (d < 0 ? -1 : 1))); }
     else if (t) msg(tool ? 'Primero marcá un punto.' : 'Elegí una herramienta.');
     verMedida(); }
 
@@ -245,11 +299,12 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   const existe = o => !!o && !!(o.tipo === 'mvsol' ? E.solidos[o.id] : E.bocetos[o.id]);
   function centroGizmo() { if (!existe(selMv)) return null; if (selMv.tipo === 'mvsol') { const m = S.medidas(armado(E.solidos[selMv.id])); return m ? [(m.lo[0] + m.hi[0]) / 2, m.lo[1], (m.lo[2] + m.hi[2]) / 2] : null; }
     const b = E.bocetos[selMv.id], p = S.perfilDe(b).map(x => S.aMundo(b.pl, x[0], x[1])); return p.reduce((c, q) => S.add(c, S.mul(q, 1 / p.length)), [0, 0, 0]); }
-  function ponerGizmo(D) { const c = tool === 'mover' && !P.hidden ? centroGizmo() : null; GZ.G.visible = !!c; if (c) GZ.escalar(visor.camera, V3(D ? S.add(c, D) : c), dom.clientHeight || 600); despertar(); }
+  function ponerGizmo(D) { const c = tool === 'mover' && nivelMv === 'solido' && !P.hidden ? centroGizmo() : null; GZ.G.visible = !!c; if (c) GZ.escalar(visor.camera, V3(D ? S.add(c, D) : c), dom.clientHeight || 600); despertar(); }
   function elegirMv(o) { selMv = o && existe(o) ? { tipo: o.tipo, id: o.id } : null; pintarContorno(selMv && selMv.tipo === 'mvsol' ? selMv.id : null, true); pintarResalte(selMv && selMv.tipo === 'mvbo' ? { tipo: 'bo', id: selMv.id } : null); ponerGizmo(); hintMv(); }
-  function hintMv() { if (tool === 'mover') q('modEje').textContent = selMv ? `Elegido: ${selMv.id}. Flecha: un eje · cuadradito amarillo: dos ejes · arrastrando el cuerpo: sobre el piso.` : 'Tocá un sólido para elegirlo.'; }
+  function hintMv() { if (tool === 'escala') { q('modEje').textContent = selMv ? `Elegido: ${selMv.id}. Escribí el factor y Enter, o arrastrá el cuerpo alejándote o acercándote a su centro.` : 'Tocá un sólido para elegirlo.'; return; } if (tool !== 'mover') return; const n = `Se mueve: ${NIVEL_N[nivelMv]} · Tab cambia (sólido → cara → segmento → vértice). `;
+    q('modEje').textContent = n + (nivelMv !== 'solido' ? (nivelMv === 'cara' ? 'Arrastrá una cara: va a lo largo de su normal.' : 'Arrastralo: se mueve dentro del plano de su perfil.') : selMv ? `Elegido: ${selMv.id}. Flecha: un eje · cuadradito: dos ejes · el cuerpo: sobre el piso.` : 'Tocá un sólido para elegirlo.'); }
   visor.controls.addEventListener('change', () => { if (GZ.G.visible && !arr) ponerGizmo(); });
-  function despuesDeRearmar() { if (tool !== 'mover') return; if (!existe(selMv)) selMv = null; elegirMv(selMv); }
+  function despuesDeRearmar() { if (tool !== 'mover' && tool !== 'escala') return; if (!existe(selMv)) selMv = null; elegirMv(selMv); }
   /* el objeto (entero) que está bajo el cursor */
   function objetoBajo() { const b = tocarBoceto(), h = tocar(true); if (b && (!h || b.dist <= h.dist + .6)) return { tipo: 'mvbo', id: b.id, point: b.point }; if (h) return { tipo: 'mvsol', id: h.id, point: h.point }; return null; }
   /* la parte del gizmo que está bajo el cursor: 'x', 'y', 'z', 'f', 'fxz', 'fyz' */
@@ -262,17 +317,44 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   /* arma la operación de mover según de dónde se agarró: una flecha (un eje), un cuadradito (un plano) o el cuerpo (el piso) */
   function operacionMover(e) { if (!existe(selMv)) return null; const k = tocarGizmo(), c = centroGizmo();
     if (k && GZ_EJE[k] != null) return { ...selMv, modo: 'eje', point: c, n: EJES[GZ_EJE[k]], eje: GZ_EJE[k] };
-    if (k && GZ_PLANO[k]) { const [n, e1, e2] = GZ_PLANO[k]; return { ...selMv, modo: 'plano', point: c, pn: EJES[n], e: [e1, e2], D: [0, 0, 0] }; }
-    const o = objetoBajo(); if (!o || o.id !== selMv.id) return null; const g = agarre(e, o); return { ...selMv, modo: 'plano', point: g || o.point, agarre: !!g, pn: EJES[1], e: [0, 2], D: [0, 0, 0] }; }
+    if (k && GZ_PLANO[k]) { const [n, e1, e2] = GZ_PLANO[k]; return { ...selMv, modo: 'plano', point: c, pn: EJES[n], ev: [EJES[e1], EJES[e2]], el: [EJE_L[e1], EJE_L[e2]], D: [0, 0, 0] }; }
+    const o = objetoBajo(); if (!o || o.id !== selMv.id) return null; const g = agarre(e, o); return { ...selMv, modo: 'plano', point: g || o.point, agarre: !!g, pn: EJES[1], ev: [EJES[0], EJES[2]], el: [EJE_L[0], EJE_L[2]], D: [0, 0, 0] }; }
+  /* Qué se mueve (Maxi 13/12/2026: Tab cicla): el sólido entero (con el gizmo), una cara (a lo largo de su normal, como Estirar), un segmento
+     del perfil o un vértice (dentro del plano de su perfil: fuera de él dejaría de ser un prisma). */
+  const NIVELES = ['solido', 'cara', 'segmento', 'vertice'], NIVEL_N = { solido: 'sólido entero', cara: 'cara', segmento: 'segmento', vertice: 'vértice' }; let nivelMv = 'solido';
+  function segmentoBajo(e) { const r = dom.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, quiero = nivelMv === 'vertice' ? 'vert' : 'lado'; let mejor = null, dm = 9;
+    for (const so of Object.values(E.solidos)) { const p = parte(so.id); if (p && p.grp.visible === false) continue; for (const g of S.segmentos(so)) { if (g.tipo !== quiero) continue; const c = cercaTramo(g.a, g.b, mx, my); if (c && c.dist < dm) { dm = c.dist; const f = so.feats.find(x => x.id === g.fid); mejor = { tipo: 'segsol', id: so.id, seg: g, point: c.p, pl: f.pl }; } } }
+    if (quiero === 'lado') for (const b of Object.values(E.bocetos)) for (const g of S.segmentosBoceto(b)) { const c = cercaTramo(g.a, g.b, mx, my); if (c && c.dist < dm) { dm = c.dist; mejor = { tipo: 'segbo', id: b.id, seg: g, point: c.p, pl: b.pl }; } }
+    if (!mejor) return null; const { pl, ...o } = mejor; return { ...o, modo: 'plano', pn: pl.n, ev: [pl.u, S.ejeV(pl)], el: ['a', 'b'], D: [0, 0, 0] }; }
+  function operacionNivel(e) { if (nivelMv === 'solido') return operacionMover(e); if (nivelMv === 'cara') { const o = objetivo(); return o && o.tipo === 'cara' ? { ...o, modo: 'eje' } : null; } return segmentoBajo(e); }
+  /* escalar: parejo, alrededor del centro de la base de lo elegido */
+  function operacionEscala() { return existe(selMv) ? { tipo: selMv.tipo === 'mvsol' ? 'escsol' : 'escbo', id: selMv.id, modo: 'escala', point: centroGizmo() } : null; }
+  /* ---- redondear, achaflanar y paralelo: un clic sobre la esquina de un boceto, la arista de un sólido o un boceto entero ---- */
+  let ultEsq = null;
+  function setRadio(v) { radio = v; LS.set(pref + '-radio', radio); const el = q('modRadio'); if (el && document.activeElement !== el) el.value = String(radio).replace('.', ','); }
+  function objetivoEsquina(e) { const r = dom.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (tool === 'paralelo') { const b = tocarBoceto(); return b ? { tipo: 'par', id: b.id } : null; }
+    let mejor = null, dm = 12; for (const b of Object.values(E.bocetos)) { if (b.circ) continue; b.perfil.forEach((p, i) => { const P3 = S.aMundo(b.pl, p[0], p[1]), sp = pantalla(P3); if (sp[2] > 1) return; const d = Math.hypot(sp[0] - mx, sp[1] - my); if (d < dm) { dm = d; mejor = { tipo: 'vbo', id: b.id, i, p3: P3 }; } }); }
+    if (mejor) return mejor; dm = 8; for (const so of Object.values(E.solidos)) { const p = parte(so.id); if (p && p.grp.visible === false) continue; for (const [a, b] of S.aristasDe(armado(so))) { const c = cercaTramo(a, b, mx, my); if (c && c.dist < dm) { dm = c.dist; mejor = { tipo: 'ari', id: so.id, seg: { a, b } }; } } }
+    return mejor; }
+  function aplicarEsquina(o) { const ch = tool === 'chaflan', antes = JSON.stringify(E); let ok = false;
+    if (o.tipo === 'par') { const b = E.bocetos[o.id]; if (b.circ) { if (b.circ.r + radio < S.MIN) { msg('No queda círculo.'); return false; } cambiar(s => { const id = libre('BO', s.bocetos); s.bocetos[id] = { ...S.copiar(b), id, circ: { c: b.circ.c, r: b.circ.r + radio } }; }); ok = true; } else { const p = S.paralelo2(b.perfil, radio); if (!p) { msg('A esa distancia el contorno se cruza.'); return false; } cambiar(s => { const id = libre('BO', s.bocetos); s.bocetos[id] = { ...S.copiar(b), id, perfil: p }; }); ok = true; } }
+    else if (o.tipo === 'vbo') { const p = S.esquina2(E.bocetos[o.id].perfil, o.i, radio, ch); if (!p) { msg((ch ? 'Ese chaflán' : 'Ese radio') + ' no entra en esa esquina.'); return false; } cambiar(s => { s.bocetos[o.id].perfil = p; }); ok = true; }
+    else if (o.tipo === 'ari') { const r = S.filete(E.solidos[o.id], o.seg.a, o.seg.b, radio, ch); if (r.err) { msg(r.err); return false; } cambiar(s => { s.solidos[o.id] = r.sol; }); ok = true; }
+    if (ok) { ultEsq = { o, antes, despues: JSON.stringify(E) }; msg(`${tool === 'paralelo' ? 'Paralelo a' : ch ? 'Chaflán de' : 'Radio'} ${fl(radio)} cm. Otro número + Enter lo cambia.`); } return ok; }
+  function clicEsquina(e) { setRay(e); const o = objetivoEsquina(e); if (!o) { msg(tool === 'paralelo' ? 'Tocá un boceto.' : 'Tocá la esquina de un boceto o la arista de un sólido.'); return; } ultEsq = null; aplicarEsquina(o); pintarSeg(null); marcarEnganche(null); }
   /* aplica la operación o con distancia d sobre el estado actual: devuelve lo que cambia, { solidos, bocetos, borraBo }, o { err } */
   function calcular(o, d) {
     if (o.tipo === 'bo') { const b = E.bocetos[o.id], host = b.host && b.sobre ? E.solidos[b.host] : null, r = S.extruir(b, d, host, host ? null : libre('SO', E.solidos)); return r.err ? r : { solidos: { [r.sol.id]: r.sol }, borraBo: [o.id] }; }
     if (o.tipo === 'cara') { const sol = E.solidos[o.id]; let r; if (o.mas) { const b = S.seccionDeCara(sol, o.tag, o.n); if (!b) return { err: 'El modo + no anda sobre caras curvas.' }; r = S.extruir(b, d, sol); } else r = S.empujar(sol, o.tag, o.n, d); return r.err ? r : { solidos: { [o.id]: r.sol } }; }
-    const D = o.modo === 'plano' ? o.D : S.mul(o.n, d);
+    const D = o.modo === 'plano' ? o.D : o.modo === 'escala' ? [0, 0, 0] : S.mul(o.n, d);
     if (o.tipo === 'mvsol') { const bs = {}; for (const b of Object.values(E.bocetos)) if (b.host === o.id) { const m = S.copiar(b); m.pl.o = S.add(m.pl.o, D); bs[b.id] = m; } return { solidos: { [o.id]: S.mover(E.solidos[o.id], D) }, bocetos: bs }; }
     if (o.tipo === 'mvbo') return { bocetos: { [o.id]: S.moverBoceto(E.bocetos[o.id], D) } };
-    if (o.tipo === 'segsol') { const r = S.moverSegmento(E.solidos[o.id], o.seg, o.n, d); return r.err ? r : { solidos: { [o.id]: r.sol } }; }
-    if (o.tipo === 'segbo') { const r = S.moverSegmentoBoceto(E.bocetos[o.id], o.seg, o.n, d); return r.err ? r : { bocetos: { [o.id]: r.bo } }; }
+    const dl = Math.hypot(D[0], D[1], D[2]), dir = dl > 1e-9 ? S.mul(D, 1 / dl) : [1, 0, 0];
+    if (o.tipo === 'segsol') { const r = S.moverSegmento(E.solidos[o.id], o.seg, dir, dl); return r.err ? r : { solidos: { [o.id]: r.sol } }; }
+    if (o.tipo === 'segbo') { const r = S.moverSegmentoBoceto(E.bocetos[o.id], o.seg, dir, dl); return r.err ? r : { bocetos: { [o.id]: r.bo } }; }
+    if (o.tipo === 'escsol') { const r = S.escalar(E.solidos[o.id], o.point, 1 + d); if (r.err) return r; const bs = {}; for (const b of Object.values(E.bocetos)) if (b.host === o.id) bs[b.id] = S.escalarBoceto(b, o.point, 1 + d); return { solidos: { [o.id]: r.sol }, bocetos: bs }; }
+    if (o.tipo === 'escbo') return { bocetos: { [o.id]: S.escalarBoceto(E.bocetos[o.id], o.point, 1 + d) } };
     return { err: 'No sé qué mover.' }; }
   function aplicar(s, r) { Object.assign(s.solidos, r.solidos || {}); Object.assign(s.bocetos, r.bocetos || {}); for (const id of r.borraBo || []) delete s.bocetos[id]; }
   function empujarYa(o, d) { const r = calcular(o, d); if (r.err) { msg(r.err); return false; } const antes = JSON.stringify(E); cambiar(s => aplicar(s, r)); ultimo = { ...o, d, antes, despues: JSON.stringify(E) }; return true; }
@@ -301,16 +383,20 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     if (!P3) { dm = 7; for (const [p, q] of a.cand.T) { const u = S.norm(S.sub(q, p)); if (!plano && Math.abs(S.dot(u, a.o.n)) > .999) continue; const c = cercaTramo(p, q, mx, my); if (c && c.dist < dm && sirve(c.p)) { dm = c.dist; P3 = c.p; } } }
     return P3; }
   function iniciarArrastre(e, o) { arr = { o, d: 0, d0: null, ctl: visor.controls.enabled, cand: candidatos(o), ocultaS: [], ocultaB: [] }; const b = o.tipo === 'bo' ? E.bocetos[o.id] : null;
-    if (o.tipo === 'cara' || o.tipo === 'mvsol' || o.tipo === 'segsol') arr.ocultaS.push(o.id); if (b && b.host && b.sobre) arr.ocultaS.push(b.host); if (o.tipo === 'mvbo' || o.tipo === 'segbo') arr.ocultaB.push(o.id); if (o.tipo === 'mvsol') for (const x of Object.values(E.bocetos)) if (x.host === o.id) arr.ocultaB.push(x.id);
-    visor.controls.enabled = false; tecleo = ''; ultimo = null; pintarResalte(null); pintarSeg(null); pintarEje(o.modo === 'plano' ? null : o); try { dom.setPointerCapture(e.pointerId); } catch (_) {} moverArrastre(e); }
+    if (o.tipo === 'cara' || o.tipo === 'mvsol' || o.tipo === 'segsol' || o.tipo === 'escsol') arr.ocultaS.push(o.id); if (b && b.host && b.sobre) arr.ocultaS.push(b.host); if (o.tipo === 'mvbo' || o.tipo === 'segbo' || o.tipo === 'escbo') arr.ocultaB.push(o.id); if (o.tipo === 'mvsol' || o.tipo === 'escsol') for (const x of Object.values(E.bocetos)) if (x.host === o.id) arr.ocultaB.push(x.id);
+    visor.controls.enabled = false; tecleo = ''; ultimo = null; pintarResalte(null); pintarSeg(null); pintarEje(o.modo === 'eje' || !o.modo ? o : null); try { dom.setPointerCapture(e.pointerId); } catch (_) {} moverArrastre(e); }
   function soltarArrastre(confirmar) { if (!arr) return; const a = arr; arr = null; visor.controls.enabled = a.ctl; previa(null, a); pintarEje(null); marcarEnganche(null); ponerGizmo();
-    if (confirmar && Math.abs(a.d) >= S.MIN) { if (!empujarYa(a.o, a.d)) despertar(); } else despertar(); verMedida(); }
+    if (confirmar && Math.abs(a.d) >= minimo(a.o)) { if (!empujarYa(a.o, a.d)) despertar(); } else despertar(); verMedida(); }
+  const minimo = o => o.modo === 'escala' ? .005 : S.MIN;
   function moverArrastre(e) { if (!arr) return; setRay(e); const a = arr, o = a.o; let d;
-    if (o.modo === 'plano') { /* dos ejes a la vez: el punto del rayo sobre el plano que pasa por el punto de agarre */
+    if (o.modo === 'escala') { /* la distancia del cursor al centro, comparada con la de cuando se agarró */
+      const n = visor.camera.getWorldDirection(new THREE.Vector3()), den = ray.ray.direction.dot(n); if (Math.abs(den) < 1e-4) return; const t = V3(o.q0).sub(ray.ray.origin).dot(n) / den, Q = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t), c = V3(o.point), r0 = Math.max(1, V3(o.q0).distanceTo(c));
+      d = Math.round(Math.max(.05, Q.distanceTo(c) / r0) * 100) / 100 - 1; if (a.d0 === null) { a.d0 = 0; d = 0; } if (d === a.d) { despertar(); return; } }
+    else if (o.modo === 'plano') { /* dos ejes a la vez: el punto del rayo sobre el plano que pasa por el punto de agarre */
       const n = V3(o.pn), den = ray.ray.direction.dot(n); if (Math.abs(den) < 1e-4) return; const t = V3(o.point).sub(ray.ray.origin).dot(n) / den; if (t < 0) return; const Q = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t).toArray();
       if (a.d0 === null) { a.d0 = Q; return; } let D; const P3 = o.agarre ? enganche(e, a) : null;
       if (P3) { D = S.sub(P3, o.point); D = S.sub(D, S.mul(o.pn, S.dot(D, o.pn))); } /* el punto de agarre va al vértice o la arista en que se apoya el cursor (sin salirse del plano) */
-      else { const w = S.sub(Q, a.d0); D = S.add(S.mul(EJES[o.e[0]], red(S.dot(w, EJES[o.e[0]]))), S.mul(EJES[o.e[1]], red(S.dot(w, EJES[o.e[1]])))); }
+      else { const w = S.sub(Q, a.d0); D = S.add(S.mul(o.ev[0], red(S.dot(w, o.ev[0]))), S.mul(o.ev[1], red(S.dot(w, o.ev[1])))); }
       marcarEnganche(P3 || null); d = Math.hypot(D[0], D[1], D[2]); if (a.d === d && S.dot(D, o.D) === d * d) { despertar(); return; } o.D = D; }
     else { const P3 = a.d0 === null ? null : enganche(e, a);
       if (P3 && /^mv/.test(o.tipo)) { /* mover por un eje: el objeto queda apoyado contra el punto, del lado que esté más cerca de donde va el mouse */
@@ -318,7 +404,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
       else if (P3) d = S.dot(S.sub(P3, o.point), o.n);   /* estirar: el punto manda, sin redondear */
       else { d = ejeLibre(a); if (d === null) return; d = red(d); }
       marcarEnganche(P3 && Math.abs(d) >= S.MIN ? P3 : null); if (d === a.d) { despertar(); return; } }
-    a.d = d; const r = Math.abs(d) >= S.MIN ? calcular(o, d) : null; if (r && r.err) { msg(r.err); return; } previa(r, a); if (!r) ponerGizmo(); despertar(); verMedida(); }
+    a.d = d; const r = Math.abs(d) >= minimo(o) ? calcular(o, d) : null; if (r && r.err) { msg(r.err); return; } previa(r, a); if (!r) ponerGizmo(); despertar(); verMedida(); }
   /* cuánto se movió el mouse a lo largo del eje del arrastre (el punto del eje más cercano al rayo); la primera vez fija el cero */
   function ejeLibre(a) { const o = V3(a.o.point), n = V3(a.o.n), w = o.clone().sub(ray.ray.origin), b = n.dot(ray.ray.direction), den = 1 - b * b; if (den < 1e-6) return a.d0 === null ? null : a.d;
     const raw = (b * w.dot(ray.ray.direction) - w.dot(n)) / den; if (a.d0 === null) { a.d0 = raw; return 0; } return raw - a.d0; }
@@ -330,28 +416,38 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   let ejeDib = 1;
   const PLANO_N = { 1: 'el piso', 2: 'un plano vertical de frente (X–altura)', 0: 'un plano vertical de costado (Z–altura)' };
   function tab() {
-    if (tool === 'linea' || tool === 'rect' || tool === 'circulo') { if (dib && dib.host) { msg('Sobre una cara, el plano es el de la cara.'); return; } if (dib && dib.pts.length > 1) { msg('El plano se elige antes del segundo punto.'); return; }
+    if (tool === 'mover') { if (arr) return; nivelMv = NIVELES[(NIVELES.indexOf(nivelMv) + 1) % NIVELES.length]; elegirMv(null); pintarSeg(null); pintarResalte(null); marcarEnganche(null); msg('Mover: ' + NIVEL_N[nivelMv] + '.'); return; }
+    if (esDib(tool)) { if (dib && dib.host) { msg('Sobre una cara, el plano es el de la cara.'); return; } if (dib && dib.pts.length > 1) { msg('El plano se elige antes del segundo punto.'); return; }
       ejeDib = { 1: 2, 2: 0, 0: 1 }[ejeDib]; if (dib) { const P0 = S.aMundo(dib.pl, dib.pts[0][0], dib.pts[0][1]); dib.pl = S.plano(P0, EJES[ejeDib]); const c = S.aPlano(dib.pl, P0); dib.pts = [[c[0], c[1]]]; dib.fijo = true; dib.host = null; dib.sobre = null; cur = null; pintarGuia(); }
       estadoEje(); msg('Se dibuja en ' + PLANO_N[ejeDib] + '.'); } }
-  function estadoEje() { const el = q('modEje'); if (!el) return; if (tool === 'mover') { hintMv(); return; } el.textContent = (tool === 'linea' || tool === 'rect' || tool === 'circulo') ? `Fuera de una cara se dibuja en ${PLANO_N[ejeDib]} · Tab lo cambia` : ''; }
+  function estadoEje() { const el = q('modEje'); if (!el) return; if (tool === 'mover' || tool === 'escala') { hintMv(); return; } el.textContent = esDib(tool) ? `Fuera de una cara se dibuja en ${PLANO_N[ejeDib]} · Tab lo cambia` : ''; }
   /* booleanas: se elige la operación, después el sólido que queda y después el otro */
   let boolOp = '', boolA = null;
-  const BOOL_N = { union: 'Unir', resta: 'Restar', inter: 'Intersecar' };
+  const BOOL_N = { union: 'Unir', resta: 'Restar', inter: 'Intersección', recortar: 'Recortar', dividir: 'Dividir' };
   function pintarBoolA() { const v = GG.getObjectByName('boolA'); if (v) { GG.remove(v); v.geometry.dispose(); } const p = boolA && parte(boolA); if (p && p.opt.bordes) { const l = new THREE.LineSegments(p.opt.bordes.clone(), new THREE.LineBasicMaterial({ color: new THREE.Color(acc()), depthTest: false, transparent: true })); l.name = 'boolA'; l.renderOrder = 2001; GG.add(l); } despertar(); }
   function setBool(op) { boolOp = op; setTool('bool'); }
   function clicBool(e) { setRay(e); const h = tocar(true); if (!h) { msg('Tocá un sólido.'); return; }
     if (!boolA) { boolA = h.id; pintarBoolA(); hintBool(); return; } if (h.id === boolA) { boolA = null; pintarBoolA(); hintBool(); return; }
+    if (boolOp === 'recortar' || boolOp === 'dividir') { const A = E.solidos[boolA], B = E.solidos[h.id], a = boolA, b = h.id; if (!S.armar(S.booleana(A, B, 'inter')).length) { msg('No se tocan: no hay nada que ' + (boolOp === 'dividir' ? 'dividir.' : 'recortar.')); return; } boolA = null;
+      if (boolOp === 'recortar') { cambiar(s => { s.solidos[a] = S.recortar(A, B); }); msg(`Recortar: a ${a} se le sacó lo que ocupa ${b}; ${b} sigue entero. ↶ lo deshace.`); }
+      else { let idc; cambiar(s => { idc = libre('SO', s.solidos); const d = S.dividir(A, B, idc); s.solidos[idc] = d.comun; if (S.armar(d.a).length) s.solidos[a] = d.a; else delete s.solidos[a]; if (S.armar(d.b).length) s.solidos[b] = d.b; else delete s.solidos[b]; }); msg(`Dividir: lo común quedó como ${idc}; ${a} y ${b} perdieron esa parte. ↶ lo deshace.`); }
+      pintarBoolA(); hintBool(); return; }
     const A = E.solidos[boolA], B = E.solidos[h.id], r = S.booleana(A, B, boolOp); if (!S.armar(r).length) { msg(boolOp === 'inter' ? 'No se tocan: la intersección queda vacía.' : 'No queda nada.'); return; }
     const a = boolA, b = h.id; boolA = null; cambiar(s => { s.solidos[a] = r; delete s.solidos[b]; for (const x of Object.values(s.bocetos)) if (x.host === b) { x.host = null; x.sobre = null; } }); cache.delete(b); pintarBoolA(); hintBool(); msg(`${BOOL_N[boolOp]}: ${b} quedó dentro de ${a}. ↶ lo deshace.`); }
-  function hintBool() { q('modHint').textContent = !boolA ? `${BOOL_N[boolOp]}: tocá el sólido que queda${boolOp === 'resta' ? ' (al que se le saca)' : ''}.` : `${BOOL_N[boolOp]}: ahora tocá el otro${boolOp === 'resta' ? ' (el que corta)' : ''}. Queda dentro de ${boolA}.`; }
+  function hintBool() { const saca = boolOp === 'resta' || boolOp === 'recortar', dos = boolOp === 'recortar' || boolOp === 'dividir'; q('modHint').textContent = !boolA ? `${BOOL_N[boolOp]}: tocá el primer sólido${saca ? ' (al que se le saca)' : ''}.` : `${BOOL_N[boolOp]}: ahora tocá el otro${saca ? ' (el que corta)' : ''}. ${dos ? 'Los dos siguen existiendo.' : 'Queda dentro de ' + boolA + '.'}`; }
 
   /* ---------- mouse y teclado ---------- */
   let down = null, ctrlSolo = false;   /* ctrlSolo: se apretó Ctrl y todavía nada más (al soltarlo así, cambia el modo +) */
   dom.addEventListener('pointerdown', e => { if (e.button !== 0) return; down = [e.clientX, e.clientY]; ultE = e; ctrlSolo = false; if (P.hidden) return;
     if (tool === 'empujar') { setRay(e); const o = objetivo(); if (!o) return; if (o.tipo === 'cara' && (mas || e.ctrlKey)) { const c = S.cara(E.solidos[o.id], o.tag); if (c && c.plana) o.mas = true; else msg('El modo + no anda sobre caras curvas: muevo la cara.'); } iniciarArrastre(e, o); }
-    else if (tool === 'mover') { setRay(e); const o = operacionMover(e); if (o) iniciarArrastre(e, o); } }, true);
+    else if (tool === 'mover') { setRay(e); const o = operacionNivel(e); if (o) iniciarArrastre(e, o); }
+    else if (tool === 'escala' && existe(selMv)) { setRay(e); const h = objetoBajo(); if (h && h.id === selMv.id) { const o = operacionEscala(); o.q0 = h.point; iniciarArrastre(e, o); } } }, true);
   dom.addEventListener('pointermove', e => { ultE = e; if (arr) { moverArrastre(e); return; } if (!tool || P.hidden) return; setRay(e);
     if (tool === 'empujar') { const o = objetivo(); pintarResalte(o ? { tipo: o.tipo, id: o.id, tag: o.tag } : null); return; }
+    if (tool === 'mover' && nivelMv === 'cara') { const o = objetivo(); pintarResalte(o && o.tipo === 'cara' ? { tipo: 'cara', id: o.id, tag: o.tag } : null); return; }
+    if (tool === 'mover' && nivelMv !== 'solido') { pintarSeg(segmentoBajo(e)); return; }
+    if (tool === 'redondear' || tool === 'chaflan' || tool === 'paralelo') { const o = objetivoEsquina(e); pintarSeg(o && o.tipo === 'ari' ? o : null); marcarEnganche(o && o.tipo === 'vbo' ? o.p3 : null); pintarResalte(o && o.tipo === 'par' ? { tipo: 'bo', id: o.id } : null); despertar(); return; }
+    if (tool === 'escala') { const o = objetoBajo(); if (!selMv) pintarContorno(o && o.tipo === 'mvsol' ? o.id : null); despertar(); return; }
     if (tool === 'mover') { const k = tocarGizmo(), o = k ? null : objetoBajo(); dom.style.cursor = k ? 'move' : o ? 'pointer' : ''; marcarEnganche(o && selMv && o.id === selMv.id ? agarre(e, o) : null); if (!selMv) pintarContorno(o && o.tipo === 'mvsol' ? o.id : null); despertar(); return; }
     if (tool === 'bool') return;
     if (dib) { ajustarPlano(); const c = puntoCursor(e, dib.pl, dib.pts[dib.pts.length - 1]); if (c) cur = { pl: dib.pl, host: dib.host, sobre: dib.sobre, ...c }; }
@@ -359,9 +455,9 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     /* la cara sobre la que se está dibujando queda teñida: se ve en qué plano cae el perfil */
     pintarResalte(cur && cur.host ? { tipo: 'cara', id: cur.host, tag: cur.sobre } : null); pintarGuia(); verMedida(); });
   const arriba = e => { if (arr) { soltarArrastre(e.type === 'pointerup'); down = null; return; } if (!down) return; const movido = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5; down = null; if (movido || e.button !== 0 || !tool || P.hidden) return;
-    if (tool === 'linea' || tool === 'rect' || tool === 'circulo') clicDibujo(e); else if (tool === 'bool') clicBool(e); else if (tool === 'mover') { setRay(e); if (!tocarGizmo()) elegirMv(objetoBajo()); } };
+    if (esDib(tool)) clicDibujo(e); else if (tool === 'bool') clicBool(e); else if (tool === 'redondear' || tool === 'chaflan' || tool === 'paralelo') clicEsquina(e); else if (tool === 'escala') { setRay(e); elegirMv(objetoBajo()); } else if (tool === 'mover') { setRay(e); if (!tocarGizmo()) elegirMv(objetoBajo()); } };
   dom.addEventListener('pointerup', arriba); dom.addEventListener('pointercancel', arriba);
-  dom.addEventListener('dblclick', () => { if (tool === 'linea' && dib) cerrarLinea(); });
+  dom.addEventListener('dblclick', () => { if (abierta(tool) && dib) cerrarLinea(); });
   dom.addEventListener('pointerleave', () => { if (!arr) { lbl.hidden = true; } });
   /* con una herramienta de modelar, el clic no elige piezas */
   { const prev = visor.pick; visor.pick = (h, r) => { if (tool && !P.hidden) return true; return prev ? prev(h, r) : false; }; }
@@ -371,10 +467,11 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     if ((k === 'z' || k === 'Z') && (e.metaKey || e.ctrlKey)) { if (!P.hidden) { come(); deshacer(); } return; } if (e.metaKey || e.ctrlKey) return;
     if (tool && !P.hidden) {
       if (k === 'Tab') { come(); tab(); return; }
-      if (/^[0-9.,\-]$/.test(k) || ((k === 'x' || k === 'X' || k === ';' || k === ' ') && tecleo && tool === 'rect')) { come(); tecleo += k === ' ' ? 'x' : k; verMedida(); return; }
-      if (k === 'Backspace') { come(); if (tecleo) tecleo = tecleo.slice(0, -1); else if (dib && tool === 'linea' && dib.pts.length > 1) dib.pts.pop(); pintarGuia(); verMedida(); return; }
-      if (k === 'Enter') { come(); if (tecleo) aplicarMedida(); else if (tool === 'linea' && dib) cerrarLinea(); return; }
-      if (k === 'Escape') { come(); if (arr) soltarArrastre(false); else if (tecleo) { tecleo = ''; verMedida(); } else if (dib) { dib = null; pintarGuia(); verMedida(); } else if (tool === 'mover' && selMv) elegirMv(null); else setTool(''); return; }
+      if (/^[0-9.,\-]$/.test(k) || ((k === 'x' || k === 'X' || k === ';' || k === ' ') && tecleo)) { come(); tecleo += k === ' ' ? 'x' : k; verMedida(); return; }
+      if (k === 'Backspace') { come(); if (tecleo) tecleo = tecleo.slice(0, -1); else if (dib && abierta(tool) && dib.arcoB) dib.arcoB = null; else if (dib && abierta(tool) && dib.pts.length > 1) dib.pts.pop(); pintarGuia(); verMedida(); return; }
+      if (k === 'Enter') { come(); if (tecleo) aplicarMedida(); else if (abierta(tool) && dib) cerrarLinea(); return; }
+      if ((k === 'a' || k === 'A') && tool === 'linea' && dib && !tecleo) { come(); dib.modoArco = !dib.modoArco; dib.arcoB = null; msg(dib.modoArco ? 'Arco: marcá dónde termina y después un punto por donde pasa.' : 'Tramo recto.'); pintarGuia(); return; }
+      if (k === 'Escape') { come(); if (arr) soltarArrastre(false); else if (tecleo) { tecleo = ''; verMedida(); } else if (dib) { dib = null; pintarGuia(); verMedida(); } else if ((tool === 'mover' || tool === 'escala') && selMv) elegirMv(null); else setTool(''); return; }
       if ((k === 'Delete' || k === 'Backspace') && tool === 'mover' && selMv && !tecleo) { come(); const o = selMv; if (o.tipo === 'mvsol') borrarSolido(o.id); else cambiar(st => { delete st.bocetos[o.id]; }); return; } }
     if ((k === 'Delete' || k === 'Backspace') && !tool && visor.selected && E.solidos[visor.selected]) { come(); const id = visor.selected; visor.resetSel(); borrarSolido(id); return; }
     if (atajos && !e.repeat && !tecleo) { const t = { l: 'linea', r: 'rect', c: 'circulo', p: 'empujar', m: 'mover' }[k.toLowerCase()]; if (t && !(m3 && m3.querySelector('#edPanel:not([hidden])'))) { come(); setTool(tool === t ? '' : t); } } }, true);
