@@ -4,7 +4,7 @@
 import { chromium } from 'playwright';
 const OUT = process.argv[2];
 const b = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await b.newPage({ viewport: { width: 1300, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push('PE ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/TUNNEL|fonts|favicon|404|ERR_/.test(m.text())) errs.push('C ' + m.text().slice(0, 300)); });
+const p = await b.newPage({ viewport: { width: 1300, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push('PE ' + e.message + ' @ ' + String(e.stack).split('\n').slice(1, 4).join(' < '))); p.on('console', m => { if (m.type() === 'error' && !/TUNNEL|fonts|favicon|404|ERR_/.test(m.text())) errs.push('C ' + m.text().slice(0, 300)); });
 await p.goto(process.env.URL || 'http://localhost:8765/taller/_prueba.html', { waitUntil: 'load', timeout: 120000 });
 await p.evaluate(() => { localStorage.clear(); localStorage.setItem('carhue-calidad', 'minimo'); }); await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => window.__ok3d && window.__modelar, null, { timeout: 120000 }); await p.waitForTimeout(3000);
 let ok = true; const check = (c, t) => { console.log((c ? 'ok  ' : 'MAL ') + t); if (!c) ok = false; };
@@ -17,7 +17,7 @@ const st = () => p.evaluate(async () => { const S = await import('./solidos.js')
 /* una vista fija, para que los clics caigan siempre igual */
 await p.evaluate(() => { const v = window.__visor; v.camera.position.set(330, 300, 330); v.controls.target.set(50, 20, -30); v.controls.update(); window.__despertar && window.__despertar(); }); await p.waitForTimeout(500);
 const s0 = await st(); check(Object.keys(s0.sol).length === 0 && await p.evaluate(() => window.__modelar.abierto), 'carga vacía y con el panel abierto');
-check(await p.evaluate(() => ['linea', 'rect', 'circulo', 'empujar'].every(k => document.querySelector(`#toolbar3d .tb[data-k=${k}]`))), 'la barra de herramientas tiene los cuatro botones');
+check(await p.evaluate(() => ['linea', 'rect', 'circulo', 'estirar', 'mover'].every(k => document.querySelector(`#toolbar3d .tb[data-k=${k}]`)) && !document.querySelector('#toolbar3d .tb[data-k=empujar]')), 'la barra de herramientas tiene Línea, Rectángulo, Círculo, Mover y un solo Estirar');
 
 /* 1. rectángulo de 100 × 60 en el piso */
 await herr('rect'); await clic([0, 0, 0]); await clic([100, 0, -60]); let s = await st(); check(s.bo.length === 1 && s.bo[0].n === 4 && !s.bo[0].host, 'rectángulo en el piso → boceto: ' + JSON.stringify(s.bo)); await foto(1);
@@ -31,8 +31,36 @@ await herr('empujar'); await arrastrar([30, 40, -30], [30, 31, -30]); await p.ke
 s = await st(); check(s.sol['SO-01'].feats === 'base,resta' && s.sol['SO-01'].vol === 236000, 'empujar hacia adentro hace un hueco de 20 × 20 × 10: ' + JSON.stringify(s.sol['SO-01'])); await foto(4);
 /* 4. tirar de un costado 20 */
 await arrastrar([100, 15, -30], [122, 15, -30]); await p.keyboard.type('20'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); s = await st(); check(s.sol['SO-01'].x === 120 && s.sol['SO-01'].vol === 240000 * 1.2 - 4000, 'tirar del costado: ' + JSON.stringify(s.sol['SO-01'])); await foto(5);
+/* 4b. modo +: tocar Ctrl y tirar de la tapa agrega una sección; deshacer la saca */
+await p.keyboard.press('Control'); check(await p.evaluate(() => window.__modelar.mas), 'tocar Ctrl prende el modo +');
+await arrastrar([80, 40, -30], [80, 62, -30]); await p.keyboard.type('15'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); s = await st(); check(s.sol['SO-01'].feats === 'base,resta,suma' && s.sol['SO-01'].y === 55, 'modo +: sección nueva de 15 sobre la tapa: ' + JSON.stringify(s.sol['SO-01'])); await foto('4b');
+await p.keyboard.press('Control'); check(!(await p.evaluate(() => window.__modelar.mas)), 'tocar Ctrl otra vez lo apaga'); await p.keyboard.press('Control+z'); await p.waitForTimeout(400); s = await st(); check(s.sol['SO-01'].feats === 'base,resta' && s.sol['SO-01'].y === 40, 'deshacer saca la sección');
+/* 4c. arrancar en la arista de la tapa y seguir sobre el costado: el boceto cae en el costado */
+await herr('rect'); await clic([20, 40, 0]); await clic([50, 15, 0]); s = await st(); check(s.bo.length === 1 && s.bo[0].sobre === 'f1|s|0', 'rectángulo desde la arista de arriba hacia el frente: cae en el frente: ' + JSON.stringify(s.bo)); await foto('4c');
+await p.keyboard.press('Control+z'); await p.waitForTimeout(300); await p.keyboard.press('p'); check((await st()).tool === 'empujar', 'la tecla P elige Empujar / tirar');
+/* 4d. enganche: tirar del costado y apoyar el cursor en un vértice de otro sólido lo lleva justo hasta ahí */
+await p.evaluate(async () => { const S = await import('./solidos.js'); const r = S.extruir({ id: 'B', pl: S.plano([0, 0, 0], [0, 1, 0]), perfil: S.perfil([[143.7, 0], [170, 0], [170, 20], [143.7, 20]]), circ: null }, 30, null, 'SO-09'); window.__modelar.cambiar(s => { s.solidos['SO-09'] = r.sol; }); }); await p.waitForTimeout(500);
+await herr('empujar'); await arrastrar([120, 15, -30], [143.7, 30, 0]); s = await st(); check(Math.abs(s.sol['SO-01'].x - 143.7) < 1e-6, 'enganche a un vértice de otro sólido: el costado llega a x = 143,7: ' + s.sol['SO-01'].x); await foto('4d');
+await p.keyboard.press('Control+z'); await p.waitForTimeout(300); await p.evaluate(() => window.__modelar.borrarSolido('SO-09')); await p.waitForTimeout(300);
+/* 4e. mover: el sólido entero en X, con Tab en altura, y un segmento */
+await p.keyboard.press('m'); check((await st()).tool === 'mover', 'la tecla M elige Mover');
+const caja0 = await p.evaluate(async () => { const S = await import('./solidos.js'); return S.medidas(S.armar(window.__modelar.estado.solidos['SO-01'])).lo; });
+await arrastrar([60, 20, 0], [90, 20, 0]); await p.keyboard.type('30'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); let lo = await p.evaluate(async () => { const S = await import('./solidos.js'); return S.medidas(S.armar(window.__modelar.estado.solidos['SO-01'])).lo; }); check(Math.abs(lo[0] - caja0[0] - 30) < 1e-6 && Math.abs(lo[1] - caja0[1]) < 1e-6, 'mover el sólido 30 en X: ' + JSON.stringify(lo));
+await p.keyboard.press('Control+z'); await p.waitForTimeout(300); await p.keyboard.press('Tab'); await arrastrar([60, 20, 0], [60, 45, 0]); await p.keyboard.type('25'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); lo = await p.evaluate(async () => { const S = await import('./solidos.js'); return S.medidas(S.armar(window.__modelar.estado.solidos['SO-01'])).lo; }); check(Math.abs(lo[1] - 25) < 1e-6 && Math.abs(lo[0] - caja0[0]) < 1e-6, 'Tab pasa a la altura: sube 25: ' + JSON.stringify(lo)); await foto('4e');
+await p.keyboard.press('Control+z'); await p.waitForTimeout(300); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); /* vuelve a X */
+/* la arista vertical de la esquina (120, ·, 0): moverla 20 en X estira esa esquina */
+await arrastrar([120, 20, 0], [140, 20, 0]); await p.keyboard.type('20'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); s = await st(); check(s.sol['SO-01'].x === 140 && s.sol['SO-01'].vol < 284000 + 20 * 60 * 40 && s.sol['SO-01'].vol > 284000, 'mover un segmento (la arista de una esquina) 20 en X: ' + JSON.stringify(s.sol['SO-01'])); await foto('4f');
+await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
+/* 4g. booleana: un cubo que se pisa con la caja, restado */
+await p.evaluate(async () => { const S = await import('./solidos.js'); const r = S.extruir({ id: 'B', pl: S.plano([0, 0, 0], [0, 1, 0]), perfil: S.perfil([[100, 10], [150, 10], [150, 30], [100, 30]]), circ: null }, 40, null, 'SO-08'); window.__modelar.cambiar(s => { s.solidos['SO-08'] = r.sol; }); }); await p.waitForTimeout(500);
+await p.click('#modPanel [data-bool=resta]'); await clic([60, 40, -50]); await clic([145, 40, -20]); s = await st(); check(!s.sol['SO-08'] && s.sol['SO-01'].vol === 284000 - 20 * 20 * 40 && s.sol['SO-01'].feats === 'base,resta,resta', 'Restar: SO-08 le saca su parte a SO-01 y desaparece: ' + JSON.stringify(s.sol)); await foto('4g');
+await p.keyboard.press('Control+z'); await p.waitForTimeout(300); await p.evaluate(() => window.__modelar.borrarSolido('SO-08')); await p.waitForTimeout(300); await herr('empujar');
+/* 4h. Tab con una herramienta de dibujo: plano vertical en el aire */
+await herr('rect'); await p.keyboard.press('Tab'); await clic([-60, 0, 40]); { const m = await scr([-30, 30, 40]); await p.mouse.move(m[0], m[1]); await p.waitForTimeout(150); } await p.keyboard.type('30x20'); await p.keyboard.press('Enter'); await p.waitForTimeout(300); s = await st();
+{ const b = await p.evaluate(() => Object.values(window.__modelar.estado.bocetos).map(b => b.pl.n)); check(b.length === 1 && Math.abs(b[0][2]) === 1, 'Tab: el rectángulo queda en un plano vertical: normal ' + JSON.stringify(b)); } await foto('4h');
+await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Control+z'); await p.waitForTimeout(300); await herr('empujar');
 /* 5. deshacer vuelve a 100 */
-await p.keyboard.press('Control+z'); await p.waitForTimeout(400); s = await st(); check(s.sol['SO-01'].x === 100, 'deshacer: ' + JSON.stringify(s.sol['SO-01']));
+await arrastrar([120, 15, -30], [100, 15, -30]); s = await st(); check(s.sol['SO-01'].x === 100, 'empujar el costado de vuelta: ' + JSON.stringify(s.sol['SO-01']));
 /* 6. círculo con radio escrito, sobre el piso, y extruirlo: otro sólido */
 await herr('circulo'); await clic([170, 0, -30]); { const m = await scr([190, 0, -30]); await p.mouse.move(m[0], m[1]); await p.waitForTimeout(150); } await p.keyboard.type('25'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
 await herr('empujar'); await arrastrar([170, 0, -30], [170, 30, -30]); await p.keyboard.type('60'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); s = await st();

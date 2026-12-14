@@ -27,15 +27,21 @@ function build() {
   const n = MO ? Object.keys(MO.estado.solidos).length : 0, b = MO ? Object.keys(MO.estado.bocetos).length : 0;
   const panes = { ayuda: `<h3>Qué es esto</h3><p>Un taller vacío para <b>modelar desde cero</b>: dibujás un perfil plano, le das volumen y después empujás o tirás sus caras. Cada cosa que extruís es un <b>sólido separado</b>: no se pega a lo que toca.</p>
     <h3>Cómo se usa</h3><ul><li><b>Línea (L)</b>, <b>Rectángulo (R)</b> y <b>Círculo (C)</b> dibujan sobre el piso o sobre la cara plana que tengas debajo del cursor. El perfil cerrado queda como un boceto azul.</li>
-    <li><b>Empujar / tirar (T)</b>: arrastrá el boceto para darle volumen. Si el boceto está sobre un sólido, hacia afuera le suma material y hacia adentro le hace un hueco. Arrastrando una cara de un sólido, la movés.</li>
+    <li><b>Estirar (P)</b>: arrastrá el boceto para darle volumen. Si el boceto está sobre un sólido, hacia afuera le suma material y hacia adentro le hace un hueco. Arrastrando una cara de un sólido, la movés.</li>
+    <li><b>Enganche</b>: al estirar o mover, si apoyás el cursor en un vértice o una arista de cualquier cosa que esté a la vista, llega justo hasta ahí (cruz violeta).</li>
+    <li><b>Mover (M)</b>: arrastrá un sólido, un boceto o un segmento (una arista o un lado del perfil). Va derecho por un eje; <b>Tab</b> cambia entre X, altura y Z. Un segmento sólo se mueve dentro del plano de su perfil.</li>
+    <li><b>Tab al dibujar</b>: fuera de una cara, cambia el plano: piso, vertical de frente o vertical de costado.</li>
+    <li><b>Unir, Restar, Intersecar</b>: elegís la operación, tocás el sólido que queda y después el otro.</li>
+    <li><b>Modo + (tocá Ctrl)</b>: con Estirar, la cara no se mueve: se le agrega una sección nueva con su mismo contorno. Se apaga tocando Ctrl otra vez.</li>
+    <li><b>Dibujar sobre una cara</b>: la cara sobre la que va a caer el perfil se tiñe. Si arrancás en una arista, el perfil cae en la cara hacia la que movés el cursor.</li>
     <li><b>Medida exacta</b>: escribí el número (en cm) y Enter. En la línea fija el largo del tramo en curso; en el rectángulo, «120x60»; en el círculo, el radio; después de empujar, corrige la distancia.</li>
     <li><b>Ajuste</b> (en el panel Modelar): a cuánto se redondea lo que marcás con el mouse. El cursor se pega a las esquinas que ya existen y, en la línea, a los ejes del plano (rojo y verde).</li>
     <li><b>Esc</b> cancela lo que estás dibujando; <b>Ctrl/⌘ Z</b> deshace; con «Seleccionar», <b>Supr</b> borra el sólido elegido.</li></ul>
-    <h3>Lo que todavía no hace</h3><ul><li>Mover, girar o copiar un sólido ya hecho.</li><li>Dibujar sobre caras curvas, arcos, y perfiles con agujeros adentro.</li><li>Llevar un sólido a una casa.</li></ul>` };
+    <h3>Lo que todavía no hace</h3><ul><li>Girar o copiar un sólido, y moverlo libre (hoy va por un eje).</li><li>Arcos, elipses, splines, ranuras, redondeos y restricciones en los bocetos; dibujar sobre caras curvas; perfiles con agujeros adentro.</li><li>Llevar un sólido a una casa.</li></ul>` };
   const spec = `<span>v<b>${M.META.version}</b> · ${M.META.fecha}</span><span>${n} ${n === 1 ? 'sólido' : 'sólidos'}</span><span>${b} ${b === 1 ? 'boceto' : 'bocetos'}</span><span>medidas en cm</span>`;
   return { parts: [], panes, spec, joints: [], steps: [], defaultView: 'iso',
     selExtra: pp => `<div class="renrow"><button class="btn" data-hide="${pp.id}">Ocultar pieza</button><button class="btn" data-showall>Mostrar todo</button></div>` + N.editorHTML(pp.id),
-    selIntro: '<div class="k">Selección</div><h2>Tocá un sólido</h2><p style="margin:0;color:var(--muted);font-size:13px">Con L, R o C dibujás un perfil; con T lo extruís y empujás caras.</p>',
+    selIntro: '<div class="k">Selección</div><h2>Tocá un sólido</h2><p style="margin:0;color:var(--muted);font-size:13px">Con L, R o C dibujás un perfil; con P lo extruís y empujás caras.</p>',
     views: { iso: { label: 'Iso', p: [420, 330, 480], t: [60, 30, -40] }, frente: { label: 'Frente', p: [60, 120, 800], t: [60, 60, 0] }, lado: { label: 'Lado', p: [800, 120, -40], t: [0, 60, -40] }, planta: { label: 'Planta', p: [60, 900, -39.9], t: [60, 0, -40] } },
     dims: () => {} };
 }

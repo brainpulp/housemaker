@@ -22,10 +22,12 @@ Hoy una casa nueva se arma copiando `casas/carhue` y reescribiendo `modelo.js` y
 
 Primera entrega en `casas/taller`. Falta, en el orden en que conviene hacerlo:
 
-1. **Mover, girar y copiar** un sólido ya hecho (hoy sólo se borra).
-2. **Prenderlo en las casas** (`initModelar` en cada `casa.js`); el atajo T choca con «Estirar» del editor de piezas: hay que unificar las dos herramientas.
-3. **Enganches que faltan:** puntos medios, sobre una arista, paralelo y perpendicular a otra arista, y ejes del mundo cuando el plano está inclinado.
+1. **Caja de herramientas de bocetos y restricciones** (Maxi 13/12/2026): varios arcos y rectángulos, elipse, spline, ranura, redondeo, y restricciones 2D (y quizás 3D). Pide cambiar el boceto de «polígono cerrado» a «boceto con entidades» (líneas, arcos, curvas) y un resolvedor de restricciones; hoy un círculo es el único perfil curvo.
+1b. **Girar y copiar** un sólido; mover libre (hoy Mover va por un eje, con Tab) y mover segmentos de los sólidos que entraron por una booleana (hoy sólo los prismas propios).
+2. **Prenderlo en las casas** (`initModelar` en cada `casa.js`); Empujar / tirar usa la tecla P (Maxi 13/12), que en las casas es perspectiva / paralela: hay que mudar esa tecla, y unificar Empujar / tirar con «Estirar» (T) del editor de piezas.
+3. **Enganches que faltan al dibujar:** puntos medios, sobre una arista, paralelo y perpendicular a otra arista (al estirar y mover ya hay enganche a vértices y aristas a la vista).
 4. **Perfiles:** arcos, agujeros adentro de un perfil, y dibujar sobre caras curvas.
 5. **Empujar un lado con algo dibujado encima:** lo dibujado sobre una cara va con ella si la cara se mueve entera; si se corre un lado vecino, no se recorta.
 6. **Llevar un sólido a una casa** como pieza o mueble (como los modelos de Octet).
-7. **Cotas que mandan, restricciones y reglas** (nota «To improve SKETCHUP» de Maxi, 2023): la base ya es paramétrica (cada cara sabe de qué prisma salió), falta la interfaz.
+7. **Modo + sobre una cara con huecos o salientes:** la sección nueva toma el contorno entero de la cara del prisma, no la parte que se ve (tapa un hueco que hubiera en esa cara).
+8. **Cotas que mandan, restricciones y reglas** (nota «To improve SKETCHUP» de Maxi, 2023): la base ya es paramétrica (cada cara sabe de qué prisma salió), falta la interfaz.

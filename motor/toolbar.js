@@ -35,13 +35,15 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
   const ALL=Object.keys(PAN),only=id=>{ALL.filter(x=>x!==id).forEach(close);open(id);};
   const edTool=t=>{['senalarTg','marcarTg','medirTg'].forEach(close);open('editarTg');const b=document.querySelector(`#edPanel [data-tool="${t}"]`);if(b)b.click();};
   const MO=()=>visor.modelar;
+  /* página con modelado libre y sin editor de piezas (Taller): Mover y Estirar son los del modelador (Maxi 13/12: un solo botón de estirar, no dos) */
+  const soloMO=()=>!!MO()&&!document.getElementById('editarTg');
   const T={
     nav:{ic:'nav',n:'Navegar',k:'Esc',d:'Orbitar, desplazar y hacer zoom (hacia el cursor). Cierra la herramienta activa (también muebles y luces).',run:()=>{ALL.forEach(close);MO()&&MO().setTool('');/* Maxi 3/12: una sola herramienta a la vez: navegar suelta el mueble y cierra el modo muebles o luces */if(visor.equip&&visor.equip.open)visor.equip.toggle();}},
     caminar:{ic:'persona',n:'Caminar hasta acá',k:'W',d:'Cada clic es un destino: si estás en el aire, baja; después camina hasta ahí con los ojos a 1,70 m. W (tocada) prende y apaga; mantenida, avanza.',run:()=>CAM.set(true)},
     sel:{ic:'sel',n:'Seleccionar',d:'Tocá una pieza: ves su ficha, sus variantes y los códigos de puntos y aristas.',run:()=>{MO()&&MO().setTool('');edTool('');}},
-    mover:{ic:'mover',n:'Mover',k:'M',d:'Arrastrá una flecha para mover en ese eje, o la pieza sobre el piso (Shift: sube o baja).',run:()=>edTool('mover')},
+    mover:{ic:'mover',n:'Mover',k:'M',d:'Arrastrá una flecha para mover en ese eje, o la pieza sobre el piso (Shift: sube o baja).',run:()=>{if(soloMO())return MO().setTool('mover');edTool('mover');}},
     ab:{ic:'ab',n:'Mover punto a punto',d:'Un punto de la pieza elegida y el punto donde tiene que quedar.',run:()=>edTool('ab')},
-    estirar:{ic:'estirar',n:'Estirar',k:'T',d:'Empujá o tirá una cara plana de la pieza elegida.',run:()=>edTool('estirar')},
+    estirar:{ic:'estirar',n:'Estirar',k:'T',d:'Empujá o tirá una cara plana de la pieza elegida.',run:()=>{if(soloMO())return MO().setTool('empujar');edTool('estirar');}},
     undo:{ic:'undo',n:'Deshacer',k:'Ctrl/⌘ Z',d:'Deshace el último cambio de las herramientas de edición.',run:()=>{if(MO()&&!$('editarTg')){MO().deshacer();return;}open('editarTg');click('edUndoAll');}},
     medir:{ic:'medir',n:'Medir',d:'Dos puntos: distancia real y lo que avanza en x, y y altura.',run:()=>only('medirTg')},
     senalar:{ic:'senalar',n:'Vértices, aristas y caras',d:'Como en un CAD: elegí vértices, aristas o caras (Shift suma). Coordenadas, largos, áreas; con dos, distancia o ángulo. Códigos para pasármelos.',run:()=>only('senalarTg')},
@@ -50,13 +52,14 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
     linea:{ic:'linea',n:'Línea',k:'L',d:'Dibujá un perfil punto por punto, sobre el piso o sobre una cara. Volvé al primer punto para cerrarlo. Un número y Enter fija el largo del tramo.',run:()=>MO().setTool('linea')},
     rect:{ic:'rect',n:'Rectángulo',k:'R',d:'Una esquina y la opuesta. Después del primer clic, «120x60» y Enter.',run:()=>MO().setTool('rect')},
     circulo:{ic:'circulo',n:'Círculo',k:'C',d:'El centro y un punto del borde. Después del primer clic, el radio y Enter.',run:()=>MO().setTool('circulo')},
-    empujar:{ic:'empujar',n:'Empujar / tirar',k:'T',d:'Arrastrá un boceto para darle volumen o una cara de un sólido para moverla. Después de soltar, la medida exacta y Enter.',run:()=>MO().setTool('empujar')},
+    empujar:{ic:'empujar',n:'Empujar / tirar',k:'P',d:'Arrastrá un boceto para darle volumen o una cara de un sólido para moverla. Ctrl: modo +, agrega una sección nueva. Después de soltar, la medida exacta y Enter.',run:()=>MO().setTool('empujar')},
   };
   const CAM=initCaminar(visor,{activo:()=>!M3.hidden});CAM.alPrender=()=>{ALL.forEach(close);closeFly&&closeFly();};CAM.alCambiar=()=>sync();
   /* la barra: herramientas sueltas y grupos con subcomandos; los paneles (vistas, cortes, capas, variantes) al final */
   /* Maxi 3/12: a la izquierda sólo las herramientas de trabajo; escenas, cámara y luz, capas, variantes y análisis van arriba (barra #topBar) */
   const BAR=[['nav'],['caminar'],'|',['sel'],'filtros',['mover','ab'],['estirar'],'|',['medir'],['marcar'],'corte','|','equip','luces','personas','|',['undo']];
-  if(MO()){const i=BAR.indexOf('|');BAR.splice(i+1,0,['linea'],['rect'],['circulo'],['empujar'],'|');}
+  if(soloMO()){T.estirar.k='P';T.estirar.d='Arrastrá un boceto para darle volumen o una cara de un sólido para moverla. Ctrl: modo +, agrega una sección nueva. Si el cursor se apoya en un vértice o una arista, llega justo hasta ahí. Después de soltar, la medida exacta y Enter.';T.mover.d='Arrastrá un sólido, un boceto o un segmento: va derecho por un eje, y Tab cambia entre X, altura y Z.';}
+  if(MO()){const i=BAR.indexOf('|');BAR.splice(i+1,0,['linea'],['rect'],['circulo'],'|');}
   addEventListener('hm:modelar',()=>{ALL.forEach(close);CAM.set(false);if(visor.equip&&visor.equip.open)visor.equip.toggle();});
   const PANELS={filtros:{ic:'filtro',n:'Filtros de selección',d:'Qué toma el toque: objeto entero, vértice, arista o cara. Después se suman otros filtros.'},
     vistas:{ic:'video',n:'Vistas',d:'Perspectiva o paralela, lente (ojo de pez, gran angular, normal, tele) y vistas fijas, de ambientes y guardadas.'},
@@ -312,13 +315,13 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
   {const f=$('fps');if(f)bb.appendChild(f);const q=$('quick');if(q)q.style.display='none';}
   const HINT={nav:'Arrastrá para orbitar, botón derecho para desplazar, rueda para acercarte al cursor. W A S D Q E para moverte; W tocada: caminar hasta donde hagas clic.',caminar:T.caminar.d,
     sel:'Tocá una pieza para ver su ficha.',mover:T.mover.d,ab:T.ab.d,estirar:T.estirar.d,medir:T.medir.d,senalar:T.senalar.d,marcar:T.marcar.d,linea:T.linea.d,rect:T.rect.d,circulo:T.circulo.d,empujar:T.empujar.d};
-  function active(){const on=id=>isOpen(id);if(MO()&&MO().tool){if(CAM.on||ALL.some(isOpen))MO().setTool('');else return MO().tool;}if(CAM.on&&ALL.some(isOpen))CAM.set(false);if(CAM.on)return 'caminar';if(on('medirTg'))return 'medir';if(on('senalarTg'))return 'senalar';if(on('marcarTg'))return 'marcar';
+  function active(){const on=id=>isOpen(id);if(MO()&&MO().tool){if(CAM.on||ALL.some(isOpen))MO().setTool('');else return {empujar:'estirar'}[MO().tool]||MO().tool;}if(CAM.on&&ALL.some(isOpen))CAM.set(false);if(CAM.on)return 'caminar';if(on('medirTg'))return 'medir';if(on('senalarTg'))return 'senalar';if(on('marcarTg'))return 'marcar';
     if(on('editarTg')){const p=document.querySelector('#edPanel [data-tool][aria-pressed=true]');const t=p?p.dataset.tool:'';return ({'':'sel',mover:'mover',estirar:'estirar',ab:'ab'})[t]||'sel';}return 'nav';}
   function sync(){const a=active();
     const g=group(a);if(g&&g.length>1&&cur[g[0]]!==a)setSub(g,a);
     bar.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',PANELS[k]?(k==='capas'?!cp.hidden:k==='vistas'?!vp.hidden:k==='corte'?!!corteActivo():k==='variantes'?!card.hidden:k==='equip'?!!(visor.equip&&visor.equip.open&&visor.equip.capa==='mue'):k==='luces'?!!(visor.equip&&visor.equip.open&&visor.equip.capa==='luz'):k==='termica'?!!(visor.termica&&visor.termica.abierta):k==='estructura'?!!(visor.estructura&&visor.estructura.abierta):k==='personas'?!!(window.__side&&window.__side.isOn('personas')):k==='proy'?!!(visor.esParalela&&visor.esParalela()):k==='filtros'?filtroActual()!=='obj':'false'):String(k===a));});
     tb2.querySelectorAll('[data-tp]').forEach(b=>{const k=b.dataset.tp;b.setAttribute('aria-pressed',String(k==='escenas'?!ep.hidden:k==='camara'?!vp.hidden:k==='analisis'?!!((visor.termica&&visor.termica.open)||(visor.estructura&&visor.estructura.open)):flyFor===b));});
-    st.innerHTML=`<b>${T[a].n}</b> ${HINT[a]||''}`;stage.classList.toggle('conpanel',a!=='nav'&&a!=='caminar');}
+    st.innerHTML=`<b>${(T[a]||{n:'Booleana'}).n}</b> ${HINT[a]||(a==='bool'?'Tocá el sólido que queda y después el otro.':'')}`;stage.classList.toggle('conpanel',a!=='nav'&&a!=='caminar');}
   setInterval(sync,400);sync();
 
   /* ---------- Planta / 3D arriba a la izquierda; panel derecho ---------- */

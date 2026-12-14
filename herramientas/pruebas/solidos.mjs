@@ -50,6 +50,36 @@ console.log('perfil en L (no convexo) y escalón');
   const r3 = S.empujar(r.sol, 'f1|s|2', S.cara(r.sol, 'f1|s|2').n, 40); ok(!!r3.err, 'no deja cruzar el contorno', r3.err);
   ok(S.perfil([[0, 0], [10, 10], [10, 0], [0, 10]]) === null, 'un moño no es perfil'); ok(S.perfil([[0, 0], [10, 0], [10, 10], [0, 10]].reverse()) !== null && S.area(S.perfil([[0, 0], [10, 0], [10, 10], [0, 10]].reverse())) > 0, 'horario → antihorario'); }
 
+console.log('modo +: sección nueva sobre una cara');
+{ let b = S.seccionDeCara(caja, 'f1|b', [0, 1, 0]); let r = S.extruir(b, 25, caja); let m = S.medidas(S.armar(r.sol)); ok(r.sol.feats.length === 2 && r.sol.feats[1].op === 'suma' && r.sol.feats[1].sobre === 'f1|b' && cerca(m.vol, 240000 + 100 * 60 * 25) && cerca(m.y, 65), 'sobre la tapa: un prisma más, 25 de alto', m.vol.toFixed(0));
+  const c = S.cara(caja, 'f1|s|1'); b = S.seccionDeCara(caja, 'f1|s|1', c.n); r = S.extruir(b, 10, caja); m = S.medidas(S.armar(r.sol)); ok(cerca(m.vol, 240000 + 60 * 40 * 10), 'sobre un costado', m.vol.toFixed(0));
+  /* la sección nueva se achica sin mover la de abajo */
+  const r2 = S.empujar(r.sol, 'f2|s|0', S.cara(r.sol, 'f2|s|0').n, -5); ok(!r2.err && cerca(S.medidas(S.armar(r2.sol)).vol, 240000 + S.medidas(S.armar(r2.sol)).vol - 240000) && S.medidas(S.armar(r2.sol)).vol < m.vol, 'un lado de la sección nueva se mueve solo', r2.err || S.medidas(S.armar(r2.sol)).vol.toFixed(0));
+  const cil = S.extruir({ id: 'B', pl: piso, perfil: null, circ: { c: [0, 0], r: 10 } }, 50, null, 'SO-9').sol; ok(S.seccionDeCara(cil, 'f1|r', [1, 0, 0]) === null, 'no en caras curvas'); const bc = S.seccionDeCara(cil, 'f1|b', [0, 1, 0]); ok(bc && bc.circ && cerca(bc.circ.r, 10), 'la tapa de un cilindro da otro círculo'); }
+
+console.log('booleanas entre sólidos');
+{ const B = S.extruir(bo(piso, rect(50, 20, 150, 80)), 40, null, 'SO-2').sol; /* se pisa con la caja en 50 × 40 × 40 = 80000 */
+  const u = S.booleana(caja, B, 'union'), r = S.booleana(caja, B, 'resta'), i = S.booleana(caja, B, 'inter');
+  ok(cerca(S.medidas(S.armar(u)).vol, 480000 - 80000), 'unión', S.medidas(S.armar(u)).vol.toFixed(0)); ok(cerca(S.medidas(S.armar(r)).vol, 240000 - 80000), 'resta', S.medidas(S.armar(r)).vol.toFixed(0)); ok(cerca(S.medidas(S.armar(i)).vol, 80000), 'intersección', S.medidas(S.armar(i)).vol.toFixed(0));
+  /* B con un hueco propio: el hueco de B no agujerea a A */
+  const Bh = S.extruir(bo(S.plano([0, 40, 0], [0, 1, 0]), rect(110, 30, 130, 50), { sobre: 'f1|b' }), -40, B).sol; ok(cerca(S.medidas(S.armar(Bh)).vol, 240000 - 16000), 'B con hueco pasante');
+  const u2 = S.booleana(caja, Bh, 'union'); ok(cerca(S.medidas(S.armar(u2)).vol, 400000 - 20 * 20 * 40), 'unión con B agujereado: el hueco de B sigue estando', S.medidas(S.armar(u2)).vol.toFixed(0));
+  /* las caras del operando se siguen pudiendo empujar */
+  const ps = S.armar(u), tg = [...new Set(ps.map(p => p.tag))]; ok(tg.includes('f2/f1|b'), 'las caras de B llevan su camino', tg.join(' '));
+  const e = S.empujar(u, 'f2/f1|b', [0, 1, 0], 10); ok(!e.err && cerca(S.medidas(S.armar(e.sol)).y, 50), 'tirar de la tapa de B dentro de la unión', e.err || ''); ok(S.prismasDe(u2).length === 3, 'prismasDe cuenta los de adentro');
+  const m = S.mover(u, [10, 0, 0]); ok(cerca(S.medidas(S.armar(m)).lo[0], 10) && cerca(S.medidas(S.armar(m)).vol, 400000), 'mover lleva todo, también lo de adentro'); }
+
+console.log('mover segmentos');
+{ const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1]; const segs = S.segmentos(caja); ok(segs.length === 12, 'una caja tiene 12 segmentos para agarrar', String(segs.length));
+  /* el lado 1 de la caja es el costado x = 100: moverlo 20 en X la alarga; moverlo en Z la inclina (mismo volumen) */
+  let r = S.moverSegmento(caja, { fid: 'f1', tipo: 'lado', i: 1 }, X, 20); ok(!r.err && cerca(S.medidas(S.armar(r.sol)).vol, 288000), 'lado en X: se alarga', r.err || '');
+  r = S.moverSegmento(caja, { fid: 'f1', tipo: 'lado', i: 1 }, Z, -15); ok(!r.err && cerca(S.medidas(S.armar(r.sol)).vol, 240000) && cerca(S.medidas(S.armar(r.sol)).z, 75), 'lado en Z: se inclina, mismo volumen', r.err || '');
+  r = S.moverSegmento(caja, { fid: 'f1', tipo: 'lado', i: 1 }, Y, 10); ok(!!r.err, 'en Y no: se saldría del plano', r.err);
+  r = S.moverSegmento(caja, { fid: 'f1', tipo: 'vert', i: 0 }, X, 30); ok(!r.err && cerca(S.medidas(S.armar(r.sol)).vol, 240000 - 30 * 60 * 40 / 2), 'arista vertical en X: corre esa esquina', r.err || '');
+  r = S.moverSegmento(caja, { fid: 'f1', tipo: 'vert', i: 0 }, X, 150); ok(!!r.err, 'no deja cruzar el contorno', r.err);
+  const b = bo(piso, rect(0, 0, 40, 30)); const rb = S.moverSegmentoBoceto(b, { tipo: 'lado', i: 0 }, Z, 10); ok(!rb.err && cerca(S.area(rb.bo.perfil), 40 * 40), 'segmento de un boceto', rb.err || '');
+  const mb = S.moverBoceto({ ...b, host: 'SO-1', sobre: 'f1|b' }, [0, 5, 0]); ok(mb.host === null && cerca(mb.pl.o[1], 5), 'un boceto que sale de su cara queda suelto'); }
+
 console.log('malla cerrada y aristas');
 { const ps = S.armar(conHueco); const m = cerrado(ps); const abiertas = [...m.values()].filter(x => x !== 0).length; console.log('     (aristas sin pareja exacta: ' + abiertas + ' de ' + m.size + '; el BSP deja uniones en T)');
   const E = C.aristas(S.armar(caja)); ok(E.length === 24, 'una caja tiene 12 aristas (cada una desde sus dos caras)', String(E.length));
