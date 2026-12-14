@@ -158,6 +158,43 @@ export function seccionDeCara(sol, tag, nVis) {
 const escalarFeat = (f, c, k) => { if (f.sol) { for (const g of f.sol.feats) escalarFeat(g, c, k); return; } f.pl.o = add(c, mul(sub(f.pl.o, c), k)); f.a *= k; f.b *= k; if (f.circ) { f.circ.c = [f.circ.c[0] * k, f.circ.c[1] * k]; f.circ.r *= k; } if (f.perfil) f.perfil = f.perfil.map(p => [p[0] * k, p[1] * k]); if (f.fil) { f.fil.E = f.pl.o; f.fil.largo *= k; f.fil.r *= k; } };
 export function escalar(sol0, c, k) { if (!(k > 0.001)) return { err: 'El factor tiene que ser mayor que cero.' }; const sol = copiar(sol0); for (const f of sol.feats) escalarFeat(f, c, k); return { sol }; }
 export function escalarBoceto(bo0, c, k) { const bo = copiar(bo0); bo.pl.o = add(c, mul(sub(bo.pl.o, c), k)); if (bo.circ) { bo.circ.c = [bo.circ.c[0] * k, bo.circ.c[1] * k]; bo.circ.r *= k; } if (bo.perfil) bo.perfil = bo.perfil.map(p => [p[0] * k, p[1] * k]); return bo; }
+/* Escalar una sola cara o un solo segmento (Maxi 13/12/2026). Como todo es prisma: una tapa se escala agrandando o achicando el perfil de su
+   prisma alrededor del centro (las dos tapas van juntas: no hay conicidad); un costado, su lado del perfil y el alto, alrededor de su centro;
+   un segmento, ese lado del perfil alrededor de su punto medio (los vecinos se inclinan). */
+const centro2 = p => p.reduce((c, q) => [c[0] + q[0] / p.length, c[1] + q[1] / p.length], [0, 0]);
+function escalarLado(pts, i, k) { const n = pts.length, a = pts[i], b = pts[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], q = pts.map(x => [x[0], x[1]]); q[i] = [m[0] + (a[0] - m[0]) * k, m[1] + (a[1] - m[1]) * k]; q[(i + 1) % n] = [m[0] + (b[0] - m[0]) * k, m[1] + (b[1] - m[1]) * k]; return area(q) > 1e-4 && simple(q) ? q : null; }
+export function escalarCara(sol0, tag, k) { if (!(k > 0.001)) return { err: 'El factor tiene que ser mayor que cero.' }; const sol = copiar(sol0), c = cara(sol, tag); if (!c) return { err: 'Esa cara no se puede escalar.' }; const f = c.f;
+  if (c.tipo === 'q') { const g = featFilete({ ...f.fil, r: f.fil.r * k }, f.id); if (!g) return { err: 'Ese radio no entra.' }; Object.assign(f, g); }
+  else if (f.circ) { if (c.tipo === 'r' || c.tipo === 'a' || c.tipo === 'b') f.circ.r *= k; }
+  else if (c.tipo === 'a' || c.tipo === 'b') { const m = centro2(f.perfil); f.perfil = f.perfil.map(p => [m[0] + (p[0] - m[0]) * k, m[1] + (p[1] - m[1]) * k]); }
+  else if (c.tipo === 's') { const q = escalarLado(f.perfil, c.i, k); if (!q) return { err: 'Así el contorno se cruza.' }; f.perfil = q; const m = (f.a + f.b) / 2, h = (f.b - f.a) / 2 * k; if (2 * h < MIN) return { err: 'No queda espesor.' }; f.a = m - h; f.b = m + h; }
+  return { sol }; }
+export function escalarSegmento(sol0, seg, k) { const sol = copiar(sol0), f = sol.feats.find(x => x.id === seg.fid); if (!f || !f.perfil || seg.tipo !== 'lado') return { err: 'Ese segmento no se puede escalar.' }; const q = escalarLado(f.perfil, seg.i, k); if (!q) return { err: 'Así el contorno se cruza.' }; f.perfil = q; return { sol }; }
+export function escalarSegmentoBoceto(bo0, seg, k) { const bo = copiar(bo0); if (!bo.perfil) return { err: 'Un círculo no tiene segmentos.' }; const q = escalarLado(bo.perfil, seg.i, k); if (!q) return { err: 'Así el contorno se cruza.' }; bo.perfil = q; return { bo }; }
+
+/* ---------- molduras: un tercer sólido en el encuentro de dos (Maxi 13/12/2026) ----------
+   Donde un sólido apoya contra otro (o en un rincón del mismo sólido) queda un diedro entrante. La moldura es un sólido NUEVO y separado, un
+   prisma que corre por esa arista, con la sección que se elija: bisel (triángulo), cuarto redondo, caveto, o el perfil de un boceto. No une
+   nada: los dos sólidos siguen como estaban. */
+/* el encuentro en la arista a–b del sólido ps: dos direcciones, t1 y t2, a lo largo de cada cara, alejándose de la arista. otros: los demás sólidos armados */
+export function junta(ps, a, b, otros) { const k = aristaCaras(ps, a, b); if (k && !k.saliente) return { e: k.e, t1: k.t1, t2: k.t2 }; if (!k) return null;
+  const M = mul(add(a, b), .5), e = k.e, enPoli = (p, Q) => { if (Math.abs(dot(p.n, Q) - p.w) > 1e-4) return false; for (let i = 0; i < p.v.length; i++) { const x = p.v[i], y = p.v[(i + 1) % p.v.length]; if (dot(cross(sub(y, x), sub(Q, x)), p.n) < -1e-6) return false; } return true; };
+  for (const psB of otros) for (const p of psB) { if (Math.abs(dot(p.n, e)) > 1e-4 || !enPoli(p, M)) continue; const nB = p.n;
+    /* una de las dos caras de A en esa arista es la que apoya contra B (mira al revés que la de B); la otra es la que forma el rincón */
+    const apoya = dot(k.n1, nB) < -1 + 1e-6 ? 1 : dot(k.n2, nB) < -1 + 1e-6 ? 2 : 0; if (!apoya) continue; const nA = apoya === 1 ? k.n2 : k.n1; if (Math.abs(dot(nA, nB)) > 1 - 1e-6) continue;
+    let tB = norm(cross(e, nB)); if (dot(tB, nA) < 0) tB = mul(tB, -1); let tA = norm(cross(e, nA)); if (dot(tA, nB) < 0) tA = mul(tA, -1);
+    /* tiene que haber cara de B hacia ese lado (si la arista de A coincide con el borde de B, no hay rincón) */
+    if (!psB.some(q => dot(q.n, nB) > 1 - 1e-6 && enPoli(q, add(M, mul(tB, .01))))) continue; return { e, t1: tB, t2: tA }; }
+  return null; }
+export const MOLDURAS = { bisel: 'Bisel', cuarto: 'Cuarto redondo', caveto: 'Caveto', boceto: 'Sección de un boceto' };
+export function moldura(a, b, j, tipo, d, seccion, id) { const pl = { o: a, n: j.e, u: j.t1 }, v = ejeV(pl), c2 = [dot(j.t2, j.t1), dot(j.t2, v)], th = Math.atan2(c2[1], c2[0]), T1 = [d, 0], T2 = [c2[0] * d, c2[1] * d]; let p;
+  const arco = (c, a0, a1, r) => { let sw = a1 - a0; while (sw > Math.PI) sw -= 2 * Math.PI; while (sw < -Math.PI) sw += 2 * Math.PI; const n = Math.max(3, Math.ceil(Math.abs(sw) / (2 * Math.PI / SEG))), o = []; for (let i = 1; i < n; i++) { const t = a0 + sw * i / n; o.push([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]); } return o; };
+  if (tipo === 'cuarto') p = [[0, 0], T1, ...arco([0, 0], 0, th, d), T2];
+  else if (tipo === 'caveto') { const C = [T1[0] + T2[0], T1[1] + T2[1]], r = Math.hypot(C[0] - T1[0], C[1] - T1[1]); p = [[0, 0], T1, ...arco(C, Math.atan2(T1[1] - C[1], T1[0] - C[0]), Math.atan2(T2[1] - C[1], T2[0] - C[0]), r), T2]; }
+  else if (tipo === 'boceto' && seccion && seccion.length >= 3) { const x0 = Math.min(...seccion.map(q => q[0])), y0 = Math.min(...seccion.map(q => q[1])); p = seccion.map(q => [(q[0] - x0) + (q[1] - y0) * c2[0], (q[1] - y0) * c2[1]]); }
+  else p = [[0, 0], T1, T2];
+  p = perfil(p); if (!p) return { err: 'Con esa sección no sale una moldura.' }; const largo = Math.hypot(...sub(b, a)); if (largo < MIN) return { err: 'La arista es demasiado corta.' };
+  return { sol: { id, nombre: id, feats: [{ id: 'f1', op: 'base', pl, perfil: p, circ: null, a: 0, b: largo, mold: { tipo, d, t2: j.t2, largo } }] } }; }
 export function mover(sol0, D) { const sol = copiar(sol0); for (const f of sol.feats) correr(f, D); return sol; }
 export function moverBoceto(bo0, D) { const bo = copiar(bo0); bo.pl.o = add(bo.pl.o, D); if (Math.abs(dot(D, bo.pl.n)) > 1e-6) { bo.host = null; bo.sobre = null; } return bo; }
 
@@ -229,6 +266,16 @@ export function filete(sol0, a, b, r, chaflan) { const ps = armar(sol0), k = ari
   const th = Math.acos(Math.max(-1, Math.min(1, dot(k.t1, k.t2)))), L = chaflan ? r : r / Math.tan(th / 2); if (!k.entra(L)) return { err: (chaflan ? 'Ese chaflán' : 'Ese radio') + ' no entra: se pasa de la cara.' };
   const sol = copiar(sol0); let i = 1; while (sol.feats.some(x => x.id === 'f' + i)) i++; const f = featFilete({ E: a, e: k.e, t1: k.t1, t2: k.t2, largo: Math.hypot(...sub(b, a)), r, chaflan: !!chaflan }, 'f' + i); if (!f) return { err: 'Ese radio no entra en esa arista.' };
   sol.feats.push(f); const V0 = C.volumen(ps), V1 = C.volumen(armar(sol)); if (!(V1 < V0 - 1e-6)) return { err: 'Ese radio no entra en esa arista.' }; return { sol }; }
+/* Editar o sacar un redondeo o un chaflán ya hecho (Maxi 13/12/2026: «no se pueden editar una vez hechos»). El feat guarda todo lo que hace
+   falta para rehacerlo (.fil), así que cambiarle el radio o pasarlo de redondeo a chaflán es regenerarlo. */
+export function editarFilete(sol0, fid, r, chaflan) { const sol = copiar(sol0), f = sol.feats.find(x => x.id === fid); if (!f || !f.fil) return { err: 'Eso no es un redondeo ni un chaflán.' }; if (!(r >= MIN)) return { err: 'La medida tiene que ser mayor.' };
+  const sin = { ...sol, feats: sol.feats.filter(x => x !== f) }, ps = armar(sin), a = f.fil.E, b = add(a, mul(f.fil.e, f.fil.largo)), k = aristaCaras(ps, a, b), ch = chaflan == null ? !!f.fil.chaflan : !!chaflan;
+  if (k) { const th = Math.acos(Math.max(-1, Math.min(1, dot(k.t1, k.t2)))), L = ch ? r : r / Math.tan(th / 2); if (!k.entra(L)) return { err: 'Esa medida no entra: se pasa de la cara.' }; }
+  const g = featFilete({ ...f.fil, r, chaflan: ch }, f.id); if (!g) return { err: 'Esa medida no entra.' }; Object.assign(f, g); return { sol }; }
+export function quitarFeat(sol0, fid) { const sol = copiar(sol0), i = sol.feats.findIndex(x => x.id === fid); if (i <= 0) return { err: 'Eso no se puede sacar.' }; const f = sol.feats[i]; sol.feats.splice(i, 1); sol.feats = sol.feats.filter(x => !(x.sobre && (x.sobre.startsWith(f.id + '|') || x.sobre.startsWith(f.id + '/')))); return { sol }; }
+/* cambiarle el tamaño o la sección a una moldura ya hecha */
+export function remoldurar(sol0, d, tipo, seccion) { const f = sol0.feats[0], m = f && f.mold; if (!m || typeof m !== 'object') return { err: 'Eso no es una moldura.' }; const a = f.pl.o, b = add(a, mul(f.pl.n, m.largo)); return moldura(a, b, { e: f.pl.n, t1: f.pl.u, t2: m.t2 }, tipo || m.tipo, d, seccion, sol0.id); }
+
 /* más booleanas (Maxi 13/12/2026): recortar deja los dos (A sin lo de B); dividir deja tres pedazos: A sin B, B sin A y lo común */
 export function recortar(A, B) { return booleana(A, B, 'resta'); }
 export function dividir(A, B, idComun) { const comun = booleana(A, B, 'inter'); comun.id = idComun; comun.nombre = idComun; return { a: booleana(A, B, 'resta'), b: booleana(B, A, 'resta'), comun }; }

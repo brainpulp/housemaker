@@ -52,6 +52,7 @@ export const ICONS={
 "paralelo": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"0.5\"/><rect x=\"7\" y=\"9\" width=\"10\" height=\"6\" rx=\"0.5\" stroke-dasharray=\"2 2\"/>",
 "redondear": "<path d=\"M4 20V11a7 7 0 0 1 7-7h9\"/><path d=\"M4 4h3M4 4v3\" stroke-dasharray=\"1.5 2\"/>",
 "chaflan": "<path d=\"M4 20V11l7-7h9\"/><path d=\"M4 4h3M4 4v3\" stroke-dasharray=\"1.5 2\"/>",
+"moldura": "<path d=\"M4 4v16h16\"/><path d=\"M4 12c4 0 8 4 8 8\"/><path d=\"M4 12v8h8\" stroke-width=\"0\" fill=\"currentColor\" fill-opacity=\".25\"/>",
 "escala": "<rect x=\"3\" y=\"11\" width=\"10\" height=\"10\" rx=\"0.5\"/><path d=\"M13 11 21 3\"/><path d=\"M15 3h6v6\"/>",
 "recortar": "<path d=\"M4 4h10v6h-4v4H4z\"/><path d=\"M10 10h10v10H10z\"/>",
 "dividir": "<path d=\"M4 4h10v6h-4v4H4z\"/><path d=\"M14 10h6v10H10v-6\"/><path d=\"M11 11h2v2h-2z\" fill=\"currentColor\"/>",

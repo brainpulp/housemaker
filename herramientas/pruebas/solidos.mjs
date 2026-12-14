@@ -111,6 +111,33 @@ console.log('escalar');
   const f = S.filete(caja, [100, 0, 0], [100, 40, 0], 5).sol, V = S.medidas(S.armar(f)).vol, r2 = S.escalar(f, [50, 0, -30], 2); ok(cerca(S.medidas(S.armar(r2.sol)).vol, V * 8, 1e-4), 'con un redondeo, también', (S.medidas(S.armar(r2.sol)).vol / V).toFixed(3));
   const u = S.booleana(caja, S.extruir(bo(piso, rect(50, 20, 150, 80)), 40, null, 'SO-2').sol, 'union'); ok(cerca(S.medidas(S.armar(S.escalar(u, [0, 0, 0], .5).sol)).vol, 400000 / 8), 'y lo que entró por una booleana'); }
 
+console.log('escalar una cara y un segmento');
+{ let r = S.escalarCara(caja, 'f1|b', .5); ok(!r.err && cerca(S.medidas(S.armar(r.sol)).vol, 240000 / 4) && cerca(S.medidas(S.armar(r.sol)).y, 40), 'tapa × 0,5: el perfil se achica a la mitad, el alto no', r.err || '');
+  r = S.escalarCara(caja, 'f1|s|1', 2); const m = S.medidas(S.armar(r.sol)); ok(!r.err && cerca(m.y, 80) && cerca(m.z, 120), 'costado × 2: ese lado y el alto al doble', r.err || [m.x, m.y, m.z].join(' '));
+  r = S.escalarSegmento(caja, { fid: 'f1', tipo: 'lado', i: 1 }, .5); ok(!r.err && cerca(S.medidas(S.armar(r.sol)).vol, 100 * (60 + 30) / 2 * 40), 'segmento × 0,5: queda un trapecio', r.err || S.medidas(S.armar(r.sol)).vol.toFixed(0));
+  const cil = S.extruir({ id: 'B', pl: piso, perfil: null, circ: { c: [0, 0], r: 10 } }, 50, null, 'SO-9').sol; r = S.escalarCara(cil, 'f1|r', 2); ok(!r.err && cerca(r.sol.feats[0].circ.r, 20), 'la cara curva de un cilindro × 2: radio 20'); }
+
+console.log('molduras entre sólidos separados');
+{ /* una caja chica apoyada sobre la tapa de la caja grande: la arista de abajo de la chica contra la tapa de la grande */
+  const chica = S.extruir(bo(S.plano([0, 40, 0], [0, 1, 0]), rect(30, 20, 60, 40)), 25, null, 'SO-2').sol, psG = S.armar(caja), psC = S.armar(chica);
+  const ar = S.aristasDe(psC).find(([a, b]) => Math.abs(a[1] - 40) < 1e-6 && Math.abs(b[1] - 40) < 1e-6 && Math.abs(a[0] - 30) < 1e-6 && Math.abs(b[0] - 30) < 1e-6); ok(!!ar, 'encuentra la arista de abajo de la caja chica');
+  const j = S.junta(psC, ar[0], ar[1], [psG]); ok(!!j && cerca(Math.abs(j.t1[0]), 1) && cerca(j.t2[1], 1), 'la junta: una pata sobre la tapa de la grande (x) y otra subiendo por la chica (y)', j ? JSON.stringify([j.t1, j.t2]) : 'null');
+  const mb = S.moldura(ar[0], ar[1], j, 'bisel', 5, null, 'SO-3'); ok(!mb.err && cerca(S.medidas(S.armar(mb.sol)).vol, 12.5 * 20), 'bisel de 5: un tercer sólido, triángulo × 20 de largo', mb.err || S.medidas(S.armar(mb.sol)).vol.toFixed(1));
+  const m = S.medidas(S.armar(mb.sol)); ok(cerca(m.lo[1], 40) && cerca(m.hi[1], 45) && cerca(m.hi[0], 30) && cerca(m.lo[0], 25), 'queda en el rincón, del lado de afuera de la chica', JSON.stringify([m.lo, m.hi]));
+  ok(cerca(S.medidas(S.armar(S.moldura(ar[0], ar[1], j, 'cuarto', 5, null, 'X').sol)).vol, Math.PI * 25 / 4 * 20, 1e-2), 'cuarto redondo'); ok(cerca(S.medidas(S.armar(S.moldura(ar[0], ar[1], j, 'caveto', 5, null, 'X').sol)).vol, (25 - Math.PI * 25 / 4) * 20, 2e-2), 'caveto');
+  const sec = [[0, 0], [8, 0], [8, 2], [3, 2], [3, 6], [0, 6]]; const ms = S.moldura(ar[0], ar[1], j, 'boceto', 0, sec, 'X'); ok(!ms.err && cerca(S.medidas(S.armar(ms.sol)).vol, (16 + 12) * 20), 'sección tomada de un boceto (una L)', ms.err || S.medidas(S.armar(ms.sol)).vol.toFixed(0));
+  ok(cerca(S.medidas(psG).vol, 240000) && cerca(S.medidas(psC).vol, 30 * 20 * 25), 'los dos sólidos quedan como estaban');
+  /* un rincón del mismo sólido: el fondo del hueco */
+  const psH = S.armar(conHueco), eH = S.aristasDe(psH).find(([a, b]) => Math.abs(a[1] - 30) < 1e-6 && Math.abs(b[1] - 30) < 1e-6); const jh = S.junta(psH, eH[0], eH[1], []); ok(!!jh, 'también en un rincón del mismo sólido');
+  /* una arista saliente suelta no es una junta */
+  const suelta = S.aristasDe(psG).find(([a, b]) => Math.abs(a[1] - 40) < 1e-6 && Math.abs(b[1] - 40) < 1e-6); ok(S.junta(psG, suelta[0], suelta[1], [psC]) === null, 'una arista saliente que no toca a nadie no da moldura'); }
+
+console.log('editar y sacar redondeos, chaflanes y molduras ya hechos');
+{ const f5 = S.filete(caja, [100, 0, 0], [100, 40, 0], 5).sol, q = r => (r * r - Math.PI * r * r / 4) * 40;
+  let e = S.editarFilete(f5, 'f2', 10); ok(!e.err && cerca(S.medidas(S.armar(e.sol)).vol, 240000 - q(10), 1e-4), 'radio 5 → 10', e.err || ''); e = S.editarFilete(f5, 'f2', 5, true); ok(!e.err && cerca(S.medidas(S.armar(e.sol)).vol, 240000 - 12.5 * 40), 'de redondeo a chaflán', e.err || '');
+  ok(!!S.editarFilete(f5, 'f2', 80).err, 'un radio que no entra se rechaza'); const s0 = S.quitarFeat(f5, 'f2'); ok(!s0.err && cerca(S.medidas(S.armar(s0.sol)).vol, 240000), 'sacarlo devuelve la arista viva'); ok(!!S.quitarFeat(f5, 'f1').err, 'la base no se saca');
+  const j = { e: [0, 0, -1], t1: [-1, 0, 0], t2: [0, 1, 0] }, m = S.moldura([30, 40, -20], [30, 40, -40], j, 'bisel', 5, null, 'SO-3').sol, m2 = S.remoldurar(m, 8, 'cuarto'); ok(!m2.err && cerca(S.medidas(S.armar(m2.sol)).vol, Math.PI * 64 / 4 * 20, 1e-2) && m2.sol.id === 'SO-3', 'moldura: de bisel de 5 a cuarto redondo de 8', m2.err || S.medidas(S.armar(m2.sol)).vol.toFixed(1)); }
+
 console.log('recortar y dividir');
 { const B = S.extruir(bo(piso, rect(50, 20, 150, 80)), 40, null, 'SO-2').sol; const t = S.recortar(caja, B); ok(cerca(S.medidas(S.armar(t)).vol, 160000), 'recortar: A pierde lo de B');
   const d = S.dividir(caja, B, 'SO-3'); ok(cerca(S.medidas(S.armar(d.a)).vol, 160000) && cerca(S.medidas(S.armar(d.b)).vol, 160000) && cerca(S.medidas(S.armar(d.comun)).vol, 80000) && d.comun.id === 'SO-3', 'dividir: tres pedazos que suman lo mismo'); }
