@@ -23,7 +23,7 @@ Hoy una casa nueva se arma copiando `casas/carhue` y reescribiendo `modelo.js` y
 Primera entrega en `casas/taller`. Falta, en el orden en que conviene hacerlo:
 
 1. **Caja de herramientas de bocetos y restricciones** (Maxi 13/12/2026): varios arcos y rectángulos, elipse, spline, ranura, redondeo, y restricciones 2D (y quizás 3D). Pide cambiar el boceto de «polígono cerrado» a «boceto con entidades» (líneas, arcos, curvas) y un resolvedor de restricciones; hoy un círculo es el único perfil curvo.
-1b. **Girar y copiar** un sólido; mover libre (hoy Mover va por un eje, con Tab) y mover segmentos de los sólidos que entraron por una booleana (hoy sólo los prismas propios).
+1b. **Girar y copiar** un sólido. Mover (13/12) mueve sólidos y bocetos enteros con la tríada de `gizmo.js` (flechas y tres cuadraditos de plano); mover segmentos quedó sin botón a pedido de Maxi (`moverSegmento` sigue en `solidos.js`, sólo para prismas propios).
 2. **Prenderlo en las casas** (`initModelar` en cada `casa.js`); Empujar / tirar usa la tecla P (Maxi 13/12), que en las casas es perspectiva / paralela: hay que mudar esa tecla, y unificar Empujar / tirar con «Estirar» (T) del editor de piezas.
 3. **Enganches que faltan al dibujar:** puntos medios, sobre una arista, paralelo y perpendicular a otra arista (al estirar y mover ya hay enganche a vértices y aristas a la vista).
 4. **Perfiles:** arcos, agujeros adentro de un perfil, y dibujar sobre caras curvas.

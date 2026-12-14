@@ -6,7 +6,7 @@
    'x', 'y', 'z' (alto), 'f' (libre) o 'r' (girar). */
 const ROJO=0xd23b2a,AZUL=0x1f6fd1,VERDE=0x2f9e44,NARANJA=0xe08a1e,AMARILLO=0xd9a300;
 
-export function triada(THREE,{tag='gz',orden=2002,alto=false,giro=true}={}){
+export function triada(THREE,{tag='gz',orden=2002,alto=false,giro=true,planos=false}={}){
   const G=new THREE.Group();G.visible=false;const up=new THREE.Vector3(0,1,0);
   const mat=(c,op=.95)=>new THREE.MeshBasicMaterial({color:c,depthTest:false,depthWrite:false,transparent:true,opacity:op,side:THREE.DoubleSide});
   const invis=new THREE.MeshBasicMaterial({visible:false});
@@ -21,6 +21,9 @@ export function triada(THREE,{tag='gz',orden=2002,alto=false,giro=true}={}){
   if(alto)flecha('z',VERDE,up.clone());
   {const sq=new THREE.Mesh(new THREE.PlaneGeometry(16,16).rotateX(-Math.PI/2),mat(AMARILLO,.85));sq.position.set(30,0,30);
     const hit=new THREE.Mesh(new THREE.PlaneGeometry(24,24).rotateX(-Math.PI/2));hit.position.copy(sq.position);poner('f',[sq],[hit]);}
+  /* planos verticales (Taller, Maxi 13/12/2026: mover en dos ejes a la vez): 'fxz' = x y alto, 'fyz' = y de planta y alto */
+  if(planos){const sq1=new THREE.Mesh(new THREE.PlaneGeometry(16,16),mat(AMARILLO,.85));sq1.position.set(30,30,0);const h1=new THREE.Mesh(new THREE.PlaneGeometry(24,24));h1.position.copy(sq1.position);poner('fxz',[sq1],[h1]);
+    const sq2=new THREE.Mesh(new THREE.PlaneGeometry(16,16).rotateY(Math.PI/2),mat(AMARILLO,.85));sq2.position.set(0,30,30);const h2=new THREE.Mesh(new THREE.PlaneGeometry(24,24).rotateY(Math.PI/2));h2.position.copy(sq2.position);poner('fyz',[sq2],[h2]);}
   if(giro){const m=mat(NARANJA),R=60;const arc=new THREE.Mesh(new THREE.TorusGeometry(R,2.4,8,40,Math.PI/2).rotateX(Math.PI/2),m);
     const knob=new THREE.Mesh(new THREE.SphereGeometry(6,16,10),m);knob.position.set(R*Math.SQRT1_2,0,R*Math.SQRT1_2);
     const hit=new THREE.Mesh(new THREE.TorusGeometry(R,10,6,24,Math.PI/2).rotateX(Math.PI/2));poner('r',[arc,knob],[hit]);}

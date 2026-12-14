@@ -9,6 +9,7 @@
    Uso: const MO = initModelar(visor, stage, { pref: 'taller' }); antes de initToolbar, para que la barra de herramientas muestre los botones. */
 import * as S from './solidos.js';
 import * as N from './nombres.js';
+import { triada } from './gizmo.js';
 
 export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4', atajos = true } = {}) {
   const { THREE } = visor, dom = visor.renderer.domElement;
@@ -38,7 +39,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     return { id: sol.id, name: al ? `${sol.id} · ${al}` : sol.nombre || sol.id, alias: al, cat: 'solido', geos: [geo], group: 'Sólidos', opt: { color, bordes },
       info: { tipo: 'sólido', sec: (n => `${n} ${n === 1 ? 'prisma' : 'prismas'}`)(S.prismasDe(sol).length), med: m ? `${fl(m.x)} × ${fl(m.z)} × ${fl(m.y)} alto` : '', fn: (nota ? `<b>Tu nota:</b> ${esc(nota)}<br>` : '') + (m ? `Volumen ${fl(m.vol / 1000)} litros. De ${fl(m.lo[1])} a ${fl(m.hi[1])} de altura. Medidas en cm.` : '') } };
   }));
-  const rearmar = () => { visor.rebuild(); pintarBocetos(); lista(); despertar(); };
+  const rearmar = () => { visor.rebuild(); pintarBocetos(); lista(); if (typeof despuesDeRearmar === 'function') despuesDeRearmar(); despertar(); };
 
   /* ---------- guardar ---------- */
   const docs = () => { const o = {}; for (const s of Object.values(E.solidos)) o[s.id] = { tipo: 'solido', nombre: s.nombre || s.id, json: JSON.stringify(s) }; for (const b of Object.values(E.bocetos)) o[b.id] = { tipo: 'boceto', nombre: b.id, json: JSON.stringify(b) }; return o; };
@@ -96,12 +97,12 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     linea: 'Cada clic es un punto, sobre el piso o sobre la cara que tengas debajo (teñida). Fuera de una cara, Tab cambia el plano. Volvé al primer punto (o Enter) para cerrar el perfil. Escribí un largo y Enter para el tramo en curso. Esc cancela.',
     rect: 'Un clic en una esquina y otro en la opuesta. Después del primer clic podés escribir las medidas: «120x60» y Enter.',
     circulo: 'Un clic en el centro y otro en el borde. Después del primer clic podés escribir el radio y Enter.',
-    mover: 'Arrastrá un sólido o un boceto para moverlo, o un segmento (una arista o un lado del perfil) para mover sólo ese. Va derecho por un eje: Tab cambia entre X, altura y Z. Si el cursor se apoya en un vértice o una arista, llega justo hasta ahí. Después de soltar, la medida exacta y Enter.',
+    mover: 'Tocá un sólido (o un boceto) para elegirlo: aparece el gizmo. Una flecha lo mueve por ese eje; un cuadradito amarillo, en dos ejes a la vez. Arrastrando el cuerpo se mueve sobre el piso, y si lo agarrás de una esquina o una arista y apoyás el cursor en un vértice o una arista de otra cosa, queda justo ahí. Después de soltar, la medida exacta y Enter (en dos ejes: «30x-15»). Esc lo suelta.',
     empujar: 'Arrastrá un boceto para darle volumen, o una cara de un sólido para moverla. Si el cursor se apoya en un vértice o una arista de cualquier cosa, llega justo hasta ahí. Sobre un sólido: hacia afuera suma, hacia adentro hace un hueco. Tocá Ctrl para el modo +: la cara no se mueve, se le agrega una sección nueva. Después de soltar, escribí la medida exacta y Enter.' };
   const msg = t => { const el = q('modMsg'); el.textContent = t || ''; clearTimeout(msgT); if (t) msgT = setTimeout(() => { el.textContent = ''; }, 4500); };
   function setMas(v) { mas = !!v && tool === 'empujar'; const b = q('modMas'); if (b) { b.setAttribute('aria-pressed', mas); b.disabled = tool !== 'empujar'; } stage.classList.toggle('modelando-mas', mas); verMedida(); }
-  function setTool(t) { tool = t || ''; dib = null; cur = null; tecleo = ''; soltarArrastre(false); pintarResalte(null); pintarSeg(null); pintarEje(null); if (tool !== 'bool') boolOp = ''; boolA = null; pintarBoolA(); if (tool && P.hidden) setOn(true);
-    P.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.tool || '') === tool)); q('modHint').textContent = HINT[tool] || ''; if (tool === 'bool') hintBool(); P.querySelectorAll('[data-bool]').forEach(b => b.setAttribute('aria-pressed', tool === 'bool' && b.dataset.bool === boolOp)); stage.classList.toggle('modelando', !!tool); setMas(false); estadoEje();
+  function setTool(t) { tool = t || ''; dib = null; cur = null; tecleo = ''; soltarArrastre(false); pintarResalte(null); pintarSeg(null); selMv = null; pintarContorno(null, true); marcarEnganche(null); pintarEje(null); dom.style.cursor = ''; if (tool !== 'bool') boolOp = ''; boolA = null; pintarBoolA(); if (tool && P.hidden) setOn(true);
+    P.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.tool || '') === tool)); q('modHint').textContent = HINT[tool] || ''; if (tool === 'bool') hintBool(); P.querySelectorAll('[data-bool]').forEach(b => b.setAttribute('aria-pressed', tool === 'bool' && b.dataset.bool === boolOp)); stage.classList.toggle('modelando', !!tool && tool !== 'mover'); setMas(false); estadoEje(); ponerGizmo();
     if (tool) { visor.resetSel && visor.resetSel(); dispatchEvent(new CustomEvent('hm:modelar', { detail: tool })); } pintarGuia(); verMedida(); }
   function setOn(v) { P.hidden = !v; bt.setAttribute('aria-pressed', v); if (!v) setTool(''); else lista(); window.__side && window.__side.sync(); }
   bt.addEventListener('click', () => setOn(P.hidden)); q('modX').addEventListener('click', () => setOn(false));
@@ -129,9 +130,9 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   const matBoH = new THREE.MeshBasicMaterial({ color: 0x1f5f8b, transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const matCara = new THREE.MeshBasicMaterial({ color: new THREE.Color(acc()), transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const linBo = new THREE.LineBasicMaterial({ color: 0x1f5f8b }), linG = new THREE.LineBasicMaterial({ color: 0x202020, depthTest: false, transparent: true }), linU = new THREE.LineBasicMaterial({ color: 0xd22f27, depthTest: false, transparent: true }), linV = new THREE.LineBasicMaterial({ color: 0x2f8f3a, depthTest: false, transparent: true });
-  const linW = new THREE.LineBasicMaterial({ color: 0x2a5bd7, depthTest: false, transparent: true });
-  /* color de una dirección según el eje del mundo al que es paralela: X rojo, altura azul, Z verde (como SketchUp); si no, negro */
-  const matEje = d => Math.abs(d[0]) > .999 ? linU : Math.abs(d[1]) > .999 ? linW : Math.abs(d[2]) > .999 ? linV : linG;
+  const linW = new THREE.LineBasicMaterial({ color: 0x1f6fd1, depthTest: false, transparent: true });
+  /* color de una dirección según el eje al que es paralela, con los colores del gizmo del motor: x rojo, alto verde, y de planta azul; si no, negro */
+  const matEje = d => Math.abs(d[0]) > .999 ? linU : Math.abs(d[1]) > .999 ? linV : Math.abs(d[2]) > .999 ? linW : linG;
   const matPrev = new THREE.MeshStandardMaterial({ color, roughness: .82, flatShading: true, side: THREE.DoubleSide }), linPrev = new THREE.LineBasicMaterial({ color: 0x2a2420 });
   const vaciar = g => { for (const c of [...g.children]) { g.remove(c); if (c.geometry) c.geometry.dispose(); } };
   const relleno = (pl, p, t = 0) => { const pos = []; for (const tri of S.triangular(p)) for (let i = 1; i < tri.length - 1; i++) for (const k of [tri[0], tri[i], tri[i + 1]]) pos.push(...S.aMundo(pl, p[k][0], p[k][1], t)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
@@ -197,10 +198,10 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
       if (tool === 'circulo') { const c = dib.pts[0], r = Math.hypot(cur.p[0] - c[0], cur.p[1] - c[1]); if (r > 1e-6) add(S.circulo(c, r).map(W), linG, true); add([W(c), W(cur.p)], linG); } }
     despertar(); }
   /* la medida en curso, como texto */
-  function medidaActual() { if (arr) return fl(Math.abs(arr.d)); if (!dib || !cur) return ''; const a = dib.pts[dib.pts.length - 1], b = cur.p;
+  function medidaActual() { if (arr && arr.o.modo === 'plano') return arr.o.e.map(k => `${EJE_L[k]} ${fl(S.dot(arr.o.D, EJES[k]))}`).join(' · '); if (arr) return fl(Math.abs(arr.d)); if (!dib || !cur) return ''; const a = dib.pts[dib.pts.length - 1], b = cur.p;
     if (tool === 'linea') return fl(Math.hypot(b[0] - a[0], b[1] - a[1])); if (tool === 'rect') return `${fl(Math.abs(b[0] - a[0]))} × ${fl(Math.abs(b[1] - a[1]))}`; if (tool === 'circulo') return `r ${fl(Math.hypot(b[0] - a[0], b[1] - a[1]))}`; return ''; }
   let ultE = null; function verMedida() { const t = tecleo || medidaActual(); const el = q('modMed'); if (document.activeElement !== el) el.value = tecleo || (t ? t.replace(/^r /, '') : '');
-    if (!t || !ultE || !tool) { lbl.hidden = true; return; } const r = stage.getBoundingClientRect(); lbl.hidden = false; lbl.textContent = (arr && arr.o.mas ? '+ ' : '') + (arr && arr.o.eje != null ? 'XYZ'[arr.o.eje] + ' ' : '') + (tecleo ? tecleo + ' ↵' : t); lbl.classList.toggle('tecleo', !!tecleo); lbl.style.left = (ultE.clientX - r.left) + 'px'; lbl.style.top = (ultE.clientY - r.top) + 'px'; }
+    if (!t || !ultE || !tool) { lbl.hidden = true; return; } const r = stage.getBoundingClientRect(); lbl.hidden = false; lbl.textContent = (arr && arr.o.mas ? '+ ' : '') + (arr && arr.o.eje != null ? EJE_L[arr.o.eje] + ' ' : '') + (tecleo ? tecleo + ' ↵' : t); lbl.classList.toggle('tecleo', !!tecleo); lbl.style.left = (ultE.clientX - r.left) + 'px'; lbl.style.top = (ultE.clientY - r.top) + 'px'; }
   function crearBoceto(d, perfil, circ) { const p = circ ? null : S.perfil(perfil); if (!circ && !p) { msg('Ese contorno no cierra o se cruza: no se puede usar.'); return false; }
     if (circ && circ.r < S.MIN) return false; let id; cambiar(s => { id = libre('BO', s.bocetos); s.bocetos[id] = { id, pl: d.pl, perfil: p, circ: circ || null, host: d.host || null, sobre: d.sobre || null }; });
     msg(`${id} listo. Con Estirar (P) le das volumen.`); return true; }
@@ -219,12 +220,13 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
       if (tool === 'linea') { const L = num(t), dx = b[0] - a[0], dy = b[1] - a[1], h = Math.hypot(dx, dy); if (L == null || L <= 0) msg('Escribí un largo en cm.'); else if (h < 1e-6) msg('Mové el cursor para darle dirección al tramo.'); else ponerPunto([a[0] + dx / h * L, a[1] + dy / h * L]); }
       else if (tool === 'rect') { const m = String(t).toLowerCase().split(/[x×;\s]+/).filter(Boolean).map(num); if (m.length < 2 || m.some(v => v == null || v <= 0)) msg('Dos medidas: «120x60».'); else ponerPunto([a[0] + (b[0] < a[0] ? -1 : 1) * m[0], a[1] + (b[1] < a[1] ? -1 : 1) * m[1]]); }
       else if (tool === 'circulo') { const r = num(t); if (r == null || r <= 0) msg('Escribí el radio en cm.'); else ponerPunto([a[0] + r, a[1]]); }
-    } else if ((tool === 'empujar' || tool === 'mover') && ultimo) { const d = num(t); if (d == null || d === 0) msg('Escribí la distancia en cm.'); else { const u = ultimo; E = JSON.parse(u.antes); hist.pop(); const ok = empujarYa(u, Math.sign(u.d) * Math.abs(d) * (d < 0 ? -1 : 1)); if (!ok) { E = JSON.parse(u.despues); hist.push(u.antes); rearmar(); } } }
+    } else if ((tool === 'empujar' || tool === 'mover') && ultimo) { const d = num(t); if (ultimo.modo === 'plano') { const m = String(t).toLowerCase().split(/[x×;\s]+/).filter(Boolean).map(num), u = ultimo; if (m.length < 2 || m.some(v => v == null)) msg(`Dos medidas, ${EJE_L[u.e[0]]} y ${EJE_L[u.e[1]]}: «30x-15».`); else { E = JSON.parse(u.antes); hist.pop(); const D = S.add(S.mul(EJES[u.e[0]], m[0]), S.mul(EJES[u.e[1]], m[1])); if (!empujarYa({ ...u, D }, Math.hypot(...D))) { E = JSON.parse(u.despues); hist.push(u.antes); rearmar(); } } }
+      else if (d == null || d === 0) msg('Escribí la distancia en cm.'); else { const u = ultimo; E = JSON.parse(u.antes); hist.pop(); const ok = empujarYa(u, Math.sign(u.d) * Math.abs(d) * (d < 0 ? -1 : 1)); if (!ok) { E = JSON.parse(u.despues); hist.push(u.antes); rearmar(); } } }
     else if (t) msg(tool ? 'Primero marcá un punto.' : 'Elegí una herramienta.');
     verMedida(); }
 
   /* ---------- estirar, mover y booleanas ---------- */
-  const EJES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], EJE_N = ['X', 'Y (altura)', 'Z'], EJE_C = [0xd22f27, 0x2a5bd7, 0x2f8f3a];
+  const EJES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], EJE_L = ['x', 'alto', 'y'], EJE_C = [0xd23b2a, 0x2f9e44, 0x1f6fd1];   /* colores del gizmo del motor: x rojo, alto verde, y de planta azul */
   /* qué hay bajo el cursor para estirar: un boceto o una cara de un sólido */
   function objetivo() { const b = tocarBoceto(), h = tocar(true); if (b && (!h || b.dist <= h.dist + .6)) return { tipo: 'bo', id: b.id, point: b.point, n: E.bocetos[b.id].pl.n }; if (h && h.tag) return { tipo: 'cara', id: h.id, tag: h.tag, point: h.point, n: h.n }; return null; }
   /* distancia en pantalla del mouse (mx, my) al tramo a–b, y el punto 3D del tramo más cercano al rayo */
@@ -233,16 +235,40 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     /* el punto del tramo más cercano al rayo, en 3D (la t de pantalla no es la del espacio) */
     const p1 = V3(a), u = V3(b).sub(p1), w = p1.clone().sub(ray.ray.origin), D = ray.ray.direction, uu = u.dot(u), ud = u.dot(D), uw = u.dot(w), dw = D.dot(w), den = uu - ud * ud; let s3 = den > 1e-9 ? (ud * dw - uw) / den : t; s3 = Math.max(0, Math.min(1, s3));
     return { dist, p: p1.addScaledVector(u, s3).toArray() }; }
-  /* qué hay bajo el cursor para mover: primero un segmento cercano (de un boceto o de un prisma), si no el boceto o el sólido entero */
-  function objetivoMover(e) { const r = dom.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let mejor = null, dm = 8;
-    for (const b of Object.values(E.bocetos)) for (const g of S.segmentosBoceto(b)) { const c = cercaTramo(g.a, g.b, mx, my); if (c && c.dist < dm) { dm = c.dist; mejor = { tipo: 'segbo', id: b.id, seg: g, point: c.p }; } }
-    for (const so of Object.values(E.solidos)) { const p = parte(so.id); if (p && p.grp.visible === false) continue; for (const g of S.segmentos(so)) { const c = cercaTramo(g.a, g.b, mx, my); if (c && c.dist < dm) { dm = c.dist; mejor = { tipo: 'segsol', id: so.id, seg: g, point: c.p }; } } }
-    if (mejor) return mejor; const b = tocarBoceto(), h = tocar(true); if (b && (!h || b.dist <= h.dist + .6)) return { tipo: 'mvbo', id: b.id, point: b.point }; if (h) return { tipo: 'mvsol', id: h.id, point: h.point }; return null; }
+  /* ---- Mover (Maxi 13/12/2026): primero se elige el sólido (o el boceto) con un clic y aparece el gizmo del motor, la tríada: una flecha
+     por eje (x roja, alto verde, y de planta azul) y un cuadradito amarillo por plano para mover en dos ejes a la vez. Arrastrando el
+     cuerpo del elegido se mueve sobre el piso, agarrado del punto que se tocó (pegado a su vértice o arista más cercana, para llevarlo
+     esquina con esquina). Se mueve entero: caras y segmentos, por ahora no (moverSegmento queda en solidos.js, sin botón). */
+  let selMv = null;   /* { tipo: 'mvsol' | 'mvbo', id } */
+  const GZ = triada(THREE, { tag: 'mgz', orden: 2003, alto: true, giro: false, planos: true }); visor.scene.add(GZ.G);
+  const GZ_EJE = { x: 0, z: 1, y: 2 }, GZ_PLANO = { f: [1, 0, 2], fxz: [2, 0, 1], fyz: [0, 2, 1] };   /* plano: [eje normal, e1, e2] */
+  const existe = o => !!o && !!(o.tipo === 'mvsol' ? E.solidos[o.id] : E.bocetos[o.id]);
+  function centroGizmo() { if (!existe(selMv)) return null; if (selMv.tipo === 'mvsol') { const m = S.medidas(armado(E.solidos[selMv.id])); return m ? [(m.lo[0] + m.hi[0]) / 2, m.lo[1], (m.lo[2] + m.hi[2]) / 2] : null; }
+    const b = E.bocetos[selMv.id], p = S.perfilDe(b).map(x => S.aMundo(b.pl, x[0], x[1])); return p.reduce((c, q) => S.add(c, S.mul(q, 1 / p.length)), [0, 0, 0]); }
+  function ponerGizmo(D) { const c = tool === 'mover' && !P.hidden ? centroGizmo() : null; GZ.G.visible = !!c; if (c) GZ.escalar(visor.camera, V3(D ? S.add(c, D) : c), dom.clientHeight || 600); despertar(); }
+  function elegirMv(o) { selMv = o && existe(o) ? { tipo: o.tipo, id: o.id } : null; pintarContorno(selMv && selMv.tipo === 'mvsol' ? selMv.id : null, true); pintarResalte(selMv && selMv.tipo === 'mvbo' ? { tipo: 'bo', id: selMv.id } : null); ponerGizmo(); hintMv(); }
+  function hintMv() { if (tool === 'mover') q('modEje').textContent = selMv ? `Elegido: ${selMv.id}. Flecha: un eje · cuadradito amarillo: dos ejes · arrastrando el cuerpo: sobre el piso.` : 'Tocá un sólido para elegirlo.'; }
+  visor.controls.addEventListener('change', () => { if (GZ.G.visible && !arr) ponerGizmo(); });
+  function despuesDeRearmar() { if (tool !== 'mover') return; if (!existe(selMv)) selMv = null; elegirMv(selMv); }
+  /* el objeto (entero) que está bajo el cursor */
+  function objetoBajo() { const b = tocarBoceto(), h = tocar(true); if (b && (!h || b.dist <= h.dist + .6)) return { tipo: 'mvbo', id: b.id, point: b.point }; if (h) return { tipo: 'mvsol', id: h.id, point: h.point }; return null; }
+  /* la parte del gizmo que está bajo el cursor: 'x', 'y', 'z', 'f', 'fxz', 'fyz' */
+  function tocarGizmo() { if (!GZ.G.visible) return null; const ms = []; GZ.G.traverse(o => { if (o.isMesh && o.userData.mgz) ms.push(o); }); const h = ray.intersectObjects(ms, false)[0]; return h ? h.object.userData.mgz : null; }
+  /* el punto de agarre: el vértice o la arista del propio objeto que esté cerca del cursor */
+  function agarre(e, o) { const r = dom.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, V = [], T = [];
+    if (o.tipo === 'mvbo') { const b = E.bocetos[o.id], p = S.perfilDe(b).map(x => S.aMundo(b.pl, x[0], x[1])); p.forEach((a, i) => { V.push(a); T.push([a, p[(i + 1) % p.length]]); }); } else for (const [a, c] of S.aristasDe(armado(E.solidos[o.id]))) { V.push(a, c); T.push([a, c]); }
+    let dm = 10, P3 = null; for (const v of V) { const s = pantalla(v); if (s[2] > 1) continue; const d = Math.hypot(s[0] - mx, s[1] - my); if (d < dm) { dm = d; P3 = v; } }
+    if (!P3) { dm = 7; for (const [p, q] of T) { const c = cercaTramo(p, q, mx, my); if (c && c.dist < dm) { dm = c.dist; P3 = c.p; } } } return P3; }
+  /* arma la operación de mover según de dónde se agarró: una flecha (un eje), un cuadradito (un plano) o el cuerpo (el piso) */
+  function operacionMover(e) { if (!existe(selMv)) return null; const k = tocarGizmo(), c = centroGizmo();
+    if (k && GZ_EJE[k] != null) return { ...selMv, modo: 'eje', point: c, n: EJES[GZ_EJE[k]], eje: GZ_EJE[k] };
+    if (k && GZ_PLANO[k]) { const [n, e1, e2] = GZ_PLANO[k]; return { ...selMv, modo: 'plano', point: c, pn: EJES[n], e: [e1, e2], D: [0, 0, 0] }; }
+    const o = objetoBajo(); if (!o || o.id !== selMv.id) return null; const g = agarre(e, o); return { ...selMv, modo: 'plano', point: g || o.point, agarre: !!g, pn: EJES[1], e: [0, 2], D: [0, 0, 0] }; }
   /* aplica la operación o con distancia d sobre el estado actual: devuelve lo que cambia, { solidos, bocetos, borraBo }, o { err } */
   function calcular(o, d) {
     if (o.tipo === 'bo') { const b = E.bocetos[o.id], host = b.host && b.sobre ? E.solidos[b.host] : null, r = S.extruir(b, d, host, host ? null : libre('SO', E.solidos)); return r.err ? r : { solidos: { [r.sol.id]: r.sol }, borraBo: [o.id] }; }
     if (o.tipo === 'cara') { const sol = E.solidos[o.id]; let r; if (o.mas) { const b = S.seccionDeCara(sol, o.tag, o.n); if (!b) return { err: 'El modo + no anda sobre caras curvas.' }; r = S.extruir(b, d, sol); } else r = S.empujar(sol, o.tag, o.n, d); return r.err ? r : { solidos: { [o.id]: r.sol } }; }
-    const D = S.mul(o.n, d);
+    const D = o.modo === 'plano' ? o.D : S.mul(o.n, d);
     if (o.tipo === 'mvsol') { const bs = {}; for (const b of Object.values(E.bocetos)) if (b.host === o.id) { const m = S.copiar(b); m.pl.o = S.add(m.pl.o, D); bs[b.id] = m; } return { solidos: { [o.id]: S.mover(E.solidos[o.id], D) }, bocetos: bs }; }
     if (o.tipo === 'mvbo') return { bocetos: { [o.id]: S.moverBoceto(E.bocetos[o.id], D) } };
     if (o.tipo === 'segsol') { const r = S.moverSegmento(E.solidos[o.id], o.seg, o.n, d); return r.err ? r : { solidos: { [o.id]: r.sol } }; }
@@ -252,8 +278,11 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   function empujarYa(o, d) { const r = calcular(o, d); if (r.err) { msg(r.err); return false; } const antes = JSON.stringify(E); cambiar(s => aplicar(s, r)); ultimo = { ...o, d, antes, despues: JSON.stringify(E) }; return true; }
   const parte = id => visor.parts.find(x => x.id === id);
   /* vista previa de lo que cambia; lo original se esconde mientras tanto */
-  function previa(r, a) { vaciar(GP); const ver = !r || !!r.err; for (const id of a.ocultaS) { const p = parte(id); if (p) p.grp.visible = ver || !(r.solidos && r.solidos[id]); } for (const c of GB.children) if (a.ocultaB.includes(c.userData.bo)) c.visible = ver || !((r.bocetos && r.bocetos[c.userData.bo]) || (r.borraBo || []).includes(c.userData.bo));
-    if (ver) return; for (const sol of Object.values(r.solidos || {})) { const { geo, bordes } = S.geometria(THREE, S.armar(sol)); GP.add(new THREE.Mesh(geo, matPrev)); GP.add(new THREE.LineSegments(bordes, linPrev)); }
+  function previa(r, a) { const entero = a.o.tipo === 'mvsol' || a.o.tipo === 'mvbo'; if (!(entero && r && !r.err && a.gm)) { vaciar(GP); GP.position.set(0, 0, 0); a.gm = false; } const ver = !r || !!r.err; for (const id of a.ocultaS) { const p = parte(id); if (p) p.grp.visible = ver || !(r.solidos && r.solidos[id]); } for (const c of GB.children) if (a.ocultaB.includes(c.userData.bo)) c.visible = ver || !((r.bocetos && r.bocetos[c.userData.bo]) || (r.borraBo || []).includes(c.userData.bo));
+    if (ver) return;
+    /* mover entero: la malla se arma una sola vez con lo que hay y después sólo se traslada (rehacer las booleanas en cada cuadro es lento) */
+    if (entero) { if (!a.gm) { a.gm = true; for (const id of Object.keys(r.solidos || {})) { const { geo, bordes } = S.geometria(THREE, armado(E.solidos[id])); GP.add(new THREE.Mesh(geo, matPrev)); GP.add(new THREE.LineSegments(bordes, linPrev)); } for (const id of Object.keys(r.bocetos || {})) { const b = E.bocetos[id], p = S.perfilDe(b); GP.add(new THREE.Mesh(relleno(b.pl, p), matBoH)); GP.add(new THREE.Line(lineaGeo(p.map(x => S.aMundo(b.pl, x[0], x[1])), true), linBo)); } } const D = a.o.modo === 'plano' ? a.o.D : S.mul(a.o.n, a.d); GP.position.set(D[0], D[1], D[2]); ponerGizmo(D); return; }
+    for (const sol of Object.values(r.solidos || {})) { const { geo, bordes } = S.geometria(THREE, S.armar(sol)); GP.add(new THREE.Mesh(geo, matPrev)); GP.add(new THREE.LineSegments(bordes, linPrev)); }
     for (const b of Object.values(r.bocetos || {})) { const p = S.perfilDe(b); GP.add(new THREE.Mesh(relleno(b.pl, p), matBoH)); GP.add(new THREE.Line(lineaGeo(p.map(x => S.aMundo(b.pl, x[0], x[1])), true), linBo)); } }
   /* el eje del arrastre, dibujado: una recta larga por el punto agarrado, con el color del eje del mundo */
   function pintarEje(o) { for (const n of ['eje', 'enganche']) { const v = GG.getObjectByName(n); if (v) { GG.remove(v); v.geometry.dispose(); } } if (!o || o.eje == null) { despertar(); return; }
@@ -266,35 +295,45 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     for (const b of Object.values(E.bocetos)) { if (o && /bo$/.test(o.tipo) && b.id === o.id) continue; const p = S.perfilDe(b).map(x => S.aMundo(b.pl, x[0], x[1])); p.forEach((a, i) => { V.push(a); T.push([a, p[(i + 1) % p.length]]); }); } return { V, T }; }
   function enganche(e, a) { const r = dom.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let P3 = null, dm = 10;
     /* sólo lo que se ve (nada tapado por un sólido) y que no esté en el plano del que se partió (ahí la distancia sería cero) */
-    const h = tocar(true), hp = ray.intersectObjects(GP.children.filter(c => c.isMesh), false)[0], tope = Math.min(h ? h.dist : Infinity, hp ? hp.distance : Infinity) + 1, O = ray.ray.origin, sirve = v => O.distanceTo(V3(v)) <= tope && Math.abs(S.dot(S.sub(v, a.o.point), a.o.n)) >= S.MIN;
+    const h = tocar(true), hp = ray.intersectObjects(GP.children.filter(c => c.isMesh), false)[0], tope = Math.min(h ? h.dist : Infinity, hp ? hp.distance : Infinity) + 1, O = ray.ray.origin, plano = a.o.modo === 'plano', sirve = v => O.distanceTo(V3(v)) <= tope && (plano ? Math.hypot(...S.sub(v, a.o.point)) >= S.MIN : Math.abs(S.dot(S.sub(v, a.o.point), a.o.n)) >= S.MIN);
     for (const v of a.cand.V) { const s = pantalla(v); if (s[2] > 1) continue; const d = Math.hypot(s[0] - mx, s[1] - my); if (d < dm && sirve(v)) { dm = d; P3 = v; } }
     /* una arista paralela al eje del arrastre no dice hasta dónde llegar: de esas sólo valen las puntas */
-    if (!P3) { dm = 7; for (const [p, q] of a.cand.T) { const u = S.norm(S.sub(q, p)); if (Math.abs(S.dot(u, a.o.n)) > .999) continue; const c = cercaTramo(p, q, mx, my); if (c && c.dist < dm && sirve(c.p)) { dm = c.dist; P3 = c.p; } } }
+    if (!P3) { dm = 7; for (const [p, q] of a.cand.T) { const u = S.norm(S.sub(q, p)); if (!plano && Math.abs(S.dot(u, a.o.n)) > .999) continue; const c = cercaTramo(p, q, mx, my); if (c && c.dist < dm && sirve(c.p)) { dm = c.dist; P3 = c.p; } } }
     return P3; }
   function iniciarArrastre(e, o) { arr = { o, d: 0, d0: null, ctl: visor.controls.enabled, cand: candidatos(o), ocultaS: [], ocultaB: [] }; const b = o.tipo === 'bo' ? E.bocetos[o.id] : null;
     if (o.tipo === 'cara' || o.tipo === 'mvsol' || o.tipo === 'segsol') arr.ocultaS.push(o.id); if (b && b.host && b.sobre) arr.ocultaS.push(b.host); if (o.tipo === 'mvbo' || o.tipo === 'segbo') arr.ocultaB.push(o.id); if (o.tipo === 'mvsol') for (const x of Object.values(E.bocetos)) if (x.host === o.id) arr.ocultaB.push(x.id);
-    visor.controls.enabled = false; tecleo = ''; ultimo = null; pintarResalte(null); pintarSeg(null); pintarEje(o); try { dom.setPointerCapture(e.pointerId); } catch (_) {} moverArrastre(e); }
-  function soltarArrastre(confirmar) { if (!arr) return; const a = arr; arr = null; visor.controls.enabled = a.ctl; previa(null, a); pintarEje(null);
+    visor.controls.enabled = false; tecleo = ''; ultimo = null; pintarResalte(null); pintarSeg(null); pintarEje(o.modo === 'plano' ? null : o); try { dom.setPointerCapture(e.pointerId); } catch (_) {} moverArrastre(e); }
+  function soltarArrastre(confirmar) { if (!arr) return; const a = arr; arr = null; visor.controls.enabled = a.ctl; previa(null, a); pintarEje(null); marcarEnganche(null); ponerGizmo();
     if (confirmar && Math.abs(a.d) >= S.MIN) { if (!empujarYa(a.o, a.d)) despertar(); } else despertar(); verMedida(); }
-  let ultMov = null;
-  function moverArrastre(e, forzar) { if (!arr) return; ultMov = e; setRay(e); const a = arr; let d; const P3 = a.d0 === null ? null : enganche(e, a);
-    if (P3) d = S.dot(S.sub(P3, a.o.point), a.o.n);   /* apoyado en un vértice o una arista: ese punto manda, sin redondear */
-    else { /* punto del eje más cercano al rayo del mouse */
-      const o = V3(a.o.point), n = V3(a.o.n), w = o.clone().sub(ray.ray.origin), b = n.dot(ray.ray.direction), den = 1 - b * b; if (den < 1e-6) return;
-      d = (b * w.dot(ray.ray.direction) - w.dot(n)) / den - a.d0; if (a.d0 === null) { a.d0 = d; d = 0; } d = red(d); }
-    marcarEnganche(P3 && Math.abs(d) >= S.MIN ? P3 : null); if (d === a.d && !forzar) { despertar(); return; } a.d = d; const r = Math.abs(d) >= S.MIN ? calcular(a.o, d) : null;
-    if (r && r.err) { msg(r.err); return; } previa(r, a); despertar(); verMedida(); }
+  function moverArrastre(e) { if (!arr) return; setRay(e); const a = arr, o = a.o; let d;
+    if (o.modo === 'plano') { /* dos ejes a la vez: el punto del rayo sobre el plano que pasa por el punto de agarre */
+      const n = V3(o.pn), den = ray.ray.direction.dot(n); if (Math.abs(den) < 1e-4) return; const t = V3(o.point).sub(ray.ray.origin).dot(n) / den; if (t < 0) return; const Q = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t).toArray();
+      if (a.d0 === null) { a.d0 = Q; return; } let D; const P3 = o.agarre ? enganche(e, a) : null;
+      if (P3) { D = S.sub(P3, o.point); D = S.sub(D, S.mul(o.pn, S.dot(D, o.pn))); } /* el punto de agarre va al vértice o la arista en que se apoya el cursor (sin salirse del plano) */
+      else { const w = S.sub(Q, a.d0); D = S.add(S.mul(EJES[o.e[0]], red(S.dot(w, EJES[o.e[0]]))), S.mul(EJES[o.e[1]], red(S.dot(w, EJES[o.e[1]])))); }
+      marcarEnganche(P3 || null); d = Math.hypot(D[0], D[1], D[2]); if (a.d === d && S.dot(D, o.D) === d * d) { despertar(); return; } o.D = D; }
+    else { const P3 = a.d0 === null ? null : enganche(e, a);
+      if (P3 && /^mv/.test(o.tipo)) { /* mover por un eje: el objeto queda apoyado contra el punto, del lado que esté más cerca de donde va el mouse */
+        const m = o.tipo === 'mvsol' ? S.medidas(armado(E.solidos[o.id])) : null, t = S.dot(P3, o.n), cands = m ? [t - S.dot(m.lo, o.n), t - S.dot(m.hi, o.n)] : [t - S.dot(o.point, o.n)], libre = ejeLibre(a); d = cands.sort((x, y) => Math.abs(x - libre) - Math.abs(y - libre))[0]; }
+      else if (P3) d = S.dot(S.sub(P3, o.point), o.n);   /* estirar: el punto manda, sin redondear */
+      else { d = ejeLibre(a); if (d === null) return; d = red(d); }
+      marcarEnganche(P3 && Math.abs(d) >= S.MIN ? P3 : null); if (d === a.d) { despertar(); return; } }
+    a.d = d; const r = Math.abs(d) >= S.MIN ? calcular(o, d) : null; if (r && r.err) { msg(r.err); return; } previa(r, a); if (!r) ponerGizmo(); despertar(); verMedida(); }
+  /* cuánto se movió el mouse a lo largo del eje del arrastre (el punto del eje más cercano al rayo); la primera vez fija el cero */
+  function ejeLibre(a) { const o = V3(a.o.point), n = V3(a.o.n), w = o.clone().sub(ray.ray.origin), b = n.dot(ray.ray.direction), den = 1 - b * b; if (den < 1e-6) return a.d0 === null ? null : a.d;
+    const raw = (b * w.dot(ray.ray.direction) - w.dot(n)) / den; if (a.d0 === null) { a.d0 = raw; return 0; } return raw - a.d0; }
+  /* el sólido que se va a mover, con el contorno resaltado */
+  function pintarContorno(id, forzar) { const v = GG.getObjectByName('contorno'); if (v) { if (v.userData.de === id && !forzar) return; GG.remove(v); v.geometry.dispose(); } const p = id && parte(id); if (p && p.opt.bordes) { const l = new THREE.LineSegments(p.opt.bordes.clone(), new THREE.LineBasicMaterial({ color: new THREE.Color(acc()), depthTest: false, transparent: true })); l.name = 'contorno'; l.userData.de = id; l.renderOrder = 2001; GG.add(l); } despertar(); }
   /* el segmento que se va a mover, resaltado */
   function pintarSeg(o) { const v = GG.getObjectByName('seg'); if (v) { GG.remove(v); v.geometry.dispose(); } if (o && o.seg) { const l = new THREE.Line(lineaGeo([o.seg.a, o.seg.b]), new THREE.LineBasicMaterial({ color: new THREE.Color(acc()), depthTest: false, transparent: true, linewidth: 3 })); l.name = 'seg'; l.renderOrder = 2001; GG.add(l); } despertar(); }
-  /* Tab: el eje del movimiento (X → Y → Z), o el plano en que se dibuja cuando no es sobre una cara (piso → frente → costado) */
-  let ejeMov = 0, ejeDib = 1;
+  /* Tab: el plano en que se dibuja cuando no es sobre una cara (piso → frente → costado). Para mover ya no se usa: está el gizmo. */
+  let ejeDib = 1;
   const PLANO_N = { 1: 'el piso', 2: 'un plano vertical de frente (X–altura)', 0: 'un plano vertical de costado (Z–altura)' };
   function tab() {
-    if (tool === 'mover') { ejeMov = (ejeMov + 1) % 3; if (arr) { arr.o.n = EJES[ejeMov]; arr.o.eje = ejeMov; arr.d0 = null; arr.d = 0; previa(null, arr); pintarEje(arr.o); if (ultMov) moverArrastre(ultMov, true); } estadoEje(); msg('Eje de movimiento: ' + EJE_N[ejeMov]); return; }
     if (tool === 'linea' || tool === 'rect' || tool === 'circulo') { if (dib && dib.host) { msg('Sobre una cara, el plano es el de la cara.'); return; } if (dib && dib.pts.length > 1) { msg('El plano se elige antes del segundo punto.'); return; }
       ejeDib = { 1: 2, 2: 0, 0: 1 }[ejeDib]; if (dib) { const P0 = S.aMundo(dib.pl, dib.pts[0][0], dib.pts[0][1]); dib.pl = S.plano(P0, EJES[ejeDib]); const c = S.aPlano(dib.pl, P0); dib.pts = [[c[0], c[1]]]; dib.fijo = true; dib.host = null; dib.sobre = null; cur = null; pintarGuia(); }
       estadoEje(); msg('Se dibuja en ' + PLANO_N[ejeDib] + '.'); } }
-  function estadoEje() { const el = q('modEje'); if (!el) return; el.textContent = tool === 'mover' ? `Eje: ${EJE_N[ejeMov]} · Tab lo cambia` : (tool === 'linea' || tool === 'rect' || tool === 'circulo') ? `Fuera de una cara se dibuja en ${PLANO_N[ejeDib]} · Tab lo cambia` : ''; }
+  function estadoEje() { const el = q('modEje'); if (!el) return; if (tool === 'mover') { hintMv(); return; } el.textContent = (tool === 'linea' || tool === 'rect' || tool === 'circulo') ? `Fuera de una cara se dibuja en ${PLANO_N[ejeDib]} · Tab lo cambia` : ''; }
   /* booleanas: se elige la operación, después el sólido que queda y después el otro */
   let boolOp = '', boolA = null;
   const BOOL_N = { union: 'Unir', resta: 'Restar', inter: 'Intersecar' };
@@ -310,17 +349,17 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   let down = null, ctrlSolo = false;   /* ctrlSolo: se apretó Ctrl y todavía nada más (al soltarlo así, cambia el modo +) */
   dom.addEventListener('pointerdown', e => { if (e.button !== 0) return; down = [e.clientX, e.clientY]; ultE = e; ctrlSolo = false; if (P.hidden) return;
     if (tool === 'empujar') { setRay(e); const o = objetivo(); if (!o) return; if (o.tipo === 'cara' && (mas || e.ctrlKey)) { const c = S.cara(E.solidos[o.id], o.tag); if (c && c.plana) o.mas = true; else msg('El modo + no anda sobre caras curvas: muevo la cara.'); } iniciarArrastre(e, o); }
-    else if (tool === 'mover') { setRay(e); const o = objetivoMover(e); if (!o) return; o.n = EJES[ejeMov]; o.eje = ejeMov; iniciarArrastre(e, o); } }, true);
+    else if (tool === 'mover') { setRay(e); const o = operacionMover(e); if (o) iniciarArrastre(e, o); } }, true);
   dom.addEventListener('pointermove', e => { ultE = e; if (arr) { moverArrastre(e); return; } if (!tool || P.hidden) return; setRay(e);
     if (tool === 'empujar') { const o = objetivo(); pintarResalte(o ? { tipo: o.tipo, id: o.id, tag: o.tag } : null); return; }
-    if (tool === 'mover') { const o = objetivoMover(e); pintarSeg(o); pintarResalte(o && o.tipo === 'mvbo' ? { tipo: 'bo', id: o.id } : null); if (o) pintarEje({ point: o.point, n: EJES[ejeMov], eje: ejeMov }); else pintarEje(null); return; }
+    if (tool === 'mover') { const k = tocarGizmo(), o = k ? null : objetoBajo(); dom.style.cursor = k ? 'move' : o ? 'pointer' : ''; marcarEnganche(o && selMv && o.id === selMv.id ? agarre(e, o) : null); if (!selMv) pintarContorno(o && o.tipo === 'mvsol' ? o.id : null); despertar(); return; }
     if (tool === 'bool') return;
     if (dib) { ajustarPlano(); const c = puntoCursor(e, dib.pl, dib.pts[dib.pts.length - 1]); if (c) cur = { pl: dib.pl, host: dib.host, sobre: dib.sobre, ...c }; }
     else { const b = planoBajo(), c = puntoCursor(e, b.pl, null); cur = c ? { ...b, ...c } : null; }
     /* la cara sobre la que se está dibujando queda teñida: se ve en qué plano cae el perfil */
     pintarResalte(cur && cur.host ? { tipo: 'cara', id: cur.host, tag: cur.sobre } : null); pintarGuia(); verMedida(); });
   const arriba = e => { if (arr) { soltarArrastre(e.type === 'pointerup'); down = null; return; } if (!down) return; const movido = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5; down = null; if (movido || e.button !== 0 || !tool || P.hidden) return;
-    if (tool === 'linea' || tool === 'rect' || tool === 'circulo') clicDibujo(e); else if (tool === 'bool') clicBool(e); };
+    if (tool === 'linea' || tool === 'rect' || tool === 'circulo') clicDibujo(e); else if (tool === 'bool') clicBool(e); else if (tool === 'mover') { setRay(e); if (!tocarGizmo()) elegirMv(objetoBajo()); } };
   dom.addEventListener('pointerup', arriba); dom.addEventListener('pointercancel', arriba);
   dom.addEventListener('dblclick', () => { if (tool === 'linea' && dib) cerrarLinea(); });
   dom.addEventListener('pointerleave', () => { if (!arr) { lbl.hidden = true; } });
@@ -335,7 +374,8 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
       if (/^[0-9.,\-]$/.test(k) || ((k === 'x' || k === 'X' || k === ';' || k === ' ') && tecleo && tool === 'rect')) { come(); tecleo += k === ' ' ? 'x' : k; verMedida(); return; }
       if (k === 'Backspace') { come(); if (tecleo) tecleo = tecleo.slice(0, -1); else if (dib && tool === 'linea' && dib.pts.length > 1) dib.pts.pop(); pintarGuia(); verMedida(); return; }
       if (k === 'Enter') { come(); if (tecleo) aplicarMedida(); else if (tool === 'linea' && dib) cerrarLinea(); return; }
-      if (k === 'Escape') { come(); if (arr) soltarArrastre(false); else if (tecleo) { tecleo = ''; verMedida(); } else if (dib) { dib = null; pintarGuia(); verMedida(); } else setTool(''); return; } }
+      if (k === 'Escape') { come(); if (arr) soltarArrastre(false); else if (tecleo) { tecleo = ''; verMedida(); } else if (dib) { dib = null; pintarGuia(); verMedida(); } else if (tool === 'mover' && selMv) elegirMv(null); else setTool(''); return; }
+      if ((k === 'Delete' || k === 'Backspace') && tool === 'mover' && selMv && !tecleo) { come(); const o = selMv; if (o.tipo === 'mvsol') borrarSolido(o.id); else cambiar(st => { delete st.bocetos[o.id]; }); return; } }
     if ((k === 'Delete' || k === 'Backspace') && !tool && visor.selected && E.solidos[visor.selected]) { come(); const id = visor.selected; visor.resetSel(); borrarSolido(id); return; }
     if (atajos && !e.repeat && !tecleo) { const t = { l: 'linea', r: 'rect', c: 'circulo', p: 'empujar', m: 'mover' }[k.toLowerCase()]; if (t && !(m3 && m3.querySelector('#edPanel:not([hidden])'))) { come(); setTool(tool === t ? '' : t); } } }, true);
 
@@ -346,7 +386,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   if (!enganchar()) { let n = 0; const t = setInterval(() => { if (enganchar() || ++n > 40) clearInterval(t); }, 250); }
   N.onChange && N.onChange(() => lista());
   setTool(''); pintarBocetos();
-  const api = { get tool() { return tool; }, setTool, deshacer, get estado() { return E; }, get abierto() { return !P.hidden; }, toggle: v => setOn(v == null ? P.hidden : v), get dibujando() { return !!dib; }, borrarSolido, get mas() { return mas; }, setMas,
+  const api = { get tool() { return tool; }, setTool, deshacer, get estado() { return E; }, get abierto() { return !P.hidden; }, toggle: v => setOn(v == null ? P.hidden : v), get dibujando() { return !!dib; }, borrarSolido, get mas() { return mas; }, setMas, get boolOp() { return boolOp; }, bool: op => setBool(op), get elegido() { return selMv ? selMv.id : null; }, gizmo: () => ({ c: centroGizmo(), k: GZ.G.scale.x, visible: GZ.G.visible }),
     /* para las pruebas y para armar cosas desde la consola */ cambiar, armado };
   visor.modelar = api; window.__modelar = api; return api;
 }

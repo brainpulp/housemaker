@@ -41,6 +41,9 @@ export const ICONS={
 "rect": "<rect x=\"4\" y=\"6\" width=\"16\" height=\"12\" rx=\"0.5\"/>",
 "circulo": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 12h8\"/>",
 "empujar": "<path d=\"M4 20l4-3h12l-4 3z\"/><path d=\"M8 17V9h12v8\"/><path d=\"M4 20v-8l4-3\"/><path d=\"M14 6V1\"/><path d=\"m11.5 3.5 2.5-2.5 2.5 2.5\"/>",
+"unir": "<path d=\"M4 4h10v6h6v10H10v-6H4z\"/>",
+"restar": "<path d=\"M4 4h10v6h-4v4H4z\"/><path d=\"M14 10h6v10H10v-6\" stroke-dasharray=\"2 2.5\"/>",
+"inter": "<path d=\"M4 4h10v10H4z\" stroke-dasharray=\"2 2.5\"/><path d=\"M10 10h10v10H10z\" stroke-dasharray=\"2 2.5\"/><path d=\"M10 10h4v4h-4z\" fill=\"currentColor\"/>",
 "estirar": "<path d=\"M3 18l4.5-3H21l-4.5 3z\"/><path d=\"M12 16V4\"/><path d=\"m8.5 7.5 3.5-3.5 3.5 3.5\"/>",
 "corte": "<path d=\"M4 13v4l8 4 8-4v-4\"/><path d=\"M12 17v4\"/><path d=\"M4 13l8 4 8-4-8-4z\"/><path d=\"M4 13V8l8-4 8 4v5\" stroke-dasharray=\"2 2.2\"/>"
 };

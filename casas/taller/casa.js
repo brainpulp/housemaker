@@ -29,15 +29,15 @@ function build() {
     <h3>Cómo se usa</h3><ul><li><b>Línea (L)</b>, <b>Rectángulo (R)</b> y <b>Círculo (C)</b> dibujan sobre el piso o sobre la cara plana que tengas debajo del cursor. El perfil cerrado queda como un boceto azul.</li>
     <li><b>Estirar (P)</b>: arrastrá el boceto para darle volumen. Si el boceto está sobre un sólido, hacia afuera le suma material y hacia adentro le hace un hueco. Arrastrando una cara de un sólido, la movés.</li>
     <li><b>Enganche</b>: al estirar o mover, si apoyás el cursor en un vértice o una arista de cualquier cosa que esté a la vista, llega justo hasta ahí (cruz violeta).</li>
-    <li><b>Mover (M)</b>: arrastrá un sólido, un boceto o un segmento (una arista o un lado del perfil). Va derecho por un eje; <b>Tab</b> cambia entre X, altura y Z. Un segmento sólo se mueve dentro del plano de su perfil.</li>
+    <li><b>Mover (M)</b>: tocá un sólido (o un boceto) para elegirlo y aparece el gizmo. Cada flecha lo mueve por un eje (x roja, alto verde, y de planta azul); cada cuadradito amarillo, en dos ejes a la vez. Arrastrando el cuerpo se mueve sobre el piso, y si lo agarrás de una esquina o una arista (cruz violeta) lo podés apoyar justo en un vértice o una arista de otra cosa. Esc lo suelta.</li>
     <li><b>Tab al dibujar</b>: fuera de una cara, cambia el plano: piso, vertical de frente o vertical de costado.</li>
-    <li><b>Unir, Restar, Intersecar</b>: elegís la operación, tocás el sólido que queda y después el otro.</li>
+    <li><b>Unir, Restar, Intersecar</b> (en el panel y en la barra, debajo de Estirar): elegís la operación, tocás el sólido que queda y después el otro.</li>
     <li><b>Modo + (tocá Ctrl)</b>: con Estirar, la cara no se mueve: se le agrega una sección nueva con su mismo contorno. Se apaga tocando Ctrl otra vez.</li>
     <li><b>Dibujar sobre una cara</b>: la cara sobre la que va a caer el perfil se tiñe. Si arrancás en una arista, el perfil cae en la cara hacia la que movés el cursor.</li>
     <li><b>Medida exacta</b>: escribí el número (en cm) y Enter. En la línea fija el largo del tramo en curso; en el rectángulo, «120x60»; en el círculo, el radio; después de empujar, corrige la distancia.</li>
     <li><b>Ajuste</b> (en el panel Modelar): a cuánto se redondea lo que marcás con el mouse. El cursor se pega a las esquinas que ya existen y, en la línea, a los ejes del plano (rojo y verde).</li>
     <li><b>Esc</b> cancela lo que estás dibujando; <b>Ctrl/⌘ Z</b> deshace; con «Seleccionar», <b>Supr</b> borra el sólido elegido.</li></ul>
-    <h3>Lo que todavía no hace</h3><ul><li>Girar o copiar un sólido, y moverlo libre (hoy va por un eje).</li><li>Arcos, elipses, splines, ranuras, redondeos y restricciones en los bocetos; dibujar sobre caras curvas; perfiles con agujeros adentro.</li><li>Llevar un sólido a una casa.</li></ul>` };
+    <h3>Lo que todavía no hace</h3><ul><li>Girar o copiar un sólido; mover sus caras o segmentos con Mover (las caras se mueven con Estirar).</li><li>Arcos, elipses, splines, ranuras, redondeos y restricciones en los bocetos; dibujar sobre caras curvas; perfiles con agujeros adentro.</li><li>Llevar un sólido a una casa.</li></ul>` };
   const spec = `<span>v<b>${M.META.version}</b> · ${M.META.fecha}</span><span>${n} ${n === 1 ? 'sólido' : 'sólidos'}</span><span>${b} ${b === 1 ? 'boceto' : 'bocetos'}</span><span>medidas en cm</span>`;
   return { parts: [], panes, spec, joints: [], steps: [], defaultView: 'iso',
     selExtra: pp => `<div class="renrow"><button class="btn" data-hide="${pp.id}">Ocultar pieza</button><button class="btn" data-showall>Mostrar todo</button></div>` + N.editorHTML(pp.id),

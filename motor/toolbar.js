@@ -52,14 +52,17 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
     linea:{ic:'linea',n:'Línea',k:'L',d:'Dibujá un perfil punto por punto, sobre el piso o sobre una cara. Volvé al primer punto para cerrarlo. Un número y Enter fija el largo del tramo.',run:()=>MO().setTool('linea')},
     rect:{ic:'rect',n:'Rectángulo',k:'R',d:'Una esquina y la opuesta. Después del primer clic, «120x60» y Enter.',run:()=>MO().setTool('rect')},
     circulo:{ic:'circulo',n:'Círculo',k:'C',d:'El centro y un punto del borde. Después del primer clic, el radio y Enter.',run:()=>MO().setTool('circulo')},
+    unir:{ic:'unir',n:'Unir',d:'Junta dos sólidos en uno: tocá el que queda y después el otro.',run:()=>MO().bool('union')},
+    restar:{ic:'restar',n:'Restar',d:'Le saca a un sólido lo que ocupa otro: tocá el que queda y después el que corta.',run:()=>MO().bool('resta')},
+    inter:{ic:'inter',n:'Intersecar',d:'Deja sólo lo que dos sólidos comparten: tocá uno y después el otro.',run:()=>MO().bool('inter')},
     empujar:{ic:'empujar',n:'Empujar / tirar',k:'P',d:'Arrastrá un boceto para darle volumen o una cara de un sólido para moverla. Ctrl: modo +, agrega una sección nueva. Después de soltar, la medida exacta y Enter.',run:()=>MO().setTool('empujar')},
   };
   const CAM=initCaminar(visor,{activo:()=>!M3.hidden});CAM.alPrender=()=>{ALL.forEach(close);closeFly&&closeFly();};CAM.alCambiar=()=>sync();
   /* la barra: herramientas sueltas y grupos con subcomandos; los paneles (vistas, cortes, capas, variantes) al final */
   /* Maxi 3/12: a la izquierda sólo las herramientas de trabajo; escenas, cámara y luz, capas, variantes y análisis van arriba (barra #topBar) */
   const BAR=[['nav'],['caminar'],'|',['sel'],'filtros',['mover','ab'],['estirar'],'|',['medir'],['marcar'],'corte','|','equip','luces','personas','|',['undo']];
-  if(soloMO()){T.estirar.k='P';T.estirar.d='Arrastrá un boceto para darle volumen o una cara de un sólido para moverla. Ctrl: modo +, agrega una sección nueva. Si el cursor se apoya en un vértice o una arista, llega justo hasta ahí. Después de soltar, la medida exacta y Enter.';T.mover.d='Arrastrá un sólido, un boceto o un segmento: va derecho por un eje, y Tab cambia entre X, altura y Z.';}
-  if(MO()){const i=BAR.indexOf('|');BAR.splice(i+1,0,['linea'],['rect'],['circulo'],'|');}
+  if(soloMO()){T.estirar.k='P';T.estirar.d='Arrastrá un boceto para darle volumen o una cara de un sólido para moverla. Ctrl: modo +, agrega una sección nueva. Si el cursor se apoya en un vértice o una arista, llega justo hasta ahí. Después de soltar, la medida exacta y Enter.';T.mover.d='Arrastrá un sólido y se mueve entero, derecho por un eje: Tab cambia entre X, altura y Z. Agarrado de una esquina, se engancha a vértices y aristas de lo demás.';}
+  if(MO()){const i=BAR.indexOf('|');BAR.splice(i+1,0,['linea'],['rect'],['circulo'],'|');const j=BAR.findIndex(g=>Array.isArray(g)&&g.includes('estirar'));BAR.splice(j+1,0,['unir','restar','inter']);}
   addEventListener('hm:modelar',()=>{ALL.forEach(close);CAM.set(false);if(visor.equip&&visor.equip.open)visor.equip.toggle();});
   const PANELS={filtros:{ic:'filtro',n:'Filtros de selección',d:'Qué toma el toque: objeto entero, vértice, arista o cara. Después se suman otros filtros.'},
     vistas:{ic:'video',n:'Vistas',d:'Perspectiva o paralela, lente (ojo de pez, gran angular, normal, tele) y vistas fijas, de ambientes y guardadas.'},
@@ -314,8 +317,8 @@ export function initToolbar(stage,visor,{vistas,zonas=[]}={}){
   const st=document.createElement('span');st.id='stTool';bb.prepend(st);
   {const f=$('fps');if(f)bb.appendChild(f);const q=$('quick');if(q)q.style.display='none';}
   const HINT={nav:'Arrastrá para orbitar, botón derecho para desplazar, rueda para acercarte al cursor. W A S D Q E para moverte; W tocada: caminar hasta donde hagas clic.',caminar:T.caminar.d,
-    sel:'Tocá una pieza para ver su ficha.',mover:T.mover.d,ab:T.ab.d,estirar:T.estirar.d,medir:T.medir.d,senalar:T.senalar.d,marcar:T.marcar.d,linea:T.linea.d,rect:T.rect.d,circulo:T.circulo.d,empujar:T.empujar.d};
-  function active(){const on=id=>isOpen(id);if(MO()&&MO().tool){if(CAM.on||ALL.some(isOpen))MO().setTool('');else return {empujar:'estirar'}[MO().tool]||MO().tool;}if(CAM.on&&ALL.some(isOpen))CAM.set(false);if(CAM.on)return 'caminar';if(on('medirTg'))return 'medir';if(on('senalarTg'))return 'senalar';if(on('marcarTg'))return 'marcar';
+    sel:'Tocá una pieza para ver su ficha.',mover:T.mover.d,ab:T.ab.d,estirar:T.estirar.d,medir:T.medir.d,senalar:T.senalar.d,marcar:T.marcar.d,linea:T.linea.d,rect:T.rect.d,circulo:T.circulo.d,empujar:T.empujar.d,unir:T.unir.d,restar:T.restar.d,inter:T.inter.d};
+  function active(){const on=id=>isOpen(id);if(MO()&&MO().tool){if(CAM.on||ALL.some(isOpen))MO().setTool('');else return MO().tool==='bool'?({union:'unir',resta:'restar',inter:'inter'}[MO().boolOp]||'unir'):({empujar:'estirar'}[MO().tool]||MO().tool);}if(CAM.on&&ALL.some(isOpen))CAM.set(false);if(CAM.on)return 'caminar';if(on('medirTg'))return 'medir';if(on('senalarTg'))return 'senalar';if(on('marcarTg'))return 'marcar';
     if(on('editarTg')){const p=document.querySelector('#edPanel [data-tool][aria-pressed=true]');const t=p?p.dataset.tool:'';return ({'':'sel',mover:'mover',estirar:'estirar',ab:'ab'})[t]||'sel';}return 'nav';}
   function sync(){const a=active();
     const g=group(a);if(g&&g.length>1&&cur[g[0]]!==a)setSub(g,a);
