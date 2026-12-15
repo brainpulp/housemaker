@@ -167,6 +167,24 @@ console.log('malla cerrada y aristas');
     ok(!r.err && [...new Set(S.armar(r.sol).map(p => p.tag))].some(t => /\|o\|\d+\|q$/.test(t)), 'la pared curva de adentro va marcada como curva (sin líneas de facetas)');
     const top = S.plano([0, 40, 0], [0, 1, 0]), comp = { id: 'SO-03', feats: [cj.feats[0], { id: 'f2', op: 'suma', pl: top, circ: { c: [50, 30], r: 15 }, a: 0, b: 30, sobre: 'f1|b' }, { id: 'f3', op: 'resta', pl: top, perfil: [[5, 5], [25, 5], [25, 25], [5, 25]], a: -10, b: 0, sobre: 'f1|b' }] };
     r = S.vaciar(comp, ['f1|a'], 2); ok(!r.err && V(r.sol) > 30000 && V(r.sol) < 60000, 'caja con un cilindro encima y un hueco, abierta por abajo', r.err || String(V(r.sol)));
+    console.log('\nredondear y achaflanar (OpenCascade)'); const k5 = 25 * (1 - Math.PI / 4), casi = (a, b, e) => Math.abs(a - b) <= e;
+    let f = S.redondearN(cj, [100, 40, 0], [100, 40, -60], 5); ok(!f.err && casi(V(f.sol), 240000 - k5 * 60, 2), 'una arista, radio 5', f.err || String(V(f.sol)));
+    f = S.redondearN(f.sol, [0, 40, 0], [100, 40, 0], 5); f = S.redondearN(f.sol, [100, 0, 0], [100, 40, 0], 5); const e3 = 240000 - k5 * (60 + 100 + 40 - 15) - 125 * (1 - Math.PI / 6);
+    ok(!f.err && casi(V(f.sol), e3, 4), 'tres aristas que se juntan: la esquina queda esférica (volumen del sólido exacto)', f.err || `${V(f.sol)} / ${e3}`);
+    ok(f.sol.feats.length === 1 && f.sol.feats[0].red.lista.length === 3, 'las tres van juntas en una sola envoltura');
+    const tg = [...new Set(S.armar(f.sol).map(p => p.tag))]; ok(tg.filter(t => /\|o\|\d+\|q$/.test(t)).length === 4 && tg.includes('f1/f1|b'), 'cuatro caras nuevas curvas (tres redondeos y el casquete) y las planas conservan su tag', tg.join(' '));
+    ok(S.aristasRed(f.sol).length === 3 && S.aristasRed(f.sol).every(x => x.segs.length === 1), 'cada redondeo sabe cuál era su arista (para elegirlo)');
+    let g = S.editarRed(f.sol, 0, 10); ok(!g.err && V(g.sol) < V(f.sol) - 100 && g.sol.feats[0].red.lista[0].r === 10 && g.sol.feats[0].red.lista[1].r === 5, 'cambiarle el radio a uno solo');
+    g = S.quitarRed(f.sol, 1); ok(!g.err && g.sol.feats[0].red.lista.length === 2 && V(g.sol) > V(f.sol), 'sacar uno'); g = S.quitarRed(S.quitarRed(g.sol, 0).sol, 0); ok(!g.err && !g.sol.feats[0].sol && cerca(V(g.sol), 240000), 'sacar todos lo deja como era, sin envoltura');
+    ok(!!S.redondearN(cj, [100, 40, 0], [100, 40, -60], 45).err, 'un radio que no entra: error');
+    const ele = { id: 'SO-04', feats: [{ id: 'f1', op: 'base', pl, perfil: [[0, 0], [60, 0], [60, 20], [20, 20], [20, 50], [0, 50]], a: 0, b: 30 }] };
+    g = S.redondearN(ele, [20, 0, -20], [20, 30, -20], 4); ok(!g.err && casi(V(g.sol), V(ele) + (16 - Math.PI * 4) * 30, 1), 'un rincón (arista entrante): agrega material', g.err || String(V(g.sol)));
+    const bt = S.aristasDe(S.armar(cil)).find(([a, b]) => Math.abs(a[1] - 50) < 1e-6 && Math.abs(b[1] - 50) < 1e-6); g = S.redondearN(cil, bt[0], bt[1], 5); ok(!g.err && V(g.sol) < Math.PI * 400 * 50 - 300, 'el borde redondo de un cilindro, tocando uno de sus tramos', g.err || String(V(g.sol)));
+    g = S.redondearN(cj, [100, 0, 0], [100, 40, 0], 5, true); ok(!g.err && cerca(V(g.sol), 240000 - 12.5 * 40), 'un chaflán: volumen exacto', g.err || String(V(g.sol)));
+    { const c2 = S.cara(f.sol, 'f1/f1|s|3'), em = c2 && S.empujar(f.sol, 'f1/f1|s|3', c2.n, 20); ok(em && !em.err && cerca(S.medidas(S.armar(em.sol)).x, 120), 'estirar una cara de un sólido redondeado: los redondeos se rehacen'); }
+    let h = S.vaciar(cj, ['f1|b'], 2), hr = S.redondearN(h.sol, [100, 0, 0], [100, 40, 0], 6); ok(!hr.err && hr.sol.feats[0].vac && hr.sol.feats[0].sol.feats[0].red && V(hr.sol) < 35712, 'redondear un vaciado: el redondeo va adentro, así la pared queda pareja', hr.err || String(V(hr.sol)));
+    const hq = S.quitarRed(hr.sol, 0); ok(!hq.err && cerca(V(hq.sol), 35712) && hq.sol.feats[0].vac.abre[0] === 'f1|b', 'y sacarlo deja el vaciado como estaba');
+    const rv = S.vaciar(S.redondearN(cj, [100, 0, 0], [100, 40, 0], 6).sol, ['f1/f1|b'], 2); ok(!rv.err && casi(V(rv.sol), V(hr.sol), 1), 'redondear y después vaciar da lo mismo');
     S.usarNucleo(null); ok(cerca(V(r2.sol), 240000), 'sin el núcleo, lo vaciado se ve macizo (no se rompe)'); console.warn = aviso; } }
 
 console.log(mal ? `\n${mal} prueba(s) MAL` : '\ntodo bien'); process.exit(mal ? 1 : 0);

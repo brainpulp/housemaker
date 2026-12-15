@@ -7,6 +7,7 @@ const b = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: p
 const p = await b.newPage({ viewport: { width: 1300, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push('PE ' + e.message + ' @ ' + String(e.stack).split('\n').slice(1, 4).join(' < '))); p.on('console', m => { if (m.type() === 'error' && !/TUNNEL|fonts|favicon|404|ERR_/.test(m.text())) errs.push('C ' + m.text().slice(0, 300)); });
 await p.goto(process.env.URL || 'http://localhost:8765/taller/_prueba.html', { waitUntil: 'load', timeout: 120000 });
 await p.evaluate(() => { localStorage.clear(); localStorage.setItem('carhue-calidad', 'minimo'); }); await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => window.__ok3d && window.__modelar, null, { timeout: 120000 }); await p.waitForTimeout(3000);
+await p.evaluate(() => { if (window.__OCC) window.__OCC.apagado = true; });   /* hasta el paso 11 se prueba el núcleo propio, como dentro del artifact */
 let ok = true; const check = (c, t) => { console.log((c ? 'ok  ' : 'MAL ') + t); if (!c) ok = false; };
 const foto = async n => { if (OUT) { await p.waitForTimeout(700); await p.screenshot({ path: `${OUT}/modelar-${n}.png` }); } };
 const scr = P => p.evaluate(P => { const v = window.__visor, c = new v.THREE.Vector3(...P).project(v.camera), r = v.renderer.domElement.getBoundingClientRect(); return [r.left + (c.x + 1) / 2 * r.width, r.top + (1 - c.y) / 2 * r.height]; }, P);
@@ -145,6 +146,7 @@ await p.waitForTimeout(900); await p.reload({ waitUntil: 'load' }); await p.wait
 if (await p.evaluate(() => !!window.__OCC)) {
   await p.evaluate(() => { const v = window.__visor; v.camera.position.set(330, 300, 330); v.controls.target.set(50, 20, -30); v.controls.update(); window.__modelar.cambiar(E => { E.solidos['SO-09'] = { id: 'SO-09', nombre: 'SO-09', feats: [{ id: 'f1', op: 'base', pl: { o: [0, 0, 0], n: [0, 1, 0], u: [1, 0, 0] }, perfil: [[150, 0], [210, 0], [210, 60], [150, 60]], a: 0, b: 30 }] }; }); window.__despertar && window.__despertar(); }); await p.waitForTimeout(600);
   s = await st(); check(s.sol['SO-09'] && s.sol['SO-09'].vol === 108000, 'caja de prueba: ' + JSON.stringify(s.sol['SO-09']));
+  await p.evaluate(() => { window.__OCC.apagado = false; });
   await herr('vaciar'); await p.waitForFunction(() => window.__modelar.nucleo.listo, null, { timeout: 120000 }); await p.waitForTimeout(500); check(true, 'el núcleo OpenCascade cargó');
   await p.evaluate(() => { document.querySelector('#modRadio').value = '2'; document.querySelector('#modRadio').dispatchEvent(new Event('change')); });
   const V = async () => Math.round((await st()).sol['SO-09'].vol);
@@ -158,6 +160,17 @@ if (await p.evaluate(() => !!window.__OCC)) {
   await p.evaluate(() => { const v = window.__visor; v.camera.position.set(330, 300, 330); v.controls.target.set(50, 20, -30); v.controls.update(); }); await p.waitForTimeout(400);
   await herr('vaciar'); await clic([210, 2, -30]); check(await V() === 108000, 'tocar el borde de la última cara abierta lo deja macizo → ' + await V());
   await clic([180, 30, -30]); await p.keyboard.press('Delete'); await p.waitForTimeout(400); check(await V() === 108000 && !(await p.evaluate(() => window.__modelar.estado.solidos['SO-09'].feats[0].vac)), 'Supr saca el vaciado');
+  /* 12. redondear con el segundo núcleo: tres aristas que se juntan en una esquina, y la esquina queda esférica (Maxi 15/12/2026) */
+  await herr('redondear'); await p.evaluate(() => { document.querySelector('#modRadio').value = '5'; document.querySelector('#modRadio').dispatchEvent(new Event('change')); });
+  const k5 = 25 * (1 - Math.PI / 4), Vf = async () => (await st()).sol['SO-09'].vol, red = () => p.evaluate(() => { const f = window.__modelar.estado.solidos['SO-09'].feats[0]; return f.red ? f.red.lista.length : 0; });
+  await clic([180, 30, 0]); check(await red() === 1 && Math.abs(await Vf() - (108000 - k5 * 60)) < 3, 'una arista: ' + await Vf());
+  await clic([210, 30, -30]); await clic([210, 15, 0]); const v3 = await Vf(), esp3 = 108000 - k5 * (60 + 60 + 30 - 15) - 125 * (1 - Math.PI / 6);
+  check(await red() === 3 && Math.abs(v3 - esp3) < 4, `tres aristas con su esquina esférica: ${v3.toFixed(1)} (exacto ${esp3.toFixed(1)})`); await foto(12);
+  await clic([208.54, 15, -1.46]); check(/Elegido un redondeo/.test(await p.textContent('#modEje')), 'tocar un redondeo ya hecho lo elige: ' + (await p.textContent('#modEje')).slice(0, 40));
+  for (const k of ['8', 'Enter']) await p.keyboard.press(k); await p.waitForTimeout(500); const lista = await p.evaluate(() => window.__modelar.estado.solidos['SO-09'].feats[0].red.lista.map(x => x.r));
+  check(lista.filter(r => r === 8).length === 1 && lista.filter(r => r === 5).length === 2 && await Vf() < v3 - 20, '8 + Enter le cambia el radio sólo a ese: ' + lista.join(' '));
+  await p.keyboard.press('Delete'); await p.waitForTimeout(500); check(await red() === 2 && await Vf() > v3, 'Supr saca ese y los otros dos quedan');
+  await herr('chaflan'); await p.evaluate(() => { document.querySelector('#modRadio').value = '3'; document.querySelector('#modRadio').dispatchEvent(new Event('change')); }); await clic([150, 15, 0]); await p.waitForTimeout(300); const ch = await p.evaluate(() => window.__modelar.estado.solidos['SO-09'].feats[0].red.lista.filter(x => x.ch).length); check(ch === 1, 'un chaflán en otra arista del mismo sólido'); await foto('12b');
   await herr('');
 } else console.log('--   vaciar: sin los paquetes de OpenCascade instalados, no se prueba');
 check(!errs.length, 'sin errores en la consola' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
