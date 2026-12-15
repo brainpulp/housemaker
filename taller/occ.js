@@ -15,10 +15,11 @@ export const listo = () => !!R;
 export const estado = () => ({ listo: !!R, estado: estadoTxt, motivo });
 
 /* arranca con las piezas ya traídas (lo usan las pruebas en node) */
-export async function iniciar(fabrica, replicad, binario) { const OC = await fabrica(binario ? { wasmBinary: binario } : {}); replicad.setOC(OC); R = replicad; estadoTxt = 'listo'; S.usarNucleo({ vaciar }); return true; }
+export async function iniciar(fabrica, replicad, binario) { const OC = await fabrica(binario ? { wasmBinary: binario } : {}); replicad.setOC(OC); R = replicad; estadoTxt = 'listo'; S.usarNucleo({ operar }); return true; }
 /* en el navegador: baja el núcleo (unos 7 MB comprimidos) la primera vez; después lo guarda el navegador. Nunca tira: devuelve true o false. */
 export function cargar() {
   if (promesa) return promesa;
+  if (typeof window !== 'undefined' && window.__OCC && window.__OCC.apagado) { estadoTxt = 'no'; motivo = 'apagado para la prueba'; return Promise.resolve(false); }   /* las pruebas del núcleo propio */
   const F = { ...FUENTES, ...(typeof window !== 'undefined' && window.__OCC || {}) }; estadoTxt = 'cargando';
   promesa = (async () => {
     try { const [m, rep, bin] = await Promise.all([import(F.nucleo), import(F.replicad), fetch(F.binario).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })]);
@@ -40,7 +41,7 @@ function prismaOC(f) {
   return T(R.basicFaceExtrusion(cara, T(new R.Vector(S.mul(n, alto)))));
 }
 function solidoOC(sol) { let s = null;
-  for (const f of sol.feats) { let q = f.sol ? solidoOC(f.sol) : prismaOC(f); if (f.sol && f.vac) q = vaciarOC(f, q, S.armar(f.sol));
+  for (const f of sol.feats) { let q = f.sol ? solidoOC(f.sol) : prismaOC(f); if (f.sol && (f.vac || f.red)) q = f.vac ? vaciarOC(f, q, S.armar(f.sol)) : redondearOC(f, q, S.armar(f.sol));
     s = !s ? q : T(f.op === 'resta' ? s.cut(q) : f.op === 'inter' ? s.intersect(q) : s.fuse(q)); }
   return s; }
 
@@ -56,10 +57,14 @@ function aPoligonos(shape, id, viejos, pre) {
     if (!tris.length) continue;
     const n0 = S.norm(S.cross(S.sub(tris[0][1], tris[0][0]), S.sub(tris[0][2], tris[0][0]))), w0 = S.dot(n0, tris[0][0]);
     const plana = tris.every(t => t.every(q => Math.abs(S.dot(n0, q) - w0) < 1e-4));
-    /* de qué cara nuestra es: alcanza con que el centro de alguno de sus triángulos caiga sobre un polígono viejo que mire para el mismo lado */
-    let tag = null; const paso = Math.max(1, Math.floor(tris.length / 12));
-    for (let k = 0; k < tris.length && !tag; k += paso) { const t = tris[k], c = C3(...t), nc = S.norm(S.cross(S.sub(t[1], t[0]), S.sub(t[2], t[0])));
-      for (const p of viejos) if (S.dot(p.n, nc) > 0.98 && enPoli(p, c, plana ? 1e-3 : tolC)) { tag = pre + p.tag; break; } }
+    /* de qué cara nuestra es. Una plana: alcanza con que el centro de uno de sus triángulos caiga sobre un polígono viejo que mire para el
+       mismo lado. Una curva (nuestras curvas son facetas): tienen que caer casi todos sobre la misma cara; si no, es una cara nueva
+       —un redondeo arranca tangente a la cara de al lado y sus primeros triángulos se le parecen— */
+    let tag = null; const paso = Math.max(1, Math.floor(tris.length / 16)), votos = {}; let n = 0;
+    for (let k = 0; k < tris.length; k += paso) { const t = tris[k], c = C3(...t), nc = S.norm(S.cross(S.sub(t[1], t[0]), S.sub(t[2], t[0]))); n++;
+      for (const p of viejos) if (S.dot(p.n, nc) > (plana ? 0.9999 : 0.98) && enPoli(p, c, plana ? 1e-3 : tolC)) { votos[p.tag] = (votos[p.tag] || 0) + 1; break; }
+      if (plana && Object.keys(votos).length) break; }
+    { const g = Object.entries(votos).sort((a, b) => b[1] - a[1])[0]; if (g && (plana || g[1] >= 0.9 * n)) tag = pre + g[0]; }
     if (!tag) tag = `${id}|o|${nro}` + (plana ? '' : '|q');
     for (const t of tris) { const q = S.poligonoCSG(t, tag); if (q) ps.push(q); } }
   return ps;
@@ -74,15 +79,25 @@ function vaciarOC(f, q, viejos) { const pts = [];
   return T(q.shell(SIGNO * Math.abs(f.vac.t), c => c.either(pts.map(p => g => g.containsPoint(p))))); }
 const valido = sh => { const OC = R.getOC(); let an = null; try { an = new OC.BRepCheck_Analyzer(sh.wrapped, true, false, false); return (an.IsValid_2 ? an.IsValid_2() : an.IsValid()); } catch (e) { return true; } finally { if (an) an.delete(); } };
 const SIGNO = 1;    /* en replicad, positivo es hacia adentro: las medidas de afuera no cambian */
-/* la operación que usa solidos.armar: f es el feat { id, sol, vac: { t, abre: [tags de f.sol] } }; viejos, los polígonos de f.sol sin vaciar.
+/* ---------- redondear y achaflanar ---------- */
+function redondearOC(f, q, viejos) { const { lo, hi } = S.caja(viejos), diag = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  const L = f.red.lista.map(x => { const segs = S.bordeEntre(viejos, x.a, x.b); if (!segs.length) throw new Error('arista perdida');
+    /* cada tramo marca su arista por el punto medio; en una arista curva nuestros tramos son cuerdas, así que se busca con un poco de holgura */
+    return { r: x.r, ch: !!x.ch, pts: segs.map(([u, v]) => ({ m: S.mul(S.add(u, v), .5), tol: Math.max(1e-3, Math.min(0.004 * diag, 0.2 * Math.hypot(...S.sub(v, u)))) })) }; });
+  const medida = ch => e => { for (const x of L) if (x.ch === ch) for (const p of x.pts) if (new R.EdgeFinder().withinDistance(p.tol, p.m).shouldKeep(e)) return x.r; return null; };
+  if (L.some(x => !x.ch)) q = T(q.fillet(medida(false)));
+  if (L.some(x => x.ch)) q = T(q.chamfer(medida(true)));
+  return q; }
+/* la operación que usa solidos.armar: f es un sólido anidado con vac o con red; viejos, los polígonos de f.sol sin esa operación.
    Devuelve los polígonos (con el tag ya prefijado con el camino) o null si no se pudo. */
-export function vaciar(f, viejos) {
-  const k = JSON.stringify([f.id, f.sol.feats, f.vac]); if (memo.has(k)) return memo.get(k);
+export function operar(f, viejos) {
+  const k = JSON.stringify([f.id, f.sol.feats, f.vac || 0, f.red || 0]); if (memo.has(k)) return memo.get(k);
   let ps;
-  try { const v = vaciarOC(f, solidoOC(f.sol), viejos); const Voc = R.measureVolume(v); if (!valido(v)) throw new Error('la pared no entra'); ps = aPoligonos(v, f.id, viejos, f.id + '/'); if (!ps.length) throw new Error('quedó vacío');
-    /* un vaciado hacia adentro deja menos material y no se sale de la caja del original; si no, la pared no entraba y OpenCascade devolvió cualquier cosa */
+  try { const q0 = solidoOC(f.sol), v = f.vac ? vaciarOC(f, q0, viejos) : redondearOC(f, q0, viejos); if (!valido(v)) throw new Error('no entra'); const Voc = R.measureVolume(v); ps = aPoligonos(v, f.id, viejos, f.id + '/'); if (!ps.length) throw new Error('quedó vacío');
+    /* ni un vaciado hacia adentro ni un redondeo se salen de la caja del original, y la malla tiene que coincidir con el sólido: si no,
+       la medida no entraba y OpenCascade devolvió cualquier cosa */
     const V0 = S.volumen(viejos), V1 = S.volumen(ps), A = S.caja(viejos), B = S.caja(ps), e = 1e-3;
-    if (!(V1 > 1e-6) || V1 > V0 - 1e-6 || Math.abs(Voc - V1) > 0.02 * V0 || [0, 1, 2].some(i => B.lo[i] < A.lo[i] - e || B.hi[i] > A.hi[i] + e)) throw new Error('la pared no entra'); }
-  catch (e) { ps = null; if (typeof console !== 'undefined') console.warn('vaciar: ' + (e && e.message || e)); }
-  limpiar(); if (memo.size > 40) memo.delete(memo.keys().next().value); memo.set(k, ps); return ps;
+    if (!(V1 > 1e-6) || (f.vac && V1 > V0 - 1e-6) || (f.red && Math.abs(V1 - V0) < 1e-9) || Math.abs(Voc - V1) > 0.02 * V0 || [0, 1, 2].some(i => B.lo[i] < A.lo[i] - e || B.hi[i] > A.hi[i] + e)) throw new Error('no entra'); }
+  catch (e) { ps = null; if (typeof console !== 'undefined') console.warn((f.vac ? 'vaciar: ' : 'redondear: ') + (e && e.message || e)); }
+  limpiar(); if (memo.size > 60) memo.delete(memo.keys().next().value); memo.set(k, ps); return ps;
 }

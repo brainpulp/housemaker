@@ -1,1 +1,1 @@
-export const MOTOR = { commit: '33fb361', fecha: '14/12/2026' };
+export const MOTOR = { commit: 'c1d9444', fecha: '15/12/2026' };

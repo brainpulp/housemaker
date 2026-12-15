@@ -101,8 +101,9 @@ let NUCLEO = null;   /* el segundo núcleo (occ.js), si cargó: { vaciar(f, viej
 export const usarNucleo = k => { NUCLEO = k; };
 export const hayNucleo = () => !!NUCLEO;
 export const poligonoCSG = C.poligono;
-/* un sólido anidado puede venir vaciado: { id, op, sol, vac: { t, abre: [tags de sol] } }. Lo hace el segundo núcleo; sin él (o si falla) se ve macizo. */
-const anidado = f => { const v = armar(f.sol); if (f.vac && NUCLEO) { const h = NUCLEO.vaciar(f, v); if (h) return h; } return v.map(p => ({ ...p, tag: f.id + '/' + p.tag })); };
+/* un sólido anidado puede venir con una operación del segundo núcleo: vaciado, vac: { t, abre: [tags de sol] }, o con aristas redondeadas o
+   achaflanadas, red: { lista: [{ a, b, r, ch }] } (a y b: los tags de las dos caras de sol que se encuentran en la arista). Sin el núcleo (o si falla) se ve sin eso. */
+const anidado = f => { const v = armar(f.sol); if ((f.vac || f.red) && NUCLEO) { const h = NUCLEO.operar(f, v); if (h) return h; } return v.map(p => ({ ...p, tag: f.id + '/' + p.tag })); };
 export function armar(sol) { let ps = []; for (const f of sol.feats) { const q = f.sol ? anidado(f) : prisma(f); ps = f.op === 'resta' ? C.resta(ps, q) : f.op === 'inter' ? C.interseccion(ps, q) : C.union(ps, q); } return ps; }
 /* todos los prismas de un sólido, también los de los sólidos que tiene adentro */
 export function prismasDe(sol) { const out = []; for (const f of sol.feats) { if (f.sol) out.push(...prismasDe(f.sol)); else out.push(f); } return out; }
@@ -292,9 +293,45 @@ export function vaciar(sol0, tags, t) { if (!(t > 0)) return { err: 'El espesor 
   const sol = copiar(sol0), v = vaciado(sol);
   if (v) { const pre = v.id + '/'; v.vac = { t, abre: [...new Set(tags.map(x => String(x).startsWith(pre) ? String(x).slice(pre.length) : String(x)))] }; }
   else sol.feats = [{ id: 'f1', op: 'base', sol: { feats: sol.feats }, de: sol.id, vac: { t, abre: [...new Set(tags.map(String))] } }];
-  if (NUCLEO) { const f = sol.feats[0], h = NUCLEO.vaciar(f, armar(f.sol)); if (!h) return { err: 'Con ese espesor y esas caras no se puede vaciar.' }; }
+  if (NUCLEO) { const f = sol.feats[0], h = NUCLEO.operar(f, armar(f.sol)); if (!h) return { err: 'Con ese espesor y esas caras no se puede vaciar.' }; }
   return { sol }; }
 export function desvaciar(sol0) { const v = vaciado(sol0); if (!v) return { err: 'Ese sólido no está vaciado.' }; const sol = copiar(sol0); sol.feats = v.sol.feats; return { sol }; }
+/* ---------- redondear y achaflanar aristas con el segundo núcleo (Maxi 15/12/2026: el redondeo propio, arista por arista, no resuelve las
+   esquinas ni los rincones) ----------
+   Todas las aristas redondeadas de un sólido van juntas en una sola envoltura «red», para que OpenCascade arme las esquinas donde se
+   encuentran. Cada una se guarda por las dos caras que se juntan en ella, así sigue valiendo si el sólido se mueve, se escala o se estira. */
+const enPoliT = (p, Q, tol) => { if (Math.abs(dot(p.n, Q) - p.w) > tol) return false; for (let i = 0; i < p.v.length; i++) { const x = p.v[i], y = p.v[(i + 1) % p.v.length]; if (dot(cross(sub(y, x), sub(Q, x)), p.n) < -tol * Math.hypot(...sub(y, x))) return false; } return true; };
+/* los tramos donde la cara de tag ta se encuentra con la de tag tb */
+export function bordeEntre(ps, ta, tb) { const B = ps.filter(p => p.tag === tb), out = [];
+  for (const p of ps) if (p.tag === ta) for (let i = 0; i < p.v.length; i++) { const u = p.v[i], v = p.v[(i + 1) % p.v.length], m = mul(add(u, v), .5); if (B.some(q => Math.abs(dot(q.n, p.n)) < 1 - 1e-6 && enPoliT(q, m, 1e-4))) out.push([u, v]); }
+  return out; }
+/* los tags de las dos caras que se encuentran en el tramo a–b */
+export function carasDeArista(ps, a, b) { const M = mul(add(a, b), .5), ts = []; for (const p of ps) if (!ts.includes(p.tag) && enPoliT(p, M, 1e-4)) ts.push(p.tag); return ts.length === 2 ? ts : null; }
+const envuelto = sol => sol.feats.length === 1 && sol.feats[0].sol && (sol.feats[0].vac || sol.feats[0].red) ? sol.feats[0] : null;
+export const tieneNucleo = sol => sol.feats.some(f => f.sol && (f.vac || f.red || tieneNucleo(f.sol)));
+/* dónde están los redondeos de un sólido: en la envoltura de afuera, o adentro de un vaciado. pre: lo que hay que sacarle a un tag de lo que se ve */
+export function redondeos(sol) { const f = envuelto(sol); if (!f) return null; if (f.red) return { f, pre: f.id + '/', cont: sol }; if (f.vac) { const g = envuelto(f.sol); if (g && g.red) return { f: g, pre: f.id + '/' + g.id + '/', cont: f.sol, vac: f.vac }; } return null; }
+const comprobar = sol => { if (!NUCLEO) return true; for (const f of sol.feats) if (f.sol) { if (!comprobar(f.sol)) return false; if ((f.vac || f.red) && !NUCLEO.operar(f, armar(f.sol))) return false; } return true; };
+const interno = t => !/\|o\|/.test(t);
+function ponerRed(cont, ta, tb, r, ch) { /* cont: { feats } sin vaciar por fuera; ta y tb: tags de lo que arma cont */
+  const f = envuelto(cont);
+  if (f && f.red) { const pre = f.id + '/'; if (!(ta.startsWith(pre) && tb.startsWith(pre) && interno(ta) && interno(tb))) return 'Esa arista toca un redondeo o un chaflán ya hecho: cambiale la medida o sacalo primero (tocándolo).';
+    const a = ta.slice(pre.length), b = tb.slice(pre.length), L = f.red.lista, i = L.findIndex(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); if (i >= 0) L[i] = { a, b, r, ch }; else L.push({ a, b, r, ch }); return null; }
+  cont.feats = [{ id: 'f1', op: 'base', sol: { feats: cont.feats }, red: { lista: [{ a: ta, b: tb, r, ch }] } }]; return null; }
+export function redondearN(sol0, a, b, r, chaflan) { if (!(r > 0)) return { err: 'Escribí la medida en cm.' }; const ts = carasDeArista(armar(sol0), a, b); if (!ts) return { err: 'Ahí no hay una arista entre dos caras.' };
+  const sol = copiar(sol0), f = envuelto(sol); let e;
+  /* en un sólido vaciado, las aristas de las caras originales se redondean antes de vaciar: así la pared queda pareja */
+  if (f && f.vac && ts.every(t => t.startsWith(f.id + '/') && interno(t))) { const ya = envuelto(f.sol); e = ponerRed(f.sol, ts[0].slice(f.id.length + 1), ts[1].slice(f.id.length + 1), r, !!chaflan);
+    if (!e && !ya) f.vac.abre = f.vac.abre.map(t => f.sol.feats[0].id + '/' + t); }   /* las caras abiertas ahora se nombran a través de la envoltura nueva */
+  else { e = ponerRed(sol, ts[0], ts[1], r, !!chaflan); if (!e && sol.feats[0].sol && !sol.feats[0].de) sol.feats[0].de = sol.id; }
+  if (e) return { err: e }; if (!comprobar(sol)) return { err: (chaflan ? 'Ese chaflán' : 'Ese radio') + ' no entra en esa arista (o choca con otro redondeo).' }; return { sol }; }
+const desenvolver = (cont, f) => { cont.feats = f.sol.feats; };
+export function editarRed(sol0, i, r, chaflan) { const sol = copiar(sol0), k = redondeos(sol); if (!k || !k.f.red.lista[i]) return { err: 'Ese redondeo ya no está.' }; const x = k.f.red.lista[i]; x.r = r; if (chaflan != null) x.ch = !!chaflan;
+  if (!comprobar(sol)) return { err: (x.ch ? 'Ese chaflán' : 'Ese radio') + ' no entra en esa arista.' }; return { sol }; }
+export function quitarRed(sol0, i) { const sol = copiar(sol0), k = redondeos(sol); if (!k || !k.f.red.lista[i]) return { err: 'Ese redondeo ya no está.' }; k.f.red.lista.splice(i, 1); if (!k.f.red.lista.length) { desenvolver(k.cont, k.f); if (k.vac) k.vac.abre = k.vac.abre.map(t => t.startsWith(k.f.id + '/') ? t.slice(k.f.id.length + 1) : t); }
+  if (!comprobar(sol)) return { err: 'Sin ese, lo demás no se puede rehacer.' }; return { sol }; }
+/* para elegir uno ya hecho: cada redondeo con los tramos de su arista original, en el mundo */
+export function aristasRed(sol) { const k = redondeos(sol); if (!k) return []; const ps = armar(k.f.sol); return k.f.red.lista.map((x, i) => ({ i, r: x.r, ch: !!x.ch, segs: bordeEntre(ps, x.a, x.b) })); }
 export function recortar(A, B) { return booleana(A, B, 'resta'); }
 export function dividir(A, B, idComun) { const comun = booleana(A, B, 'inter'); comun.id = idComun; comun.nombre = idComun; return { a: booleana(A, B, 'resta'), b: booleana(B, A, 'resta'), comun }; }
 
