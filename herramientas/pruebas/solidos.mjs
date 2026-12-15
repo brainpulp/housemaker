@@ -147,6 +147,19 @@ console.log('malla cerrada y aristas');
   const E = C.aristas(S.armar(caja)); ok(E.length === 24, 'una caja tiene 12 aristas (cada una desde sus dos caras)', String(E.length));
   const E2 = C.aristas(ps); const largo = E2.reduce((s, [a, b]) => s + Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), 0); const esperado = 2 * ((100 + 60 + 40) * 4 + 20 * 4 * 2 + 10 * 4); ok(cerca(largo, esperado), 'largo total de aristas de la caja con hueco', largo.toFixed(1) + ' vs ' + esperado); }
 
+/* ---------- los redondeos propios siguen a su arista cuando la forma cambia (Maxi 15/12/2026) ---------- */
+{ console.log('\nlos redondeos del núcleo propio siguen a su arista'); const pl = S.plano([0, 0, 0], [0, 1, 0]), V = x => S.volumen(S.armar(x));
+  const cj = { id: 'SO-01', feats: [{ id: 'f1', op: 'base', pl, perfil: [[0, 0], [100, 0], [100, 60], [0, 60]], a: 0, b: 40 }] };
+  let a = S.filete(cj, [100, 0, 0], [100, 40, 0], 5); a = S.filete(a.sol, [0, 40, 0], [100, 40, 0], 5); a = S.filete(a.sol, [100, 40, 0], [100, 40, -60], 5);
+  const falta = sol => { const ps = S.armar(sol), m = S.medidas(ps); return m.x * m.y * m.z - S.volumen(ps); }, curvas = sol => new Set(S.armar(sol).filter(p => /\|q$/.test(p.tag)).map(p => p.tag)).size, f0 = falta(a.sol);
+  ok(a.sol.feats.filter(f => f.fil).every(f => f.fil.ta && f.fil.tb), 'cada redondeo guarda las dos caras de su arista');
+  let todo = true, det = ''; for (const t of ['f1|b', 'f1|a', 'f1|s|0', 'f1|s|1', 'f1|s|2', 'f1|s|3']) for (const d of [20, -10]) { const c = S.cara(a.sol, t), e = S.empujar(a.sol, t, c.n, d); const bien = !e.err && curvas(e.sol) === 3 && (d > 0 ? falta(e.sol) > f0 + 50 : falta(e.sol) < f0 && falta(e.sol) > f0 - 100); if (!bien) { todo = false; det += ` ${t} ${d}: ${e.err || curvas(e.sol) + ' curvas, falta ' + falta(e.sol).toFixed(0)}`; } }
+  ok(todo, 'estirar cualquiera de las seis caras, para afuera o para adentro: los tres redondeos siguen, con el largo nuevo', det);
+  const mv = S.mover(a.sol, [30, 0, 0]); ok(curvas(mv) === 3 && cerca(V(mv), V(a.sol)) && cerca(mv.feats.find(f => f.fil).fil.E[0] % 100, 30), 'mover: el redondeo se va con el sólido (y sigue editable)');
+  const ed = S.editarFilete(mv, mv.feats.find(f => f.fil).id, 8); ok(!ed.err && V(ed.sol) < V(mv), 'después de mover se le puede cambiar el radio');
+  const es = S.escalar(a.sol, [0, 0, 0], 2); ok(!es.err && curvas(es.sol) === 3, 'escalar: siguen los tres');
+  const ch = S.empujar(a.sol, 'f1|b', [0, 1, 0], -37); ok(!ch.err && ch.sol.feats.filter(f => f.fil).length < 3, 'si la medida ya no entra (la caja quedó de 3 de alto), ese redondeo se va en vez de quedar roto', ch.err || String(ch.sol.feats.filter(f => f.fil).length)); }
+
 /* ---------- vaciar (shell) con el segundo núcleo, OpenCascade: sólo si están instalados replicad y replicad-opencascadejs ---------- */
 { let O = null; try { const fs = await import('fs'), url = await import('url'); O = await import('../../motor/occ.js');
     await O.iniciar((await import('replicad-opencascadejs')).default, await import('replicad'), fs.readFileSync(url.fileURLToPath(new URL('../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm', import.meta.url)))); } catch (e) { O = null; console.log('\n--   vaciar: sin los paquetes de OpenCascade, no se prueba (' + String(e && e.message || e).slice(0, 80) + ')'); }
