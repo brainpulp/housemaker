@@ -133,7 +133,7 @@ const hijosDe = (sol, tag) => { const out = [], ver = t => { for (const f of sol
 
 /* Empujar o tirar la cara «tag» una distancia d a lo largo de nVis, la normal con que se ve la cara en el sólido armado
    (en un hueco, la cara mira hacia adentro del prisma que lo cortó). Devuelve { sol } o { err }. No toca el original. */
-export function empujar(sol0, tag, nVis, d) {
+function empujar0(sol0, tag, nVis, d) {
   const sol = copiar(sol0), c = cara(sol, tag); if (!c) return { err: 'Esa cara no se puede mover.' }; const f = c.f;
   if (c.tipo === 'a' || c.tipo === 'b') { const k = Math.sign(dot(nVis, f.pl.n)) || 1; f[c.tipo] += d * k; if (f.b - f.a < MIN) return { err: 'No queda espesor.' }; }
   else if (c.tipo === 's') { const k = Math.sign(dot(nVis, c.n)) || 1; const q = correrLado(f.perfil, c.i, d * k); if (!q) return { err: 'Hasta ahí no llega: el contorno se cruzaría.' }; f.perfil = q; }
@@ -163,20 +163,20 @@ export function seccionDeCara(sol, tag, nVis) {
 /* Escala pareja de un sólido alrededor de un punto (Maxi 13/12/2026). Pareja porque los prismas siguen siendo prismas; estirar un solo eje
    se hace con Estirar, y achicar una sola cara (un tronco de pirámide) todavía no se puede representar. */
 const escalarFeat = (f, c, k) => { if (f.sol) { for (const g of f.sol.feats) escalarFeat(g, c, k); return; } f.pl.o = add(c, mul(sub(f.pl.o, c), k)); f.a *= k; f.b *= k; if (f.circ) { f.circ.c = [f.circ.c[0] * k, f.circ.c[1] * k]; f.circ.r *= k; } if (f.perfil) f.perfil = f.perfil.map(p => [p[0] * k, p[1] * k]); if (f.fil) { f.fil.E = f.pl.o; f.fil.largo *= k; f.fil.r *= k; } };
-export function escalar(sol0, c, k) { if (!(k > 0.001)) return { err: 'El factor tiene que ser mayor que cero.' }; const sol = copiar(sol0); for (const f of sol.feats) escalarFeat(f, c, k); return { sol }; }
+function escalar0(sol0, c, k) { if (!(k > 0.001)) return { err: 'El factor tiene que ser mayor que cero.' }; const sol = copiar(sol0); for (const f of sol.feats) escalarFeat(f, c, k); return { sol }; }
 export function escalarBoceto(bo0, c, k) { const bo = copiar(bo0); bo.pl.o = add(c, mul(sub(bo.pl.o, c), k)); if (bo.circ) { bo.circ.c = [bo.circ.c[0] * k, bo.circ.c[1] * k]; bo.circ.r *= k; } if (bo.perfil) bo.perfil = bo.perfil.map(p => [p[0] * k, p[1] * k]); return bo; }
 /* Escalar una sola cara o un solo segmento (Maxi 13/12/2026). Como todo es prisma: una tapa se escala agrandando o achicando el perfil de su
    prisma alrededor del centro (las dos tapas van juntas: no hay conicidad); un costado, su lado del perfil y el alto, alrededor de su centro;
    un segmento, ese lado del perfil alrededor de su punto medio (los vecinos se inclinan). */
 const centro2 = p => p.reduce((c, q) => [c[0] + q[0] / p.length, c[1] + q[1] / p.length], [0, 0]);
 function escalarLado(pts, i, k) { const n = pts.length, a = pts[i], b = pts[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], q = pts.map(x => [x[0], x[1]]); q[i] = [m[0] + (a[0] - m[0]) * k, m[1] + (a[1] - m[1]) * k]; q[(i + 1) % n] = [m[0] + (b[0] - m[0]) * k, m[1] + (b[1] - m[1]) * k]; return area(q) > 1e-4 && simple(q) ? q : null; }
-export function escalarCara(sol0, tag, k) { if (!(k > 0.001)) return { err: 'El factor tiene que ser mayor que cero.' }; const sol = copiar(sol0), c = cara(sol, tag); if (!c) return { err: 'Esa cara no se puede escalar.' }; const f = c.f;
+function escalarCara0(sol0, tag, k) { if (!(k > 0.001)) return { err: 'El factor tiene que ser mayor que cero.' }; const sol = copiar(sol0), c = cara(sol, tag); if (!c) return { err: 'Esa cara no se puede escalar.' }; const f = c.f;
   if (c.tipo === 'q') { const g = featFilete({ ...f.fil, r: f.fil.r * k }, f.id); if (!g) return { err: 'Ese radio no entra.' }; Object.assign(f, g); }
   else if (f.circ) { if (c.tipo === 'r' || c.tipo === 'a' || c.tipo === 'b') f.circ.r *= k; }
   else if (c.tipo === 'a' || c.tipo === 'b') { const m = centro2(f.perfil); f.perfil = f.perfil.map(p => [m[0] + (p[0] - m[0]) * k, m[1] + (p[1] - m[1]) * k]); }
   else if (c.tipo === 's') { const q = escalarLado(f.perfil, c.i, k); if (!q) return { err: 'Así el contorno se cruza.' }; f.perfil = q; const m = (f.a + f.b) / 2, h = (f.b - f.a) / 2 * k; if (2 * h < MIN) return { err: 'No queda espesor.' }; f.a = m - h; f.b = m + h; }
   return { sol }; }
-export function escalarSegmento(sol0, seg, k) { const sol = copiar(sol0), f = sol.feats.find(x => x.id === seg.fid); if (!f || !f.perfil || seg.tipo !== 'lado') return { err: 'Ese segmento no se puede escalar.' }; const q = escalarLado(f.perfil, seg.i, k); if (!q) return { err: 'Así el contorno se cruza.' }; f.perfil = q; return { sol }; }
+function escalarSegmento0(sol0, seg, k) { const sol = copiar(sol0), f = sol.feats.find(x => x.id === seg.fid); if (!f || !f.perfil || seg.tipo !== 'lado') return { err: 'Ese segmento no se puede escalar.' }; const q = escalarLado(f.perfil, seg.i, k); if (!q) return { err: 'Así el contorno se cruza.' }; f.perfil = q; return { sol }; }
 export function escalarSegmentoBoceto(bo0, seg, k) { const bo = copiar(bo0); if (!bo.perfil) return { err: 'Un círculo no tiene segmentos.' }; const q = escalarLado(bo.perfil, seg.i, k); if (!q) return { err: 'Así el contorno se cruza.' }; bo.perfil = q; return { bo }; }
 
 /* ---------- molduras: un tercer sólido en el encuentro de dos (Maxi 13/12/2026) ----------
@@ -202,7 +202,7 @@ export function moldura(a, b, j, tipo, d, seccion, id) { const pl = { o: a, n: j
   else p = [[0, 0], T1, T2];
   p = perfil(p); if (!p) return { err: 'Con esa sección no sale una moldura.' }; const largo = Math.hypot(...sub(b, a)); if (largo < MIN) return { err: 'La arista es demasiado corta.' };
   return { sol: { id, nombre: id, feats: [{ id: 'f1', op: 'base', pl, perfil: p, circ: null, a: 0, b: largo, mold: { tipo, d, t2: j.t2, largo } }] } }; }
-export function mover(sol0, D) { const sol = copiar(sol0); for (const f of sol.feats) correr(f, D); return sol; }
+function mover0(sol0, D) { const sol = copiar(sol0); for (const f of sol.feats) correr(f, D); return sol; }
 export function moverBoceto(bo0, D) { const bo = copiar(bo0); bo.pl.o = add(bo.pl.o, D); if (Math.abs(dot(D, bo.pl.n)) > 1e-6) { bo.host = null; bo.sobre = null; } return bo; }
 
 /* ---------- mover segmentos (Maxi 13/12/2026) ----------
@@ -220,7 +220,7 @@ function moverPuntos(pl, pts, idx, eje, d) {
 export function segmentos(sol) { const out = []; for (const f of sol.feats) { if (f.sol || f.circ) continue; const p = f.perfil, W = (q, t) => aMundo(f.pl, q[0], q[1], t);
   for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; out.push({ fid: f.id, tipo: 'lado', i, a: W(a, f.a), b: W(b, f.a) }, { fid: f.id, tipo: 'lado', i, a: W(a, f.b), b: W(b, f.b) }, { fid: f.id, tipo: 'vert', i, a: W(a, f.a), b: W(a, f.b) }); } } return out; }
 export const segmentosBoceto = bo => bo.circ ? [] : bo.perfil.map((a, i) => ({ tipo: 'lado', i, a: aMundo(bo.pl, a[0], a[1]), b: aMundo(bo.pl, bo.perfil[(i + 1) % bo.perfil.length][0], bo.perfil[(i + 1) % bo.perfil.length][1]) }));
-export function moverSegmento(sol0, seg, eje, d) { const sol = copiar(sol0), f = sol.feats.find(x => x.id === seg.fid); if (!f || !f.perfil) return { err: 'Ese segmento no se puede mover.' };
+function moverSegmento0(sol0, seg, eje, d) { const sol = copiar(sol0), f = sol.feats.find(x => x.id === seg.fid); if (!f || !f.perfil) return { err: 'Ese segmento no se puede mover.' };
   const n = f.perfil.length, r = moverPuntos(f.pl, f.perfil, seg.tipo === 'vert' ? [seg.i] : [seg.i, (seg.i + 1) % n], eje, d); if (r.err) return r; f.perfil = r.pts; return { sol }; }
 export function moverSegmentoBoceto(bo0, seg, eje, d) { const bo = copiar(bo0); if (!bo.perfil) return { err: 'Un círculo no tiene segmentos.' }; const n = bo.perfil.length, r = moverPuntos(bo.pl, bo.perfil, [seg.i, (seg.i + 1) % n], eje, d); if (r.err) return r; bo.perfil = r.pts; return { bo }; }
 
@@ -272,7 +272,7 @@ export function aristaCaras(ps, a, b) { const M = mul(add(a, b), .5), e = norm(s
 export function filete(sol0, a, b, r, chaflan) { const ps = armar(sol0), k = aristaCaras(ps, a, b); if (!k) return { err: 'Ahí no hay una arista recta entre dos caras planas.' }; if (!k.saliente) return { err: 'Por ahora sólo se redondean aristas salientes (no los rincones).' };
   const th = Math.acos(Math.max(-1, Math.min(1, dot(k.t1, k.t2)))), L = chaflan ? r : r / Math.tan(th / 2); if (!k.entra(L)) return { err: (chaflan ? 'Ese chaflán' : 'Ese radio') + ' no entra: se pasa de la cara.' };
   const sol = copiar(sol0); let i = 1; while (sol.feats.some(x => x.id === 'f' + i)) i++; const f = featFilete({ E: a, e: k.e, t1: k.t1, t2: k.t2, largo: Math.hypot(...sub(b, a)), r, chaflan: !!chaflan }, 'f' + i); if (!f) return { err: 'Ese radio no entra en esa arista.' };
-  sol.feats.push(f); const V0 = C.volumen(ps), V1 = C.volumen(armar(sol)); if (!(V1 < V0 - 1e-6)) return { err: 'Ese radio no entra en esa arista.' }; return { sol }; }
+  sol.feats.push(f); const V0 = C.volumen(ps), V1 = C.volumen(armar(sol)); if (!(V1 < V0 - 1e-6)) return { err: 'Ese radio no entra en esa arista.' }; marcarFil(sol); return { sol }; }
 /* Editar o sacar un redondeo o un chaflán ya hecho (Maxi 13/12/2026: «no se pueden editar una vez hechos»). El feat guarda todo lo que hace
    falta para rehacerlo (.fil), así que cambiarle el radio o pasarlo de redondeo a chaflán es regenerarlo. */
 export function editarFilete(sol0, fid, r, chaflan) { const sol = copiar(sol0), f = sol.feats.find(x => x.id === fid); if (!f || !f.fil) return { err: 'Eso no es un redondeo ni un chaflán.' }; if (!(r >= MIN)) return { err: 'La medida tiene que ser mayor.' };
@@ -347,3 +347,21 @@ export function geometria(THREE, ps) {
   const bordes = new THREE.BufferGeometry(); bordes.setAttribute('position', new THREE.Float32BufferAttribute(E, 3));
   return { geo, bordes };
 }
+
+/* ---------- los redondeos y chaflanes del núcleo propio siguen a su arista (Maxi 15/12/2026: «cuando estiro una cara me elimina todos los
+   redondeos») ----------
+   Un redondeo propio es un prisma que se resta, puesto donde estaba la arista; si después la cara se estira, quedaba en el aire. Ahora cada
+   uno guarda las dos caras que se juntan en su arista (fil.ta, fil.tb) y, después de cada operación que cambia la forma, se vuelve a hacer
+   sobre esa arista donde haya quedado y con el largo que tenga. Si la arista ya no existe o la medida no entra, ese redondeo se va. */
+const sinFil = sol => ({ ...sol, feats: sol.feats.filter(f => !f.fil) });
+function marcarFil(sol) { let ps = null; for (const f of sol.feats) if (f.fil && !f.fil.ta) { ps = ps || armar(sinFil(sol)); const a = f.fil.E, b = add(a, mul(f.fil.e, f.fil.largo)), ts = carasDeArista(ps, a, b); if (ts) { f.fil.ta = ts[0]; f.fil.tb = ts[1]; } } return sol; }
+function seguirFil(sol) { if (!sol || !sol.feats || !sol.feats.some(f => f.fil && f.fil.ta)) return sol; const ps = armar(sinFil(sol)), out = [];
+  for (const f of sol.feats) { if (!(f.fil && f.fil.ta)) { out.push(f); continue; }
+    const segs = bordeEntre(ps, f.fil.ta, f.fil.tb); if (!segs.length) continue;
+    const o = segs[0][0], e0 = norm(sub(segs[0][1], o)); let lo = 1e9, hi = -1e9; for (const sg of segs) for (const q of sg) { const t = dot(sub(q, o), e0); lo = Math.min(lo, t); hi = Math.max(hi, t); }
+    const a = add(o, mul(e0, lo)), b = add(o, mul(e0, hi)), k = aristaCaras(ps, a, b); if (!k || !k.saliente || hi - lo < MIN) continue;
+    const th = Math.acos(Math.max(-1, Math.min(1, dot(k.t1, k.t2)))), L = f.fil.chaflan ? f.fil.r : f.fil.r / Math.tan(th / 2); if (!k.entra(L)) continue;
+    const g = featFilete({ ...f.fil, E: dot(sub(b, a), k.e) > 0 ? a : b, e: k.e, t1: k.t1, t2: k.t2, largo: hi - lo }, f.id); if (g) out.push(g); }
+  sol.feats = out; return sol; }
+const conFil = op => (sol0, ...resto) => { const tiene = sol0 && sol0.feats && sol0.feats.some(f => f.fil); if (!tiene) return op(sol0, ...resto); const r = op(marcarFil(copiar(sol0)), ...resto); if (r && r.sol) r.sol = seguirFil(r.sol); else if (r && r.feats) return seguirFil(r); return r; };
+export const empujar = conFil(empujar0), escalar = conFil(escalar0), escalarCara = conFil(escalarCara0), escalarSegmento = conFil(escalarSegmento0), moverSegmento = conFil(moverSegmento0), mover = conFil(mover0);
