@@ -1,0 +1,88 @@
+/* Segundo núcleo: OpenCascade (el de FreeCAD), compilado a WebAssembly, por medio de replicad (Maxi 14/12/2026).
+   El núcleo propio (csg.js + solidos.js: prismas y BSP) sigue siendo el de todos los días. Este entra sólo para lo que el propio no da:
+   por ahora el vaciado (shell). Se carga del CDN; adentro de un artifact de claude.ai el binario no baja (ver docs/DEUDA.md, 1c), así que
+   ahí queda apagado y todo lo demás sigue igual. En GitHub Pages (brainpulp.github.io/housemaker/taller/) sí carga.
+
+   El puente: un sólido nuestro (lista de prismas con suma / resta / intersección, y sólidos anidados) se rehace en OpenCascade con sus
+   mismos prismas —los círculos, como círculos de verdad—, se opera allá, y vuelve como polígonos con tag, que es lo que el resto del
+   motor ya sabe dibujar, medir y cortar. */
+import * as S from './solidos.js';
+
+const CDN = 'https://cdn.jsdelivr.net/npm/';
+export const FUENTES = { nucleo: CDN + 'replicad-opencascadejs@1.2.1/dist/replicad_single.js', binario: CDN + 'replicad-opencascadejs@1.2.1/dist/replicad_single.wasm', replicad: CDN + 'replicad@1.2.2/dist/replicad.js' };
+let R = null, estadoTxt = 'apagado', promesa = null, motivo = '';
+export const listo = () => !!R;
+export const estado = () => ({ listo: !!R, estado: estadoTxt, motivo });
+
+/* arranca con las piezas ya traídas (lo usan las pruebas en node) */
+export async function iniciar(fabrica, replicad, binario) { const OC = await fabrica(binario ? { wasmBinary: binario } : {}); replicad.setOC(OC); R = replicad; estadoTxt = 'listo'; S.usarNucleo({ vaciar }); return true; }
+/* en el navegador: baja el núcleo (unos 7 MB comprimidos) la primera vez; después lo guarda el navegador. Nunca tira: devuelve true o false. */
+export function cargar() {
+  if (promesa) return promesa;
+  const F = { ...FUENTES, ...(typeof window !== 'undefined' && window.__OCC || {}) }; estadoTxt = 'cargando';
+  promesa = (async () => {
+    try { const [m, rep, bin] = await Promise.all([import(F.nucleo), import(F.replicad), fetch(F.binario).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })]);
+      await iniciar(m.default, rep, bin); return true;
+    } catch (e) { estadoTxt = 'no'; motivo = String(e && e.message || e).slice(0, 160); return false; }
+  })();
+  return promesa;
+}
+
+/* ---------- de nuestros prismas a OpenCascade ---------- */
+const basura = [];   /* lo intermedio se libera al terminar cada operación: el wasm no tiene recolector */
+const T = x => { if (x && typeof x.delete === 'function') basura.push(x); return x; };
+const limpiar = () => { for (const x of basura.splice(0)) { try { x.delete(); } catch (e) {} } };
+function prismaOC(f) {
+  const n = f.pl.n, W = (q, t) => S.aMundo(f.pl, q[0], q[1], t), alto = f.b - f.a;
+  let cara;
+  if (f.circ) cara = T(R.makeFace(T(R.assembleWire([T(R.makeCircle(f.circ.r, W(f.circ.c, f.a), n))]))));
+  else cara = T(R.makePolygon(f.perfil.map(q => W(q, f.a))));
+  return T(R.basicFaceExtrusion(cara, T(new R.Vector(S.mul(n, alto)))));
+}
+function solidoOC(sol) { let s = null;
+  for (const f of sol.feats) { let q = f.sol ? solidoOC(f.sol) : prismaOC(f); if (f.sol && f.vac) q = vaciarOC(f, q, S.armar(f.sol));
+    s = !s ? q : T(f.op === 'resta' ? s.cut(q) : f.op === 'inter' ? s.intersect(q) : s.fuse(q)); }
+  return s; }
+
+/* ---------- de OpenCascade a polígonos con tag ---------- */
+const enPoli = (p, Q, tol) => { if (Math.abs(S.dot(p.n, Q) - p.w) > tol) return false; const v = p.v; for (let i = 0; i < v.length; i++) { const a = v[i], b = v[(i + 1) % v.length]; if (S.dot(S.cross(S.sub(b, a), S.sub(Q, a)), p.n) < -tol * Math.hypot(...S.sub(b, a))) return false; } return true; };
+const C3 = (a, b, c) => [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+/* Cada cara que vuelve hereda el tag de la cara nuestra sobre la que cae (así se la puede seguir estirando); las caras nuevas
+   —las de adentro del vaciado— llevan «<id>|o|<n>», y si son curvas terminan en «|q», que es como el motor reconoce lo redondo. */
+function aPoligonos(shape, id, viejos, pre) {
+  const m = shape.mesh({ tolerance: 0.02, angularTolerance: 0.13 }), V = m.vertices, I = m.triangles, P = i => [V[3 * i], V[3 * i + 1], V[3 * i + 2]], ps = [];
+  const { lo, hi } = S.caja(viejos), tolC = Math.max(0.05, 0.004 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]));
+  let orden = 0; for (const g of m.faceGroups) { const tris = [], nro = ++orden; for (let k = g.start; k < g.start + g.count; k += 3) tris.push([P(I[k]), P(I[k + 1]), P(I[k + 2])]);
+    if (!tris.length) continue;
+    const n0 = S.norm(S.cross(S.sub(tris[0][1], tris[0][0]), S.sub(tris[0][2], tris[0][0]))), w0 = S.dot(n0, tris[0][0]);
+    const plana = tris.every(t => t.every(q => Math.abs(S.dot(n0, q) - w0) < 1e-4));
+    /* de qué cara nuestra es: alcanza con que el centro de alguno de sus triángulos caiga sobre un polígono viejo que mire para el mismo lado */
+    let tag = null; const paso = Math.max(1, Math.floor(tris.length / 12));
+    for (let k = 0; k < tris.length && !tag; k += paso) { const t = tris[k], c = C3(...t), nc = S.norm(S.cross(S.sub(t[1], t[0]), S.sub(t[2], t[0])));
+      for (const p of viejos) if (S.dot(p.n, nc) > 0.98 && enPoli(p, c, plana ? 1e-3 : tolC)) { tag = pre + p.tag; break; } }
+    if (!tag) tag = `${id}|o|${nro}` + (plana ? '' : '|q');
+    for (const t of tris) { const q = S.poligonoCSG(t, tag); if (q) ps.push(q); } }
+  return ps;
+}
+
+/* ---------- vaciar ---------- */
+const memo = new Map();
+function vaciarOC(f, q, viejos) { const pts = [];
+  for (const tag of f.vac.abre || []) { let mejor = null, A = 0; for (const p of viejos) if (p.tag === tag) { let a = 0; for (let i = 1; i < p.v.length - 1; i++) a += Math.hypot(...S.cross(S.sub(p.v[i], p.v[0]), S.sub(p.v[i + 1], p.v[0]))); if (a > A) { A = a; mejor = p; } }
+    if (mejor) pts.push(mejor.v.reduce((s, x) => S.add(s, x), [0, 0, 0]).map(x => x / mejor.v.length)); }
+  if (!pts.length) throw new Error('sin caras abiertas');
+  return T(q.shell(SIGNO * Math.abs(f.vac.t), c => c.either(pts.map(p => g => g.containsPoint(p))))); }
+const valido = sh => { const OC = R.getOC(); let an = null; try { an = new OC.BRepCheck_Analyzer(sh.wrapped, true, false, false); return (an.IsValid_2 ? an.IsValid_2() : an.IsValid()); } catch (e) { return true; } finally { if (an) an.delete(); } };
+const SIGNO = 1;    /* en replicad, positivo es hacia adentro: las medidas de afuera no cambian */
+/* la operación que usa solidos.armar: f es el feat { id, sol, vac: { t, abre: [tags de f.sol] } }; viejos, los polígonos de f.sol sin vaciar.
+   Devuelve los polígonos (con el tag ya prefijado con el camino) o null si no se pudo. */
+export function vaciar(f, viejos) {
+  const k = JSON.stringify([f.id, f.sol.feats, f.vac]); if (memo.has(k)) return memo.get(k);
+  let ps;
+  try { const v = vaciarOC(f, solidoOC(f.sol), viejos); const Voc = R.measureVolume(v); if (!valido(v)) throw new Error('la pared no entra'); ps = aPoligonos(v, f.id, viejos, f.id + '/'); if (!ps.length) throw new Error('quedó vacío');
+    /* un vaciado hacia adentro deja menos material y no se sale de la caja del original; si no, la pared no entraba y OpenCascade devolvió cualquier cosa */
+    const V0 = S.volumen(viejos), V1 = S.volumen(ps), A = S.caja(viejos), B = S.caja(ps), e = 1e-3;
+    if (!(V1 > 1e-6) || V1 > V0 - 1e-6 || Math.abs(Voc - V1) > 0.02 * V0 || [0, 1, 2].some(i => B.lo[i] < A.lo[i] - e || B.hi[i] > A.hi[i] + e)) throw new Error('la pared no entra'); }
+  catch (e) { ps = null; if (typeof console !== 'undefined') console.warn('vaciar: ' + (e && e.message || e)); }
+  limpiar(); if (memo.size > 40) memo.delete(memo.keys().next().value); memo.set(k, ps); return ps;
+}

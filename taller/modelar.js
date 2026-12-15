@@ -9,6 +9,7 @@
    Uso: const MO = initModelar(visor, stage, { pref: 'taller' }); antes de initToolbar, para que la barra de herramientas muestre los botones. */
 import * as S from './solidos.js';
 import * as N from './nombres.js';
+import * as OCC from './occ.js';
 import { triada } from './gizmo.js';
 
 export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4', atajos = true } = {}) {
@@ -93,6 +94,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
    <div class="herr"><button class="btn" data-tool="empujar">Estirar<kbd>P</kbd></button><button class="btn" id="modMas" title="Modo +: en vez de mover la cara, le agrega una sección nueva con su mismo contorno. Se prende y se apaga tocando Ctrl.">+ Sección<kbd>Ctrl</kbd></button>
      <button class="btn" data-tool="mover" title="Tab cambia qué se mueve: sólido, cara, segmento o vértice">Mover<kbd>M</kbd></button><button class="btn" data-tool="escala" title="Agranda o achica parejo">Escalar</button>
      <button class="btn" data-tool="redondear" title="La esquina de un boceto o la arista de un sólido">Redondear</button><button class="btn" data-tool="chaflan" title="La esquina de un boceto o la arista de un sólido">Chaflán</button>
+     <button class="btn" data-tool="vaciar" style="grid-column:1/3" title="Deja el sólido hueco, con una pared del espesor de «Radio / distancia», y abre las caras que toques. Lo hace el núcleo OpenCascade.">Vaciar</button>
      <button class="btn" data-tool="moldura" style="grid-column:1/3" title="Un sólido nuevo en el encuentro de dos sólidos separados (o en un rincón): bisel, cuarto redondo, caveto o la sección de un boceto">Moldura / bisel entre sólidos</button></div>
    <div class="mh2">Booleanas</div>
    <div class="herr" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" data-bool="union" title="Junta dos sólidos en uno">Unir</button><button class="btn" data-bool="resta" title="Le saca a un sólido lo que ocupa otro; el otro desaparece">Restar</button><button class="btn" data-bool="inter" title="Deja sólo lo que los dos sólidos comparten">Intersección</button>
@@ -124,6 +126,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     paralelo: 'Tocá un boceto: sale una copia a la distancia de «Radio / distancia» (negativa: hacia adentro). Otro número + Enter la cambia.',
     redondear: 'Tocá la esquina de un boceto o la arista de un sólido: la redondea con el radio de abajo. Otro número + Enter lo cambia. Para editar uno ya hecho, tocalo: número + Enter cambia el radio, Supr lo saca. En los sólidos, por ahora sólo aristas salientes.',
     chaflan: 'Tocá la esquina de un boceto o la arista de un sólido: le corta un chaflán con la distancia de abajo. Otro número + Enter la cambia. Para editar uno ya hecho, tocalo: número + Enter cambia la medida, Supr lo saca.',
+    vaciar: 'Tocá la cara que querés abrir: el sólido queda hueco, con la pared del espesor de abajo («Radio / distancia»). Otra cara del mismo sólido también se abre; tocar el borde de una abierta la vuelve a cerrar. Otro número + Enter cambia el espesor. Supr saca el vaciado.',
     moldura: 'Tocá la arista donde un sólido apoya contra otro (o un rincón): ahí nace un sólido nuevo y separado, con la sección elegida abajo. Los dos sólidos no se unen ni cambian. Para una sección propia, dibujá un boceto, elegí «De un boceto» y tocalo. Otro número + Enter cambia el tamaño.',
     escala: 'Arriba elegís qué se escala (o con Tab): sólido, cara o segmento. Tocá un sólido para elegirlo y escribí el factor (2 es el doble; 0,5 la mitad) + Enter; o arrastrá su cuerpo. Agranda o achica parejo, desde el centro de su base.',
     rect: 'Un clic en una esquina y otro en la opuesta. Después del primer clic podés escribir las medidas: «120x60» y Enter.',
@@ -132,7 +135,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     empujar: 'Arrastrá un boceto para darle volumen, o una cara de un sólido para moverla. Si el cursor se apoya en un vértice o una arista de cualquier cosa, llega justo hasta ahí. Sobre un sólido: hacia afuera suma, hacia adentro hace un hueco. Tocá Ctrl para el modo +: la cara no se mueve, se le agrega una sección nueva. Después de soltar, escribí la medida exacta y Enter.' };
   const msg = t => { const el = q('modMsg'); el.textContent = t || ''; clearTimeout(msgT); if (t) msgT = setTimeout(() => { el.textContent = ''; }, 4500); };
   function setMas(v) { mas = !!v && tool === 'empujar'; const b = q('modMas'); if (b) { b.setAttribute('aria-pressed', mas); b.disabled = tool !== 'empujar'; } stage.classList.toggle('modelando-mas', mas); verMedida(); }
-  function setTool(t) { tool = t || ''; dib = null; cur = null; tecleo = ''; soltarArrastre(false); pintarResalte(null); pintarSeg(null); selMv = null; selEsc = null; selFil = null; ultEsq = null; pintarContorno(null, true); marcarEnganche(null); pintarEje(null); dom.style.cursor = ''; if (tool !== 'bool') boolOp = ''; boolA = null; pintarBoolA(); if (tool && P.hidden) setOn(true);
+  function setTool(t) { tool = t || ''; dib = null; cur = null; tecleo = ''; soltarArrastre(false); pintarResalte(null); pintarSeg(null); selMv = null; selEsc = null; selFil = null; ultEsq = null; pintarContorno(null, true); marcarEnganche(null); pintarEje(null); dom.style.cursor = ''; if (tool !== 'bool') boolOp = ''; boolA = null; pintarBoolA(); if (tool && P.hidden) setOn(true); if (tool === 'vaciar') { ultVac = null; cargarNucleo(); }
     P.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.tool || '') === tool)); q('modHint').textContent = HINT[tool] || ''; if (tool === 'bool') hintBool(); P.querySelectorAll('[data-bool]').forEach(b => b.setAttribute('aria-pressed', tool === 'bool' && b.dataset.bool === boolOp)); stage.classList.toggle('modelando', !!tool && tool !== 'mover' && tool !== 'escala'); setMas(false); pintarNivel(); estadoEje(); ponerGizmo();
     if (tool) { visor.resetSel && visor.resetSel(); dispatchEvent(new CustomEvent('hm:modelar', { detail: tool })); } pintarGuia(); verMedida(); }
   function setOn(v) { P.hidden = !v; bt.setAttribute('aria-pressed', v); if (!v) setTool(''); else lista(); window.__side && window.__side.sync(); }
@@ -288,6 +291,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
       else if (tool === 'linea' && dib.modoArco) msg('El arco se marca con el mouse: primero dónde termina y después por dónde pasa.');
       else { const L = num(t), dx = b[0] - a[0], dy = b[1] - a[1], h = Math.hypot(dx, dy); if (L == null || L <= 0) msg('Escribí una medida en cm.'); else if (h < 1e-6) msg('Mové el cursor para darle dirección.'); else ponerPunto([a[0] + dx / h * L, a[1] + dy / h * L]); }
     } else if (tool === 'escala') { const k = num(t); if (k == null || k <= 0) msg('Escribí el factor: 2 es el doble, 0,5 la mitad.'); else if (ultimo && ultimo.modo === 'escala') rehacer(ultimo, () => empujarYa(ultimo, k - 1)); else { const o = operacionEscala(); if (o) empujarYa(o, k - 1); else msg(nivelMv === 'solido' ? 'Primero tocá el sólido que querés escalar.' : 'Primero tocá la cara o el segmento.'); } }
+    else if (tool === 'vaciar' && t) { const v = num(t); if (v == null || v <= 0) msg('Escribí el espesor de la pared en cm.'); else { setRadio(v); if (ultVac && E.solidos[ultVac] && S.vaciado(E.solidos[ultVac])) { const f = S.vaciado(E.solidos[ultVac]); aplicarVaciado(ultVac, f.vac.abre.map(x => f.id + '/' + x)); } } }
     else if ((tool === 'redondear' || tool === 'chaflan' || tool === 'paralelo' || tool === 'moldura') && t) { const v = num(t); if (v == null || v === 0 || (tool !== 'paralelo' && v < 0)) msg('Escribí la medida en cm.'); else if (selFil) editarFil(Math.abs(v)); else { setRadio(tool === 'paralelo' ? v : Math.abs(v)); if (ultEsq) { const u = ultEsq; rehacer(u, () => aplicarEsquina(u.o)); } } }
     else if ((tool === 'empujar' || tool === 'mover') && ultimo) { const u = ultimo, d = num(t);
       if (u.modo === 'plano') { const m = dosNum(t); if (!m) msg(`Dos medidas, ${u.el[0]} y ${u.el[1]}: «30x-15».`); else { const D = S.add(S.mul(u.ev[0], m[0]), S.mul(u.ev[1], m[1])); rehacer(u, () => empujarYa({ ...u, D }, Math.hypot(...D))); } }
@@ -470,6 +474,19 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   const BOOL_N = { union: 'Unir', resta: 'Restar', inter: 'Intersección', recortar: 'Recortar', dividir: 'Dividir' };
   function pintarBoolA() { const v = GG.getObjectByName('boolA'); if (v) { GG.remove(v); v.geometry.dispose(); } const p = boolA && parte(boolA); if (p && p.opt.bordes) { const l = new THREE.LineSegments(p.opt.bordes.clone(), new THREE.LineBasicMaterial({ color: new THREE.Color(acc()), depthTest: false, transparent: true })); l.name = 'boolA'; l.renderOrder = 2001; GG.add(l); } despertar(); }
   function setBool(op) { boolOp = op; setTool('bool'); }
+  /* ---- vaciar (shell): lo hace el segundo núcleo, OpenCascade (occ.js). Un clic sobre una cara la abre y deja el sólido hueco ---- */
+  let ultVac = null;   /* el último sólido vaciado, para corregirle el espesor con un número o sacárselo con Supr */
+  const sinNucleo = () => { const o = OCC.estado(); return o.listo ? '' : o.estado === 'no' ? 'En esta página no se puede cargar el núcleo OpenCascade: el vaciado anda en brainpulp.github.io/housemaker/taller/' : 'El núcleo OpenCascade está cargando (unos segundos la primera vez)…'; };
+  function cargarNucleo() { if (OCC.listo()) return; if (OCC.estado().estado !== 'apagado') { const m = sinNucleo(); if (m && tool === 'vaciar') msg(m); return; } setTimeout(() => { if (tool === 'vaciar' && !OCC.listo()) msg(sinNucleo()); }, 0); OCC.cargar().then(ok => { cache.clear(); rearmar(); if (tool === 'vaciar') msg(ok ? 'Núcleo OpenCascade listo.' : sinNucleo()); estadoEje(); }); }
+  function aplicarVaciado(id, tags) { const sol = E.solidos[id]; if (!sol) return false; const m = sinNucleo(); if (m) { msg(m); cargarNucleo(); return false; }
+    if (!tags.length) { const r = S.desvaciar(sol); if (r.err) { msg(r.err); return false; } cambiar(s => { s.solidos[id] = r.sol; }); ultVac = null; msg(`${id} volvió a ser macizo. ↶ lo deshace.`); return true; }
+    const r = S.vaciar(sol, tags, radio); if (r.err) { msg(r.err); return false; }
+    cambiar(s => { s.solidos[id] = r.sol; }); ultVac = id; msg(`${id} vaciado: pared de ${fl(radio)} cm, ${tags.length} ${tags.length === 1 ? 'cara abierta' : 'caras abiertas'}. Otro número + Enter cambia el espesor.`); return true; }
+  function clicVaciar(e) { setRay(e); const h = tocar(true); if (!h || !h.tag) { msg('Tocá una cara de un sólido.'); return; } const sol = E.solidos[h.id], f = sol && S.vaciado(sol); if (!sol) return;
+    if (/\|o\|/.test(h.tag)) { msg('Esa es una cara de adentro. Para cerrar una abierta, tocá su borde; para abrir otra, tocala por afuera.'); return; }
+    if (!f) { if (S.tieneVaciado(sol)) { msg('Ese sólido ya tiene adentro una parte vaciada.'); return; } aplicarVaciado(h.id, [h.tag]); return; }
+    const pre = f.id + '/', t = h.tag.startsWith(pre) ? h.tag.slice(pre.length) : h.tag, ab = f.vac.abre.includes(t) ? f.vac.abre.filter(x => x !== t) : [...f.vac.abre, t];
+    radio = f.vac.t; setRadio(radio); aplicarVaciado(h.id, ab.map(x => pre + x)); pintarResalte(null); }
   function clicBool(e) { setRay(e); const h = tocar(true); if (!h) { msg('Tocá un sólido.'); return; }
     if (!boolA) { boolA = h.id; pintarBoolA(); hintBool(); return; } if (h.id === boolA) { boolA = null; pintarBoolA(); hintBool(); return; }
     if (boolOp === 'recortar' || boolOp === 'dividir') { const A = E.solidos[boolA], B = E.solidos[h.id], a = boolA, b = h.id; if (!S.armar(S.booleana(A, B, 'inter')).length) { msg('No se tocan: no hay nada que ' + (boolOp === 'dividir' ? 'dividir.' : 'recortar.')); return; } boolA = null;
@@ -491,6 +508,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     if (tool === 'empujar') { const o = objetivo(); pintarResalte(o ? { tipo: o.tipo, id: o.id, tag: o.tag } : null); return; }
     if (tool === 'mover' && nivelMv === 'cara') { const o = objetivo(); pintarResalte(o && o.tipo === 'cara' ? { tipo: 'cara', id: o.id, tag: o.tag } : null); return; }
     if (tool === 'mover' && nivelMv !== 'solido') { pintarSeg(segmentoBajo(e)); return; }
+    if (tool === 'vaciar') { const h = tocar(true); pintarResalte(h && h.tag && !/\|o\|/.test(h.tag) ? { tipo: 'cara', id: h.id, tag: h.tag } : null); despertar(); return; }
     if (tool === 'redondear' || tool === 'chaflan' || tool === 'paralelo' || tool === 'moldura') { const o = objetivoEsquina(e); pintarSeg(o && (o.tipo === 'ari' || o.tipo === 'mold') ? o : null); marcarEnganche(o && o.tipo === 'vbo' ? o.p3 : null); pintarResalte(o && (o.tipo === 'par' || o.tipo === 'sec') ? { tipo: 'bo', id: o.id } : null); despertar(); return; }
     if (tool === 'escala' && nivelMv !== 'solido') { if (!selEsc) { const o = objetivoEscala(e); pintarResalte(o && o.tipo === 'esccara' ? { tipo: 'cara', id: o.id, tag: o.tag } : null); pintarSeg(o && o.seg ? o : null); } return; }
     if (tool === 'escala') { const o = objetoBajo(); if (!selMv) pintarContorno(o && o.tipo === 'mvsol' ? o.id : null); despertar(); return; }
@@ -501,7 +519,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     /* la cara sobre la que se está dibujando queda teñida: se ve en qué plano cae el perfil */
     pintarResalte(cur && cur.host ? { tipo: 'cara', id: cur.host, tag: cur.sobre } : null); pintarGuia(); verMedida(); });
   const arriba = e => { if (arr) { soltarArrastre(e.type === 'pointerup'); down = null; return; } if (!down) return; const movido = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5; down = null; if (movido || e.button !== 0 || !tool || P.hidden) return;
-    if (esDib(tool)) clicDibujo(e); else if (tool === 'bool') clicBool(e); else if (tool === 'redondear' || tool === 'chaflan' || tool === 'paralelo' || tool === 'moldura') clicEsquina(e); else if (tool === 'escala') { setRay(e); if (nivelMv === 'solido') elegirMv(objetoBajo()); else elegirEsc(objetivoEscala(e)); } else if (tool === 'mover') { setRay(e); if (!tocarGizmo()) elegirMv(objetoBajo()); } };
+    if (esDib(tool)) clicDibujo(e); else if (tool === 'bool') clicBool(e); else if (tool === 'vaciar') clicVaciar(e); else if (tool === 'redondear' || tool === 'chaflan' || tool === 'paralelo' || tool === 'moldura') clicEsquina(e); else if (tool === 'escala') { setRay(e); if (nivelMv === 'solido') elegirMv(objetoBajo()); else elegirEsc(objetivoEscala(e)); } else if (tool === 'mover') { setRay(e); if (!tocarGizmo()) elegirMv(objetoBajo()); } };
   dom.addEventListener('pointerup', arriba); dom.addEventListener('pointercancel', arriba);
   dom.addEventListener('dblclick', () => { if (abierta(tool) && dib) cerrarLinea(); });
   dom.addEventListener('pointerleave', () => { if (!arr) { lbl.hidden = true; } });
@@ -518,6 +536,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
       if (k === 'Enter') { come(); if (tecleo) aplicarMedida(); else if (abierta(tool) && dib) cerrarLinea(); return; }
       if ((k === 'a' || k === 'A') && tool === 'linea' && dib && !tecleo) { come(); dib.modoArco = !dib.modoArco; dib.arcoB = null; msg(dib.modoArco ? 'Arco: marcá dónde termina y después un punto por donde pasa.' : 'Tramo recto.'); pintarGuia(); return; }
       if (k === 'Escape') { come(); if (arr) soltarArrastre(false); else if (tecleo) { tecleo = ''; verMedida(); } else if (dib) { dib = null; pintarGuia(); verMedida(); } else if (selFil) elegirFil(null); else if ((tool === 'mover' || tool === 'escala') && selMv) elegirMv(null); else setTool(''); return; }
+      if ((k === 'Delete' || k === 'Backspace') && tool === 'vaciar' && ultVac && !tecleo) { come(); aplicarVaciado(ultVac, []); return; }
       if ((k === 'Delete' || k === 'Backspace') && selFil && !tecleo) { come(); borrarFil(); return; }
       if ((k === 'Delete' || k === 'Backspace') && tool === 'mover' && selMv && !tecleo) { come(); const o = selMv; if (o.tipo === 'mvsol') borrarSolido(o.id); else cambiar(st => { delete st.bocetos[o.id]; }); return; } }
     if ((k === 'Delete' || k === 'Backspace') && !tool && visor.selected && E.solidos[visor.selected]) { come(); const id = visor.selected; visor.resetSel(); borrarSolido(id); return; }
@@ -530,7 +549,8 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   if (!enganchar()) { let n = 0; const t = setInterval(() => { if (enganchar() || ++n > 40) clearInterval(t); }, 250); }
   N.onChange && N.onChange(() => lista());
   setTool(''); pintarBocetos();
-  const api = { get tool() { return tool; }, setTool, deshacer, get estado() { return E; }, get abierto() { return !P.hidden; }, toggle: v => setOn(v == null ? P.hidden : v), get dibujando() { return !!dib; }, borrarSolido, get mas() { return mas; }, setMas, get boolOp() { return boolOp; }, bool: op => setBool(op), get elegido() { return selMv ? selMv.id : null; }, gizmo: () => ({ c: centroGizmo(), k: GZ.G.scale.x, visible: GZ.G.visible }),
+  if (Object.values(E.solidos).some(x => S.tieneVaciado(x))) cargarNucleo();   /* hay algo vaciado guardado: sin el núcleo se vería macizo */
+  const api = { vaciar: aplicarVaciado, get nucleo() { return OCC.estado(); }, cargarNucleo: () => OCC.cargar(), get tool() { return tool; }, setTool, deshacer, get estado() { return E; }, get abierto() { return !P.hidden; }, toggle: v => setOn(v == null ? P.hidden : v), get dibujando() { return !!dib; }, borrarSolido, get mas() { return mas; }, setMas, get boolOp() { return boolOp; }, bool: op => setBool(op), get elegido() { return selMv ? selMv.id : null; }, gizmo: () => ({ c: centroGizmo(), k: GZ.G.scale.x, visible: GZ.G.visible }),
     /* para las pruebas y para armar cosas desde la consola */ cambiar, armado };
   visor.modelar = api; window.__modelar = api; return api;
 }
