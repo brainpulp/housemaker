@@ -133,5 +133,13 @@ await clic([80, 0, 110]); await clic([0, 0, 60]); s = await st(); check(s.bo.len
 await herr(''); await clic([100, 20, -30]); await foto('8a'); await clic([170, 60, -30]); check(await p.evaluate(() => window.__visor.selected) === 'SO-02', 'con Seleccionar, el clic elige el sólido'); await p.keyboard.press('Delete'); await p.waitForTimeout(400); s = await st(); check(!s.sol['SO-02'] && !s.partes.includes('SO-02'), 'Supr lo borra'); await foto(8);
 /* 9. recargar: lo guardado vuelve (sin base, del navegador) */
 await p.waitForTimeout(900); await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => window.__ok3d && window.__modelar, null, { timeout: 120000 }); await p.waitForTimeout(2500); s = await st(); check(s.sol['SO-01'] && s.sol['SO-01'].vol === 236000 && s.bo.length === 1, 'después de recargar sigue todo: ' + JSON.stringify(s.sol));
+/* 10. exportar a un archivo, borrar todo e importar: vuelve igual; un archivo roto no cambia nada */
+{ const espera = p.waitForEvent('download', { timeout: 20000 }); await p.evaluate(() => document.querySelector('#modExp').click()); /* por código: a esta altura la barra derecha puede estar mostrando otra cosa */ const dl = await espera; const ruta = await dl.path(); const fs = await import('fs'); const o = JSON.parse(fs.readFileSync(ruta, 'utf8'));
+  check(o.housemaker === 'solidos' && o.solidos['SO-01'] && Object.keys(o.bocetos).length === 1 && /^taller-solidos-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()), 'Exportar baja el archivo: ' + dl.suggestedFilename());
+  await p.evaluate(() => window.__modelar.cambiar(E => { E.solidos = {}; E.bocetos = {}; })); await p.waitForTimeout(300); s = await st(); check(!Object.keys(s.sol).length, 'vaciado');
+  await p.setInputFiles('#modArch', ruta); await p.waitForTimeout(600); s = await st(); check(s.sol['SO-01'] && s.sol['SO-01'].vol === 236000 && s.bo.length === 1 && s.partes.includes('SO-01'), 'Importar lo trae igual: ' + JSON.stringify(s.sol));
+  await p.setInputFiles('#modArch', { name: 'roto.json', mimeType: 'application/json', buffer: Buffer.from('{"solidos":{"X":{"id":"X"}}}') }); await p.waitForTimeout(500); s = await st();
+  check(s.sol['SO-01'] && !s.sol.X && /No pude importar/.test(await p.textContent('#modMsg')), 'un archivo mal formado no cambia nada y avisa');
+  await p.waitForTimeout(800); check(await p.evaluate(() => !!JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /taller-solidos/.test(k)))).solidos['SO-01']), 'lo importado queda guardado en el navegador'); }
 check(!errs.length, 'sin errores en la consola' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
 await b.close(); console.log(ok ? '\ntodo bien' : '\nhay pruebas MAL'); process.exit(ok ? 0 : 1);

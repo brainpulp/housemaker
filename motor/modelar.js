@@ -104,7 +104,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
      <label for="modRadio" title="Radio de Redondear, distancia de Chaflán y de Paralelo">Radio / distancia</label><input type="text" id="modRadio" inputmode="decimal" autocomplete="off">
      <label for="modLados" title="Lados del polígono regular">Lados del polígono</label><input type="number" id="modLados" min="3" max="64" step="1">
      <label for="modSnap" title="A cuánto se redondea lo que marcás con el mouse">Ajuste</label><select id="modSnap"><option value="0">sin ajuste</option><option value="0.1">1 mm</option><option value="0.5">5 mm</option><option value="1">1 cm</option><option value="5">5 cm</option><option value="10">10 cm</option></select></div>
-   <div><button class="btn mini" id="modUndo" title="Deshacer (Ctrl/⌘ Z)">↶ Deshacer</button></div>
+   <div><button class="btn mini" id="modUndo" title="Deshacer (Ctrl/⌘ Z)">↶ Deshacer</button> <button class="btn mini" id="modExp" title="Baja un archivo con todos los sólidos y bocetos">Exportar</button> <button class="btn mini" id="modImp" title="Abre un archivo exportado: reemplaza lo que hay (se puede deshacer)">Importar</button><input type="file" id="modArch" accept=".json,application/json" hidden></div>
    <div class="mmsg" id="modMsg"></div>
    <div class="mh2">Sólidos</div><div class="lst" id="modSol"></div>
    <div class="mh2">Bocetos sin extruir</div><div class="lst" id="modBo"></div>
@@ -144,6 +144,16 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
   q('modSnap').value = String(snap); q('modSnap').addEventListener('change', e => { snap = +e.target.value; LS.set(pref + '-ajuste', snap); });
   q('modRadio').value = String(radio).replace('.', ','); q('modRadio').addEventListener('keydown', e => e.stopPropagation()); q('modRadio').addEventListener('change', e => { const v = num(e.target.value); if (v != null && v !== 0) { if (selFil) editarFil(Math.abs(v)); else { setRadio(v); hintMold(); } } e.target.value = String(radio).replace('.', ','); });
   q('modLados').value = lados; q('modLados').addEventListener('keydown', e => e.stopPropagation()); q('modLados').addEventListener('change', e => { lados = Math.max(3, Math.min(64, Math.round(+e.target.value) || 6)); e.target.value = lados; LS.set(pref + '-lados', lados); });
+  /* exportar / importar: un archivo .json con todo (Maxi 14/12/2026: fuera del artifact no hay base, queda en el navegador y viaja por archivo) */
+  q('modExp').addEventListener('click', () => { const u = URL.createObjectURL(new Blob([JSON.stringify({ housemaker: 'solidos', v: 1, fecha: new Date().toISOString(), solidos: E.solidos, bocetos: E.bocetos }, null, 1)], { type: 'application/json' })), l = document.createElement('a');
+    l.href = u; const d = new Date(); l.download = `${pref}-solidos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); msg('Exportado.'); });
+  q('modImp').addEventListener('click', () => q('modArch').click());
+  q('modArch').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { const o = JSON.parse(await f.text()); if (!o || typeof o.solidos !== 'object' || !o.solidos) throw new Error('no es un archivo de sólidos');
+      for (const s of Object.values(o.solidos)) { if (!s || !s.id || !Array.isArray(s.feats)) throw new Error('sólido mal formado'); S.armar(s); }   /* si alguno no arma, no entra nada */
+      const n = Object.keys(o.solidos).length, nb = Object.keys(o.bocetos || {}).length;
+      cambiar(X => { X.solidos = o.solidos; X.bocetos = o.bocetos || {}; }); cache.clear(); rearmar(); msg(`Importado: ${n} ${n === 1 ? 'sólido' : 'sólidos'} y ${nb} ${nb === 1 ? 'boceto' : 'bocetos'}. Deshacer vuelve a lo anterior.`);
+    } catch (err) { msg('No pude importar: ' + (err && err.message || err)); } });
   q('modUndo').addEventListener('click', deshacer); q('modMas').addEventListener('click', () => setMas(!mas));
   q('modMed').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { tecleo = e.target.value; aplicarMedida(); e.target.blur(); } if (e.key === 'Escape') { tecleo = ''; e.target.blur(); verMedida(); } });
   q('modMed').addEventListener('input', e => { tecleo = e.target.value; });
@@ -151,7 +161,7 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     const so = Object.values(E.solidos).sort((a, b) => a.id.localeCompare(b.id)), bo = Object.values(E.bocetos).sort((a, b) => a.id.localeCompare(b.id));
     q('modSol').innerHTML = so.map(s => { const m = S.medidas(armado(s)); return `<div class="mi" data-id="${esc(s.id)}"><span class="n">${esc(N.alias(s.id) ? `${s.id} · ${N.alias(s.id)}` : s.id)}</span><span class="s">${m ? `${fl(m.x)} × ${fl(m.z)} × ${fl(m.y)}` : ''}</span><button class="x" data-del="${esc(s.id)}" title="Borrar">×</button></div>`; }).join('') || '<div class="mi"><span class="n s">(todavía ninguno)</span></div>';
     q('modBo').innerHTML = bo.map(b => `<div class="mi" data-bo="${esc(b.id)}"><span class="n">${esc(b.id)}</span><span class="s">${b.circ ? `círculo r ${fl(b.circ.r)}` : `${b.perfil.length} lados`}${b.host ? ` · sobre ${esc(b.host)}` : ''}</span><button class="x" data-delbo="${esc(b.id)}" title="Borrar">×</button></div>`).join('') || '<div class="mi"><span class="n s">(ninguno)</span></div>';
-    q('modEstado').textContent = db ? 'Se guarda solo en la base de la página.' : 'Sin base: queda en este navegador.'; }
+    q('modEstado').textContent = db ? 'Se guarda solo en la base de la página.' : 'Se guarda en este navegador. Para llevarlo a otro, Exportar.'; }
   P.addEventListener('click', e => { const d = e.target.closest('[data-del]'), db2 = e.target.closest('[data-delbo]'), r = e.target.closest('.mi[data-id]');
     if (d) { borrarSolido(d.dataset.del); return; } if (db2) { cambiar(s => { delete s.bocetos[db2.dataset.delbo]; }); return; }
     if (r) { setTool(''); visor.showPart(r.dataset.id); } });
