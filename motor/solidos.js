@@ -97,7 +97,13 @@ export function prisma(f) {
 }
 /* Un «feat» también puede ser un sólido entero metido adentro (booleanas, Maxi 13/12/2026): { id, op: 'suma' | 'resta' | 'inter', sol: { feats }, de }.
    Sus caras llevan el tag con el camino: 'f3/f1|b' es la tapa del prisma f1 del sólido que entró como f3. */
-export function armar(sol) { let ps = []; for (const f of sol.feats) { const q = f.sol ? armar(f.sol).map(p => ({ ...p, tag: f.id + '/' + p.tag })) : prisma(f); ps = f.op === 'resta' ? C.resta(ps, q) : f.op === 'inter' ? C.interseccion(ps, q) : C.union(ps, q); } return ps; }
+let NUCLEO = null;   /* el segundo núcleo (occ.js), si cargó: { vaciar(f, viejos) } */
+export const usarNucleo = k => { NUCLEO = k; };
+export const hayNucleo = () => !!NUCLEO;
+export const poligonoCSG = C.poligono;
+/* un sólido anidado puede venir vaciado: { id, op, sol, vac: { t, abre: [tags de sol] } }. Lo hace el segundo núcleo; sin él (o si falla) se ve macizo. */
+const anidado = f => { const v = armar(f.sol); if (f.vac && NUCLEO) { const h = NUCLEO.vaciar(f, v); if (h) return h; } return v.map(p => ({ ...p, tag: f.id + '/' + p.tag })); };
+export function armar(sol) { let ps = []; for (const f of sol.feats) { const q = f.sol ? anidado(f) : prisma(f); ps = f.op === 'resta' ? C.resta(ps, q) : f.op === 'inter' ? C.interseccion(ps, q) : C.union(ps, q); } return ps; }
 /* todos los prismas de un sólido, también los de los sólidos que tiene adentro */
 export function prismasDe(sol) { const out = []; for (const f of sol.feats) { if (f.sol) out.push(...prismasDe(f.sol)); else out.push(f); } return out; }
 /* Booleana entre dos sólidos: A queda, B entra en A como operando (unión, resta o intersección) y deja de existir aparte. */
@@ -106,7 +112,7 @@ export const volumen = C.volumen, caja = C.caja;
 /* las aristas que se ven de un sólido ya armado: [[a, b], …] (las facetas de un círculo no cuentan) */
 /* Dos prismas del mismo sólido que quedan al ras NO se funden a la vista (Maxi 13/12/2026: «el snap me pega los sólidos»): la arista
    que los divide se sigue dibujando, porque cada cara sigue siendo de su prisma y se estira por separado. */
-export const aristasDe = ps => C.aristas(ps, t => /\|[rq]$/.test(t), t => String(t).slice(0, String(t).search(/\|[abrsq](\||$)/)));
+export const aristasDe = ps => C.aristas(ps, t => /\|[rq]$/.test(t), t => { const s = String(t), i = s.search(/\|[abrsq](\||$)/); return i < 0 ? s : s.slice(0, i); });
 export const copiar = o => JSON.parse(JSON.stringify(o));
 
 /* qué cara es «tag»: su prisma, su tipo (a, b: tapas; s: lado i; r: lado de un círculo), su normal hacia afuera del prisma y su contorno en el mundo */
@@ -277,6 +283,18 @@ export function quitarFeat(sol0, fid) { const sol = copiar(sol0), i = sol.feats.
 export function remoldurar(sol0, d, tipo, seccion) { const f = sol0.feats[0], m = f && f.mold; if (!m || typeof m !== 'object') return { err: 'Eso no es una moldura.' }; const a = f.pl.o, b = add(a, mul(f.pl.n, m.largo)); return moldura(a, b, { e: f.pl.n, t1: f.pl.u, t2: m.t2 }, tipo || m.tipo, d, seccion, sol0.id); }
 
 /* más booleanas (Maxi 13/12/2026): recortar deja los dos (A sin lo de B); dividir deja tres pedazos: A sin B, B sin A y lo común */
+/* ---------- vaciar (shell; lo resuelve el segundo núcleo) ----------
+   El sólido entero pasa a ser un sólido anidado con «vac»: así todo lo que ya sabe de sólidos anidados (mover, escalar, estirar sus caras
+   de afuera) sigue andando, y el vaciado se rehace solo. abre: los tags de las caras que se sacan; t: el espesor de la pared, hacia adentro. */
+export const vaciado = sol => sol.feats.length === 1 && sol.feats[0].sol && sol.feats[0].vac ? sol.feats[0] : null;
+export const tieneVaciado = sol => sol.feats.some(f => f.sol && (f.vac || tieneVaciado(f.sol)));
+export function vaciar(sol0, tags, t) { if (!(t > 0)) return { err: 'El espesor de la pared tiene que ser mayor que cero.' }; if (!tags || !tags.length) return { err: 'Marcá al menos una cara para abrir.' };
+  const sol = copiar(sol0), v = vaciado(sol);
+  if (v) { const pre = v.id + '/'; v.vac = { t, abre: [...new Set(tags.map(x => String(x).startsWith(pre) ? String(x).slice(pre.length) : String(x)))] }; }
+  else sol.feats = [{ id: 'f1', op: 'base', sol: { feats: sol.feats }, de: sol.id, vac: { t, abre: [...new Set(tags.map(String))] } }];
+  if (NUCLEO) { const f = sol.feats[0], h = NUCLEO.vaciar(f, armar(f.sol)); if (!h) return { err: 'Con ese espesor y esas caras no se puede vaciar.' }; }
+  return { sol }; }
+export function desvaciar(sol0) { const v = vaciado(sol0); if (!v) return { err: 'Ese sólido no está vaciado.' }; const sol = copiar(sol0); sol.feats = v.sol.feats; return { sol }; }
 export function recortar(A, B) { return booleana(A, B, 'resta'); }
 export function dividir(A, B, idComun) { const comun = booleana(A, B, 'inter'); comun.id = idComun; comun.nombre = idComun; return { a: booleana(A, B, 'resta'), b: booleana(B, A, 'resta'), comun }; }
 

@@ -19,5 +19,10 @@ if [ "${2:-}" = "--prueba" ]; then
   [ -d node_modules/three ] || npm i --no-save three@0.160.0 >/dev/null
   ln -sfn "$(pwd)/node_modules/three" "$OUT/_three"
   sed -e 's#https://cdn.jsdelivr.net/npm/three@0.160.0/#./_three/#g' -e 's#https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js#./_clipper.js#g' "$HTML" > "$OUT/_prueba.html"   # sin CDN: three y Clipper locales
+  # el segundo núcleo (OpenCascade) también local, si está instalado: occ.js mira window.__OCC
+  if [ -d node_modules/replicad-opencascadejs ] && [ -d node_modules/replicad ]; then
+    ln -sfn "$(pwd)/node_modules/replicad-opencascadejs/dist" "$OUT/_occ"; ln -sfn "$(pwd)/node_modules/replicad/dist" "$OUT/_replicad"
+    sed -i 's#<script type="importmap">#<script>window.__OCC={nucleo:new URL("./_occ/replicad_single.js",location.href).href,binario:"./_occ/replicad_single.wasm",replicad:new URL("./_replicad/replicad.js",location.href).href};</script>\n<script type="importmap">#' "$OUT/_prueba.html"
+  fi
 fi
 echo "listo: $OUT ($(ls "$OUT" | wc -l) archivos)"

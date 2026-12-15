@@ -141,5 +141,24 @@ await p.waitForTimeout(900); await p.reload({ waitUntil: 'load' }); await p.wait
   await p.setInputFiles('#modArch', { name: 'roto.json', mimeType: 'application/json', buffer: Buffer.from('{"solidos":{"X":{"id":"X"}}}') }); await p.waitForTimeout(500); s = await st();
   check(s.sol['SO-01'] && !s.sol.X && /No pude importar/.test(await p.textContent('#modMsg')), 'un archivo mal formado no cambia nada y avisa');
   await p.waitForTimeout(800); check(await p.evaluate(() => !!JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /taller-solidos/.test(k)))).solidos['SO-01']), 'lo importado queda guardado en el navegador'); }
+/* 11. vaciar (shell) con el segundo núcleo, OpenCascade: abrir caras, cambiar el espesor, cerrar, sacar; y que vuelva al recargar */
+if (await p.evaluate(() => !!window.__OCC)) {
+  await p.evaluate(() => { const v = window.__visor; v.camera.position.set(330, 300, 330); v.controls.target.set(50, 20, -30); v.controls.update(); window.__modelar.cambiar(E => { E.solidos['SO-09'] = { id: 'SO-09', nombre: 'SO-09', feats: [{ id: 'f1', op: 'base', pl: { o: [0, 0, 0], n: [0, 1, 0], u: [1, 0, 0] }, perfil: [[150, 0], [210, 0], [210, 60], [150, 60]], a: 0, b: 30 }] }; }); window.__despertar && window.__despertar(); }); await p.waitForTimeout(600);
+  s = await st(); check(s.sol['SO-09'] && s.sol['SO-09'].vol === 108000, 'caja de prueba: ' + JSON.stringify(s.sol['SO-09']));
+  await herr('vaciar'); await p.waitForFunction(() => window.__modelar.nucleo.listo, null, { timeout: 120000 }); await p.waitForTimeout(500); check(true, 'el núcleo OpenCascade cargó');
+  await p.evaluate(() => { document.querySelector('#modRadio').value = '2'; document.querySelector('#modRadio').dispatchEvent(new Event('change')); });
+  const V = async () => Math.round((await st()).sol['SO-09'].vol);
+  await clic([180, 30, -30]); check(await V() === 108000 - 56 * 56 * 28, 'clic en la tapa: hueco con pared de 2 → ' + await V()); await foto(11);
+  for (const k of ['5', 'Enter']) await p.keyboard.press(k); await p.waitForTimeout(500); check(await V() === 108000 - 50 * 50 * 25, '5 + Enter: pared de 5 → ' + await V());
+  await clic([210, 12, -30]); check(await V() === 108000 - 55 * 50 * 25, 'clic en un costado: dos caras abiertas → ' + await V()); await foto('11b');
+  await clic([152, 30, -30]); check(await V() === 108000 - 55 * 50 * 20, 'clic en el borde de la tapa: se cierra → ' + await V());
+  const m9 = (await st()).sol['SO-09']; check(Math.abs(m9.x - 60) < 1e-6 && Math.abs(m9.y - 30) < 1e-6 && Math.abs(m9.z - 60) < 1e-6, 'por afuera mide lo mismo');
+  await p.waitForTimeout(900); await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => window.__ok3d && window.__modelar, null, { timeout: 120000 }); await p.waitForFunction(() => window.__modelar.nucleo.listo, null, { timeout: 120000 }); await p.waitForTimeout(1500);
+  check(await V() === 108000 - 55 * 50 * 20, 'después de recargar sigue vaciado (el núcleo carga solo) → ' + await V());
+  await p.evaluate(() => { const v = window.__visor; v.camera.position.set(330, 300, 330); v.controls.target.set(50, 20, -30); v.controls.update(); }); await p.waitForTimeout(400);
+  await herr('vaciar'); await clic([210, 2, -30]); check(await V() === 108000, 'tocar el borde de la última cara abierta lo deja macizo → ' + await V());
+  await clic([180, 30, -30]); await p.keyboard.press('Delete'); await p.waitForTimeout(400); check(await V() === 108000 && !(await p.evaluate(() => window.__modelar.estado.solidos['SO-09'].feats[0].vac)), 'Supr saca el vaciado');
+  await herr('');
+} else console.log('--   vaciar: sin los paquetes de OpenCascade instalados, no se prueba');
 check(!errs.length, 'sin errores en la consola' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
 await b.close(); console.log(ok ? '\ntodo bien' : '\nhay pruebas MAL'); process.exit(ok ? 0 : 1);

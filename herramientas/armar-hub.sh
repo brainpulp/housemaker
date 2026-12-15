@@ -19,7 +19,7 @@ for c in $CASAS; do
   bash herramientas/armar.sh "$c" >/dev/null            # dist/<casa> completo (corre su armar-extra.sh)
   mkdir -p "$OUT/$c"
   # de dist/<casa> van los archivos que NO son del motor (los de la casa y los generados), menos la página de prueba y lo del CDN local
-  (cd "dist/$c" && find . -type f ! -name '_prueba.html' ! -name '_clipper.js' ! -name 'ARTIFACT.md' ! -name 'motor-version.js' ! -name '*.sh' ! -path './_three/*' | while read -r f; do
+  (cd "dist/$c" && find . -type f ! -name '_prueba.html' ! -name '_clipper.js' ! -name 'ARTIFACT.md' ! -name 'motor-version.js' ! -name '*.sh' ! -path './_three/*' ! -path './_occ/*' ! -path './_replicad/*' | while read -r f; do
      f=${f#./}; [ -e "../../motor/$f" ] && continue; mkdir -p "../../$OUT/$c/$(dirname "$f")"; cp "$f" "../../$OUT/$c/$f"; done)
   mv "$OUT/$c/$c.html" "$OUT/$c/pagina.html"
 done

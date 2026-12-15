@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=dist/pages; rm -rf "$OUT"; mkdir -p "$OUT"
 bash herramientas/armar.sh taller >/dev/null
-cp -r dist/taller "$OUT/taller"; rm -f "$OUT/taller/_prueba.html" "$OUT/taller/ARTIFACT.md"; rm -rf "$OUT/taller/_three"
+cp -r dist/taller "$OUT/taller"; rm -f "$OUT/taller/_prueba.html" "$OUT/taller/ARTIFACT.md"; rm -rf "$OUT/taller/_three" "$OUT/taller/_occ" "$OUT/taller/_replicad"
 mv "$OUT/taller/taller.html" "$OUT/taller/index.html"
 cp -r herramientas/pruebas/occ "$OUT/occ"
 touch "$OUT/.nojekyll"     # sin esto Pages no sirve los archivos que empiezan con «_»

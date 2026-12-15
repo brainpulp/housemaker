@@ -147,4 +147,26 @@ console.log('malla cerrada y aristas');
   const E = C.aristas(S.armar(caja)); ok(E.length === 24, 'una caja tiene 12 aristas (cada una desde sus dos caras)', String(E.length));
   const E2 = C.aristas(ps); const largo = E2.reduce((s, [a, b]) => s + Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), 0); const esperado = 2 * ((100 + 60 + 40) * 4 + 20 * 4 * 2 + 10 * 4); ok(cerca(largo, esperado), 'largo total de aristas de la caja con hueco', largo.toFixed(1) + ' vs ' + esperado); }
 
+/* ---------- vaciar (shell) con el segundo núcleo, OpenCascade: sólo si están instalados replicad y replicad-opencascadejs ---------- */
+{ let O = null; try { const fs = await import('fs'), url = await import('url'); O = await import('../../motor/occ.js');
+    await O.iniciar((await import('replicad-opencascadejs')).default, await import('replicad'), fs.readFileSync(url.fileURLToPath(new URL('../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm', import.meta.url)))); } catch (e) { O = null; console.log('\n--   vaciar: sin los paquetes de OpenCascade, no se prueba (' + String(e && e.message || e).slice(0, 80) + ')'); }
+  if (O) { console.log('\nvaciar (OpenCascade)'); const pl = S.plano([0, 0, 0], [0, 1, 0]), V = x => S.volumen(S.armar(x)), aviso = console.warn; console.warn = () => {};
+    const cj = { id: 'SO-01', feats: [{ id: 'f1', op: 'base', pl, perfil: [[0, 0], [100, 0], [100, 60], [0, 60]], a: 0, b: 40 }] };
+    let r = S.vaciar(cj, ['f1|b'], 2); ok(!r.err && cerca(V(r.sol), 240000 - 96 * 56 * 38), 'caja sin la tapa, pared de 2: volumen exacto', r.err || String(V(r.sol)));
+    const m = S.medidas(S.armar(r.sol)); ok(cerca(m.x, 100) && cerca(m.y, 40) && cerca(m.z, 60), 'por afuera mide lo mismo (la pared va hacia adentro)');
+    const tags = [...new Set(S.armar(r.sol).map(p => p.tag))]; ok(['f1/f1|a', 'f1/f1|s|0', 'f1/f1|s|1', 'f1/f1|s|2', 'f1/f1|s|3'].every(t => tags.includes(t)) && tags.filter(t => /\|o\|/.test(t)).length === 5, 'las caras de afuera conservan su tag y las 5 de adentro son nuevas', tags.join(' '));
+    ok(S.aristasDe(S.armar(r.sol)).length === 48, 'aristas: las 12 de afuera y las 12 de adentro, sin diagonales', String(S.aristasDe(S.armar(r.sol)).length));
+    r = S.vaciar(cj, ['f1|b', 'f1|s|0'], 2); ok(!r.err && cerca(V(r.sol), 240000 - 96 * 58 * 38), 'dos caras abiertas');
+    const c = S.cara(r.sol, 'f1/f1|s|1'), e = c && S.empujar(r.sol, 'f1/f1|s|1', c.n, 20); ok(e && !e.err && cerca(V(e.sol), 120 * 60 * 40 - 116 * 58 * 38), 'estirar una cara de afuera: el vaciado se rehace con la medida nueva', e && (e.err || String(V(e.sol))));
+    ok(cerca(S.medidas(S.armar(S.mover(r.sol, [10, 0, 0]))).lo[0], 10), 'mover un sólido vaciado');
+    let r2 = S.vaciar(r.sol, ['f1/f1|b', 'f1/f1|s|2'], 5); ok(!r2.err && r2.sol.feats.length === 1 && cerca(V(r2.sol), 240000 - 90 * 55 * 35), 'volver a vaciar cambia espesor y caras, sin anidar otra vez', r2.err || String(V(r2.sol)));
+    ok(S.desvaciar(r2.sol).sol.feats.length === 1 && cerca(V(S.desvaciar(r2.sol).sol), 240000) && S.tieneVaciado(r2.sol) && !S.tieneVaciado(cj), 'desvaciar lo deja macizo');
+    ok(!!S.vaciar(cj, ['f1|b'], 30).err && !!S.vaciar(cj, ['f1|b'], 60).err && !!S.vaciar(cj, [], 2).err && !!S.vaciar(cj, ['f1|b'], 0).err, 'una pared que no entra, sin caras o de espesor cero: error, no un sólido roto');
+    const cil = { id: 'SO-02', feats: [{ id: 'f1', op: 'base', pl, circ: { c: [0, 0], r: 20 }, a: 0, b: 50 }] }; r = S.vaciar(cil, ['f1|b'], 1.5);
+    const esp = Math.PI * (400 * 50 - 18.5 * 18.5 * 48.5); ok(!r.err && Math.abs(V(r.sol) - esp) / esp < 0.002, 'cilindro vaciado: es un cilindro de verdad (volumen a menos de 0,2 % del exacto)', r.err || `${V(r.sol)} / ${esp}`);
+    ok(!r.err && [...new Set(S.armar(r.sol).map(p => p.tag))].some(t => /\|o\|\d+\|q$/.test(t)), 'la pared curva de adentro va marcada como curva (sin líneas de facetas)');
+    const top = S.plano([0, 40, 0], [0, 1, 0]), comp = { id: 'SO-03', feats: [cj.feats[0], { id: 'f2', op: 'suma', pl: top, circ: { c: [50, 30], r: 15 }, a: 0, b: 30, sobre: 'f1|b' }, { id: 'f3', op: 'resta', pl: top, perfil: [[5, 5], [25, 5], [25, 25], [5, 25]], a: -10, b: 0, sobre: 'f1|b' }] };
+    r = S.vaciar(comp, ['f1|a'], 2); ok(!r.err && V(r.sol) > 30000 && V(r.sol) < 60000, 'caja con un cilindro encima y un hueco, abierta por abajo', r.err || String(V(r.sol)));
+    S.usarNucleo(null); ok(cerca(V(r2.sol), 240000), 'sin el núcleo, lo vaciado se ve macizo (no se rompe)'); console.warn = aviso; } }
+
 console.log(mal ? `\n${mal} prueba(s) MAL` : '\ntodo bien'); process.exit(mal ? 1 : 0);
