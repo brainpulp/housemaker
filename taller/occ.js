@@ -15,7 +15,7 @@ export const listo = () => !!R;
 export const estado = () => ({ listo: !!R, estado: estadoTxt, motivo });
 
 /* arranca con las piezas ya traídas (lo usan las pruebas en node) */
-export async function iniciar(fabrica, replicad, binario) { const OC = await fabrica(binario ? { wasmBinary: binario } : {}); replicad.setOC(OC); R = replicad; estadoTxt = 'listo'; S.usarNucleo({ operar }); return true; }
+export async function iniciar(fabrica, replicad, binario) { const OC = await fabrica(binario ? { wasmBinary: binario } : {}); replicad.setOC(OC); R = replicad; estadoTxt = 'listo'; S.usarNucleo({ operar, caidos }); return true; }
 /* en el navegador: baja el núcleo (unos 7 MB comprimidos) la primera vez; después lo guarda el navegador. Nunca tira: devuelve true o false. */
 export function cargar() {
   if (promesa) return promesa;
@@ -91,13 +91,24 @@ function redondearOC(f, q, viejos) { const { lo, hi } = S.caja(viejos), diag = M
 /* la operación que usa solidos.armar: f es un sólido anidado con vac o con red; viejos, los polígonos de f.sol sin esa operación.
    Devuelve los polígonos (con el tag ya prefijado con el camino) o null si no se pudo. */
 export function operar(f, viejos) {
-  const k = JSON.stringify([f.id, f.sol.feats, f.vac || 0, f.red || 0]); if (memo.has(k)) return memo.get(k);
-  let ps;
-  try { const q0 = solidoOC(f.sol), v = f.vac ? vaciarOC(f, q0, viejos) : redondearOC(f, q0, viejos); if (!valido(v)) throw new Error('no entra'); const Voc = R.measureVolume(v); ps = aPoligonos(v, f.id, viejos, f.id + '/'); if (!ps.length) throw new Error('quedó vacío');
-    /* ni un vaciado hacia adentro ni un redondeo se salen de la caja del original, y la malla tiene que coincidir con el sólido: si no,
-       la medida no entraba y OpenCascade devolvió cualquier cosa */
-    const V0 = S.volumen(viejos), V1 = S.volumen(ps), A = S.caja(viejos), B = S.caja(ps), e = 1e-3;
-    if (!(V1 > 1e-6) || (f.vac && V1 > V0 - 1e-6) || (f.red && Math.abs(V1 - V0) < 1e-9) || Math.abs(Voc - V1) > 0.02 * V0 || [0, 1, 2].some(i => B.lo[i] < A.lo[i] - e || B.hi[i] > A.hi[i] + e)) throw new Error('no entra'); }
-  catch (e) { ps = null; if (typeof console !== 'undefined') console.warn((f.vac ? 'vaciar: ' : 'redondear: ') + (e && e.message || e)); }
-  limpiar(); if (memo.size > 60) memo.delete(memo.keys().next().value); memo.set(k, ps); return ps;
+  const k = JSON.stringify([f.id, f.sol.feats, f.vac || 0, f.red || 0]); if (memo.has(k)) return memo.get(k).ps;
+  /* un intento: con todo, o (lista) con sólo algunos de los redondeos */
+  const intento = lista => { let ps = null;
+    try { const q0 = solidoOC(f.sol), v = f.vac ? vaciarOC(f, q0, viejos) : redondearOC(lista ? { ...f, red: { lista } } : f, q0, viejos); if (!valido(v)) throw new Error('no entra'); const Voc = R.measureVolume(v); ps = aPoligonos(v, f.id, viejos, f.id + '/'); if (!ps.length) throw new Error('quedó vacío');
+      /* ni un vaciado hacia adentro ni un redondeo se salen de la caja del original, y la malla tiene que coincidir con el sólido: si no,
+         la medida no entraba y OpenCascade devolvió cualquier cosa */
+      const V0 = S.volumen(viejos), V1 = S.volumen(ps), A = S.caja(viejos), B = S.caja(ps), e = 1e-3;
+      if (!(V1 > 1e-6) || (f.vac && V1 > V0 - 1e-6) || (f.red && Math.abs(V1 - V0) < 1e-9) || Math.abs(Voc - V1) > 0.02 * V0 || [0, 1, 2].some(i => B.lo[i] < A.lo[i] - e || B.hi[i] > A.hi[i] + e)) throw new Error('no entra'); }
+    catch (e) { ps = null; }
+    limpiar(); return ps; };
+  let ps = intento(null), caidos = [];
+  /* Un redondeo que dejó de entrar (o cuya arista ya no existe) no se tiene que llevar puestos a los demás (Maxi 15/12/2026: «cuando estiro
+     una cara me elimina todos los redondeos»): se van sumando de a uno y quedan todos los que andan. Los que no, siguen guardados y vuelven
+     solos cuando la forma lo permite. */
+  if (!ps && f.red && f.red.lista.length > 1) { const van = []; for (let i = 0; i < f.red.lista.length; i++) { const t = intento([...van.map(j => f.red.lista[j]), f.red.lista[i]]); if (t) { van.push(i); ps = t; } else caidos.push(i); } }
+  else if (!ps && f.red) caidos = f.red.lista.map((x, i) => i);
+  if (!ps && typeof console !== 'undefined') console.warn(f.vac ? 'vaciar: no se pudo' : 'redondear: no se pudo');
+  if (memo.size > 60) memo.delete(memo.keys().next().value); memo.set(k, { ps, caidos }); return ps;
 }
+/* cuáles de los redondeos de f no se pudieron aplicar con la forma que tiene ahora (índices de f.red.lista) */
+export function caidos(f, viejos) { if (!f.red) return []; operar(f, viejos); const m = memo.get(JSON.stringify([f.id, f.sol.feats, f.vac || 0, f.red || 0])); return m ? m.caidos : []; }
