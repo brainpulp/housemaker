@@ -198,6 +198,20 @@ console.log('malla cerrada y aristas');
     let h = S.vaciar(cj, ['f1|b'], 2), hr = S.redondearN(h.sol, [100, 0, 0], [100, 40, 0], 6); ok(!hr.err && hr.sol.feats[0].vac && hr.sol.feats[0].sol.feats[0].red && V(hr.sol) < 35712, 'redondear un vaciado: el redondeo va adentro, así la pared queda pareja', hr.err || String(V(hr.sol)));
     const hq = S.quitarRed(hr.sol, 0); ok(!hq.err && cerca(V(hq.sol), 35712) && hq.sol.feats[0].vac.abre[0] === 'f1|b', 'y sacarlo deja el vaciado como estaba');
     const rv = S.vaciar(S.redondearN(cj, [100, 0, 0], [100, 40, 0], 6).sol, ['f1/f1|b'], 2); ok(!rv.err && casi(V(rv.sol), V(hr.sol), 1), 'redondear y después vaciar da lo mismo');
+    /* Maxi 15/12/2026: «cuando estiro una cara me elimina todos los redondeos». Si uno deja de entrar, los demás siguen */
+    { const cur = x => new Set(S.armar(x).filter(p => /\|o\|/.test(p.tag)).map(p => p.tag)).size;
+      let b4 = S.redondearN(cj, [100, 0, 0], [100, 40, 0], 5); b4 = S.redondearN(b4.sol, [0, 40, 0], [100, 40, 0], 5); b4 = S.redondearN(b4.sol, [100, 40, 0], [100, 40, -60], 5); b4 = S.redondearN(b4.sol, [0, 0, -60], [0, 40, -60], 12);
+      ok(!b4.err && cur(b4.sol) === 5 && S.redondeosCaidos(b4.sol) === 0, 'caja con cuatro redondeos, uno de 12');
+      let bien = true, det = ''; for (const t of ['f1/f1|b', 'f1/f1|a', 'f1/f1|s|0', 'f1/f1|s|1', 'f1/f1|s|2', 'f1/f1|s|3']) for (const d of [25, -8]) { const c = S.cara(b4.sol, t), e = S.empujar(b4.sol, t, c.n, d); if (e.err || cur(e.sol) !== 5 || S.redondeosCaidos(e.sol)) { bien = false; det += ` ${t} ${d}: ${e.err || cur(e.sol)}`; } }
+      ok(bien, 'estirar cualquiera de las seis caras, para afuera o para adentro: siguen los cuatro', det);
+      const ap = S.empujar(b4.sol, 'f1/f1|b', [0, 1, 0], -37); ok(!ap.err && cur(ap.sol) >= 1 && S.redondeosCaidos(ap.sol) >= 1 && ap.sol.feats[0].red.lista.length === 4, 'aplastarla a 3 de alto: los que ya no entran quedan sin aplicar, los otros siguen y ninguno se borra', ap.err || `${cur(ap.sol)} curvas, ${S.redondeosCaidos(ap.sol)} caídos`);
+      const vu = S.empujar(ap.sol, 'f1/f1|b', [0, 1, 0], 37); ok(!vu.err && cur(vu.sol) === 5 && S.redondeosCaidos(vu.sol) === 0, 'y al volver a la altura de antes vuelven solos');
+      const top2 = S.plano([0, 40, 0], [0, 1, 0]), dos = { id: 'SO-05', feats: [cj.feats[0], { id: 'f2', op: 'suma', pl: top2, perfil: [[20, 10], [60, 10], [60, 40], [20, 40]], a: 0, b: 20, sobre: 'f1|b' }] };
+      let d2 = S.redondearN(dos, [100, 0, 0], [100, 40, 0], 5); d2 = S.redondearN(d2.sol, [60, 40, -10], [60, 60, -10], 4); d2 = S.redondearN(d2.sol, [20, 60, -10], [60, 60, -10], 4); d2 = S.redondearN(d2.sol, [20, 40, -10], [60, 40, -10], 3);
+      ok(!d2.err && cur(d2.sol) === 5, 'dos prismas con cuatro redondeos, uno en el rincón entre los dos', d2.err || String(cur(d2.sol)));
+      const al = S.empujar(d2.sol, 'f1/f2|s|0', S.cara(d2.sol, 'f1/f2|s|0').n, 10); ok(!al.err && cur(al.sol) >= 2 && S.redondeosCaidos(al.sol) >= 1, 'llevar el saliente al ras del frente (el rincón deja de existir): se pierde ése, no todos', al.err || `${cur(al.sol)} curvas`);
+      ok(!!S.redondearN(ap.sol, [0, 0, 0], [100, 0, 0], 10).err && !S.redondearN(ap.sol, [0, 0, 0], [0, 3, 0], 10).err, 'con otros sin aplicar: un redondeo nuevo que no entra se rechaza y uno que entra se acepta');
+      const esc = S.escalar(b4.sol, [0, 0, 0], 2); ok(!esc.err && esc.sol.feats[0].red.lista[3].r === 24 && cur(esc.sol) === 5, 'escalar × 2: los radios también'); }
     S.usarNucleo(null); ok(cerca(V(r2.sol), 240000), 'sin el núcleo, lo vaciado se ve macizo (no se rompe)'); console.warn = aviso; } }
 
 console.log(mal ? `\n${mal} prueba(s) MAL` : '\ntodo bien'); process.exit(mal ? 1 : 0);

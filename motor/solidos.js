@@ -162,7 +162,7 @@ export function seccionDeCara(sol, tag, nVis) {
 }
 /* Escala pareja de un sólido alrededor de un punto (Maxi 13/12/2026). Pareja porque los prismas siguen siendo prismas; estirar un solo eje
    se hace con Estirar, y achicar una sola cara (un tronco de pirámide) todavía no se puede representar. */
-const escalarFeat = (f, c, k) => { if (f.sol) { for (const g of f.sol.feats) escalarFeat(g, c, k); return; } f.pl.o = add(c, mul(sub(f.pl.o, c), k)); f.a *= k; f.b *= k; if (f.circ) { f.circ.c = [f.circ.c[0] * k, f.circ.c[1] * k]; f.circ.r *= k; } if (f.perfil) f.perfil = f.perfil.map(p => [p[0] * k, p[1] * k]); if (f.fil) { f.fil.E = f.pl.o; f.fil.largo *= k; f.fil.r *= k; } };
+const escalarFeat = (f, c, k) => { if (f.sol) { for (const g of f.sol.feats) escalarFeat(g, c, k); if (f.red) for (const x of f.red.lista) x.r *= k; if (f.vac) f.vac.t *= k; return; } f.pl.o = add(c, mul(sub(f.pl.o, c), k)); f.a *= k; f.b *= k; if (f.circ) { f.circ.c = [f.circ.c[0] * k, f.circ.c[1] * k]; f.circ.r *= k; } if (f.perfil) f.perfil = f.perfil.map(p => [p[0] * k, p[1] * k]); if (f.fil) { f.fil.E = f.pl.o; f.fil.largo *= k; f.fil.r *= k; } };
 function escalar0(sol0, c, k) { if (!(k > 0.001)) return { err: 'El factor tiene que ser mayor que cero.' }; const sol = copiar(sol0); for (const f of sol.feats) escalarFeat(f, c, k); return { sol }; }
 export function escalarBoceto(bo0, c, k) { const bo = copiar(bo0); bo.pl.o = add(c, mul(sub(bo.pl.o, c), k)); if (bo.circ) { bo.circ.c = [bo.circ.c[0] * k, bo.circ.c[1] * k]; bo.circ.r *= k; } if (bo.perfil) bo.perfil = bo.perfil.map(p => [p[0] * k, p[1] * k]); return bo; }
 /* Escalar una sola cara o un solo segmento (Maxi 13/12/2026). Como todo es prisma: una tapa se escala agrandando o achicando el perfil de su
@@ -316,21 +316,25 @@ const interno = t => !/\|o\|/.test(t);
 function ponerRed(cont, ta, tb, r, ch) { /* cont: { feats } sin vaciar por fuera; ta y tb: tags de lo que arma cont */
   const f = envuelto(cont);
   if (f && f.red) { const pre = f.id + '/'; if (!(ta.startsWith(pre) && tb.startsWith(pre) && interno(ta) && interno(tb))) return 'Esa arista toca un redondeo o un chaflán ya hecho: cambiale la medida o sacalo primero (tocándolo).';
-    const a = ta.slice(pre.length), b = tb.slice(pre.length), L = f.red.lista, i = L.findIndex(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); if (i >= 0) L[i] = { a, b, r, ch }; else L.push({ a, b, r, ch }); return null; }
-  cont.feats = [{ id: 'f1', op: 'base', sol: { feats: cont.feats }, red: { lista: [{ a: ta, b: tb, r, ch }] } }]; return null; }
+    const a = ta.slice(pre.length), b = tb.slice(pre.length), L = f.red.lista, i = L.findIndex(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); if (i >= 0) { L[i] = { a, b, r, ch }; return i; } L.push({ a, b, r, ch }); return L.length - 1; }
+  cont.feats = [{ id: 'f1', op: 'base', sol: { feats: cont.feats }, red: { lista: [{ a: ta, b: tb, r, ch }] } }]; return 0; }   /* devuelve el lugar en la lista, o un texto de error */
 export function redondearN(sol0, a, b, r, chaflan) { if (!(r > 0)) return { err: 'Escribí la medida en cm.' }; const ts = carasDeArista(armar(sol0), a, b); if (!ts) return { err: 'Ahí no hay una arista entre dos caras.' };
   const sol = copiar(sol0), f = envuelto(sol); let e;
   /* en un sólido vaciado, las aristas de las caras originales se redondean antes de vaciar: así la pared queda pareja */
   if (f && f.vac && ts.every(t => t.startsWith(f.id + '/') && interno(t))) { const ya = envuelto(f.sol); e = ponerRed(f.sol, ts[0].slice(f.id.length + 1), ts[1].slice(f.id.length + 1), r, !!chaflan);
-    if (!e && !ya) f.vac.abre = f.vac.abre.map(t => f.sol.feats[0].id + '/' + t); }   /* las caras abiertas ahora se nombran a través de la envoltura nueva */
-  else { e = ponerRed(sol, ts[0], ts[1], r, !!chaflan); if (!e && sol.feats[0].sol && !sol.feats[0].de) sol.feats[0].de = sol.id; }
-  if (e) return { err: e }; if (!comprobar(sol)) return { err: (chaflan ? 'Ese chaflán' : 'Ese radio') + ' no entra en esa arista (o choca con otro redondeo).' }; return { sol }; }
+    if (typeof e === 'number' && !ya) f.vac.abre = f.vac.abre.map(t => f.sol.feats[0].id + '/' + t); }   /* las caras abiertas ahora se nombran a través de la envoltura nueva */
+  else { e = ponerRed(sol, ts[0], ts[1], r, !!chaflan); if (typeof e === 'number' && sol.feats[0].sol && !sol.feats[0].de) sol.feats[0].de = sol.id; }
+  if (typeof e !== 'number') return { err: e }; const no = { err: (chaflan ? 'Ese chaflán' : 'Ese radio') + ' no entra en esa arista (o choca con otro redondeo).' }; if (!comprobar(sol)) return no;
+  if (NUCLEO) { const k = redondeos(sol); if (!k || NUCLEO.caidos(k.f, armar(k.f.sol)).includes(e)) return no; }
+  return { sol }; }
 const desenvolver = (cont, f) => { cont.feats = f.sol.feats; };
 export function editarRed(sol0, i, r, chaflan) { const sol = copiar(sol0), k = redondeos(sol); if (!k || !k.f.red.lista[i]) return { err: 'Ese redondeo ya no está.' }; const x = k.f.red.lista[i]; x.r = r; if (chaflan != null) x.ch = !!chaflan;
-  if (!comprobar(sol)) return { err: (x.ch ? 'Ese chaflán' : 'Ese radio') + ' no entra en esa arista.' }; return { sol }; }
+  if (!comprobar(sol) || (NUCLEO && NUCLEO.caidos(k.f, armar(k.f.sol)).includes(i))) return { err: (x.ch ? 'Ese chaflán' : 'Ese radio') + ' no entra en esa arista.' }; return { sol }; }
 export function quitarRed(sol0, i) { const sol = copiar(sol0), k = redondeos(sol); if (!k || !k.f.red.lista[i]) return { err: 'Ese redondeo ya no está.' }; k.f.red.lista.splice(i, 1); if (!k.f.red.lista.length) { desenvolver(k.cont, k.f); if (k.vac) k.vac.abre = k.vac.abre.map(t => t.startsWith(k.f.id + '/') ? t.slice(k.f.id.length + 1) : t); }
-  if (!comprobar(sol)) return { err: 'Sin ese, lo demás no se puede rehacer.' }; return { sol }; }
+  return { sol }; }
 /* para elegir uno ya hecho: cada redondeo con los tramos de su arista original, en el mundo */
+/* cuántos redondeos de un sólido no se pueden aplicar con la forma que tiene ahora (siguen guardados) */
+export function redondeosCaidos(sol) { if (!NUCLEO) return 0; let n = 0; const ver = c => { for (const f of c.feats) if (f.sol) { ver(f.sol); if (f.red) n += NUCLEO.caidos(f, armar(f.sol)).length; } }; ver(sol); return n; }
 export function aristasRed(sol) { const k = redondeos(sol); if (!k) return []; const ps = armar(k.f.sol); return k.f.red.lista.map((x, i) => ({ i, r: x.r, ch: !!x.ch, segs: bordeEntre(ps, x.a, x.b) })); }
 export function recortar(A, B) { return booleana(A, B, 'resta'); }
 export function dividir(A, B, idComun) { const comun = booleana(A, B, 'inter'); comun.id = idComun; comun.nombre = idComun; return { a: booleana(A, B, 'resta'), b: booleana(B, A, 'resta'), comun }; }

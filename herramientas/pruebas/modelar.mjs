@@ -170,6 +170,12 @@ if (await p.evaluate(() => !!window.__OCC)) {
   for (const k of ['8', 'Enter']) await p.keyboard.press(k); await p.waitForTimeout(500); const lista = await p.evaluate(() => window.__modelar.estado.solidos['SO-09'].feats[0].red.lista.map(x => x.r));
   check(lista.filter(r => r === 8).length === 1 && lista.filter(r => r === 5).length === 2 && await Vf() < v3 - 20, '8 + Enter le cambia el radio sólo a ese: ' + lista.join(' '));
   await p.keyboard.press('Delete'); await p.waitForTimeout(500); check(await red() === 2 && await Vf() > v3, 'Supr saca ese y los otros dos quedan');
+  /* 12c. estirar un sólido redondeado con la herramienta: los redondeos siguen; y si uno deja de entrar, avisa y quedan los demás (Maxi 15/12/2026) */
+  { const cur = () => p.evaluate(async () => { const S = await import('./solidos.js'), s = window.__modelar.estado.solidos['SO-09']; return { curvas: new Set(S.armar(s).filter(q => /\|o\|/.test(q.tag)).map(q => q.tag)).size, caidos: S.redondeosCaidos(s), lista: s.feats[0].red.lista.length, y: S.medidas(S.armar(s)).y }; });
+    await herr('empujar'); await arrastrar([170, 30, -40], [170, 55, -40]); let c = await cur(); check(c.y > 40 && c.curvas === 2 && c.caidos === 0 && c.lista === 2, 'Estirar la tapa hacia arriba: los dos redondeos siguen: ' + JSON.stringify(c));
+    await p.evaluate(() => window.__modelar.cambiar(E => { E.solidos['SO-09'].feats[0].sol.feats[0].b = 3; })); await p.waitForTimeout(500); c = await cur(); const aviso = await p.textContent('#modMsg');
+    check(c.lista === 2 && c.caidos >= 1 && /ya no entra/.test(aviso), 'con 3 de alto alguno no entra: avisa y no borra ninguno: ' + JSON.stringify(c) + ' «' + aviso.slice(0, 50) + '»');
+    await p.evaluate(() => window.__modelar.deshacer()); await p.evaluate(() => window.__modelar.deshacer()); await p.waitForTimeout(500); c = await cur(); check(c.curvas === 2 && c.caidos === 0 && Math.abs(c.y - 30) < 1e-6, '↶ dos veces: como estaba'); }
   await herr('chaflan'); await p.evaluate(() => { document.querySelector('#modRadio').value = '3'; document.querySelector('#modRadio').dispatchEvent(new Event('change')); }); await clic([150, 15, 0]); await p.waitForTimeout(300); const ch = await p.evaluate(() => window.__modelar.estado.solidos['SO-09'].feats[0].red.lista.filter(x => x.ch).length); check(ch === 1, 'un chaflán en otra arista del mismo sólido'); await foto('12b');
   await herr('');
 } else console.log('--   vaciar: sin los paquetes de OpenCascade instalados, no se prueba');

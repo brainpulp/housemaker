@@ -62,7 +62,10 @@ export function initModelar(visor, stage, { pref = 'modelar', color = '#d8d2c4',
     if (saveT || arr || dib) return; /* hay algo propio sin guardar o a medio hacer: manda lo de acá */
     if (!iguales(mios(), G)) { E = R; hist = []; ultimo = null; LS.set(pref + '-solidos', E); rearmar(); } /* cambió desde otro navegador, o es la primera carga */
     lista(); }, () => {}); });
-  function cambiar(fn, { undo = true } = {}) { if (undo) { hist.push(JSON.stringify(E)); if (hist.length > 100) hist.shift(); } fn(E); rearmar(); persistir(); }
+  /* después de cada cambio: si algún redondeo dejó de entrar en la forma nueva, se avisa (no se borra: vuelve solo si la forma lo permite) */
+  const caidosDe = () => { let n = 0; for (const x of Object.values(E.solidos)) n += S.redondeosCaidos(x); return n; };
+  function cambiar(fn, { undo = true } = {}) { const antes = S.hayNucleo() ? caidosDe() : 0; if (undo) { hist.push(JSON.stringify(E)); if (hist.length > 100) hist.shift(); } fn(E); rearmar(); persistir();
+    if (S.hayNucleo()) { const n = caidosDe(); if (n > antes) setTimeout(() => msg(n - antes === 1 ? 'Con esta forma, un redondeo ya no entra y quedó sin aplicar: los demás siguen. Vuelve solo si la forma lo permite; ↶ deshace.' : `Con esta forma, ${n - antes} redondeos ya no entran y quedaron sin aplicar: los demás siguen. Vuelven solos si la forma lo permite; ↶ deshace.`), 0); } }
   function deshacer() { const h = hist.pop(); if (!h) { msg('Nada que deshacer.'); return; } E = JSON.parse(h); ultimo = null; dib = null; rearmar(); persistir(); }
 
   /* ---------- panel ---------- */
